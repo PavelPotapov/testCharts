@@ -1,0 +1,338 @@
+/* Общий вид страниц вариантов 28.11. Цвета только токенами SDDS из tokens.css.
+   Карточка как «Фокус» у столбцов и карточки с числами: скругление 20, отступ 16, без теней и обводок, отсвет в углу */
+
+body {
+  margin: 0;
+}
+.kit {
+  --page: var(--background-primary);
+  --card: var(--surface-transparent-card);
+  --ink: var(--text-primary);
+  --secondary: var(--text-secondary);
+  --tertiary: var(--text-tertiary);
+  --accent: var(--data-blue);
+  --accent-text: var(--text-accent);
+  --track: var(--surface-transparent-secondary);
+  --control: var(--surface-solid-secondary);
+  min-height: 100vh;
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--plasma-typo-body-font-family, 'SB Sans Text', -apple-system, system-ui, sans-serif);
+  font-size: 14px;
+  line-height: 1.3;
+  color-scheme: light;
+  -webkit-font-smoothing: antialiased;
+}
+.kit.dark {
+  color-scheme: dark;
+}
+.kit * {
+  box-sizing: border-box;
+}
+
+/* Верх страницы: заголовок и переключатели */
+.kit-top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--page);
+  padding: 16px 24px 12px;
+}
+.kit-top h1 {
+  margin: 0 0 4px;
+  font-family: var(--plasma-typo-header-font-family, 'SB Sans Display', -apple-system, system-ui, sans-serif);
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 600;
+}
+.kit-lead {
+  color: var(--secondary);
+  margin: 0 0 12px;
+  max-width: 900px;
+}
+.kit-lead a {
+  color: var(--accent-text);
+}
+.kit-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  align-items: center;
+}
+.kit-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--secondary);
+}
+.kit-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  background: var(--control);
+  border-radius: 12px;
+  padding: 2px;
+}
+.kit-seg button {
+  border: 0;
+  background: none;
+  color: var(--secondary);
+  font: inherit;
+  padding: 5px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.kit-seg button[aria-pressed='true'] {
+  background: var(--surface-solid-card);
+  color: var(--ink);
+}
+.kit-range input {
+  width: 110px;
+  accent-color: var(--accent);
+}
+.kit-range output {
+  color: var(--ink);
+  min-width: 38px;
+  font-variant-numeric: tabular-nums;
+}
+.kit-check {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--secondary);
+  cursor: pointer;
+}
+.kit-check input {
+  accent-color: var(--accent);
+}
+.kit-button {
+  border: 0;
+  font: inherit;
+  padding: 6px 12px;
+  border-radius: 12px;
+  cursor: pointer;
+  background: var(--control);
+  color: var(--ink);
+}
+.kit-button.primary {
+  background: var(--surface-accent);
+  color: var(--on-dark-text-primary);
+}
+.kit-marks {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--secondary);
+}
+
+/* Разделы и варианты */
+.kit-section {
+  padding: 12px 24px 32px;
+}
+.kit-section > h2 {
+  margin: 8px 0 2px;
+  font-size: 18px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.kit-section > p {
+  margin: 0 0 16px;
+  color: var(--secondary);
+  max-width: 900px;
+}
+.kit-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px 20px;
+  align-items: flex-start;
+}
+.kit-variant {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.kit-variant-head {
+  padding: 0 4px;
+  max-width: 100%;
+}
+.kit-variant-head strong {
+  display: block;
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.kit-variant-head span {
+  display: block;
+  color: var(--secondary);
+  font-size: 12px;
+  line-height: 16px;
+  margin-top: 2px;
+}
+.kit-variant-head span.kit-tech {
+  color: var(--tertiary);
+}
+.kit-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+}
+.kit-mark {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 0 4px;
+}
+.kit-like {
+  border: 0;
+  font: inherit;
+  font-size: 12px;
+  padding: 4px 10px 4px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  background: var(--control);
+  color: var(--secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.kit-like[aria-pressed='true'] {
+  background: var(--surface-accent);
+  color: var(--on-dark-text-primary);
+}
+.kit-note {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  padding: 4px 6px;
+}
+.kit-note:focus,
+.kit-note:not(:placeholder-shown) {
+  background: var(--control);
+  outline: none;
+}
+.kit-only-liked .kit-variant:not(.liked) {
+  display: none;
+}
+
+/* Карточка графика */
+.kit-card {
+  flex: none;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  position: relative;
+}
+.kit-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  flex: none;
+}
+.kit-card-title {
+  margin: 0;
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.kit-card-sub {
+  color: var(--secondary);
+  font-size: 12px;
+  line-height: 16px;
+  margin-top: 2px;
+}
+.kit-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 16px;
+  background: var(--track);
+  white-space: nowrap;
+}
+.kit-big {
+  white-space: nowrap;
+  letter-spacing: -0.02em;
+  font-weight: 400;
+}
+.kit-big .u {
+  margin-left: 5px;
+  font-size: 14px;
+  letter-spacing: 0;
+  color: var(--secondary);
+}
+.kit-cap {
+  color: var(--secondary);
+  font-size: 14px;
+  line-height: 18px;
+}
+.kit-cap.small {
+  font-size: 12px;
+  line-height: 16px;
+}
+.kit-pos {
+  color: var(--text-positive);
+  font-weight: 600;
+}
+.kit-neg {
+  color: var(--text-negative);
+  font-weight: 600;
+}
+.kit-warn {
+  color: var(--text-warning);
+  font-weight: 600;
+}
+.kit-acc {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.kit-open {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--on-dark-text-primary);
+  background: var(--accent);
+  box-shadow: 0 2px 12px color-mix(in oklab, var(--accent) 45%, transparent);
+}
+.kit-spacer {
+  flex: 1;
+  min-height: 0;
+}
+.kit-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+}
+.kit-card svg {
+  display: block;
+  overflow: visible;
+}
+.kit-card [data-i] {
+  cursor: pointer;
+}
+.kit-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
