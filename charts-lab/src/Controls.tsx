@@ -1,4 +1,10 @@
-import { initialSettings, type Kind, type Settings } from './catalog';
+import {
+  donutLooks,
+  initialSettings,
+  type DonutLook,
+  type Kind,
+  type Settings,
+} from './catalog';
 import { settingOptions } from './settingOptions';
 import { chartPalette } from './chartPalette';
 import { PaintRow } from './PaintRow';
@@ -109,6 +115,10 @@ export function Controls({ kind, settings: s, onChange }: Props) {
   ] as const;
   const hasSeries = ['line', 'area', 'bar', 'radar', 'composed'].includes(kind);
   const emptyPie = kind === 'pie' && s.pieEmpty;
+  // Кольцо в лаборатории только в раскладках карточки: они считают кольцо от
+  // высоты карточки, проценты радиусов и зазор в градусах там не действуют,
+  // вместо них толщина и зазор в пикселях.
+  const cardPie = kind === 'pie';
   return (
     <aside className="panel controls">
       <header>
@@ -120,6 +130,37 @@ export function Controls({ kind, settings: s, onChange }: Props) {
           Сбросить
         </button>
       </header>
+      {kind === 'pie' && !emptyPie && (
+        <fieldset>
+          <legend>Кольцо</legend>
+          <div className="choice">
+            <label htmlFor="choice-donutLook">Направление</label>
+            <select
+              id="choice-donutLook"
+              value={s.donutLook}
+              onChange={(e) => {
+                const look = e.target.value as DonutLook;
+                onChange({ ...s, ...donutLooks[look].settings, donutLook: look });
+              }}
+            >
+              {settingOptions.donutLook.map(([look, label]) => (
+                <option key={look} value={look}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <p className="control-note">{donutLooks[s.donutLook].note}</p>
+          {toggle('donutCompare', 'Четыре выбранных рядом')}
+          {select('donutCard', 'Ширина', settingOptions.donutCard)}
+          {select('donutData', 'Данные', settingOptions.donutData)}
+          {range('donutMax', 'Долей вместе с «Прочим»', 3, 7)}
+          {select('donutTone', 'Цвета долей', settingOptions.donutTone)}
+          {select('donutLayout', 'Раскладка', settingOptions.donutLayout)}
+          {range('donutThick', 'Толщина кольца', 6, 32, ' px')}
+          {range('donutSpacing', 'Зазор между долями', 0, 12, ' px')}
+        </fieldset>
+      )}
       <fieldset>
         <legend>Геометрия</legend>
         {['line', 'area', 'radar', 'treemap', 'composed'].includes(kind) &&
@@ -161,19 +202,6 @@ export function Controls({ kind, settings: s, onChange }: Props) {
             {toggle('horizontal', 'Горизонтально')}
           </>
         )}
-        {kind === 'pie' && !emptyPie && (
-          <>
-            {range(
-              'hole',
-              'Внутренний радиус',
-              0,
-              Math.min(78, s.outerRadius - 1),
-              '%'
-            )}
-            {range('gap', 'Зазор', 0, 14, '°')}
-            {range('startAngle', 'Угол поворота', 0, 360, '°')}
-          </>
-        )}
         {kind === 'radar' &&
           select('gridType', 'Форма сетки', settingOptions.gridType)}
         {kind === 'scatter' && (
@@ -202,6 +230,7 @@ export function Controls({ kind, settings: s, onChange }: Props) {
           'pie',
         ].includes(kind) &&
           !emptyPie &&
+          !cardPie &&
           toggle('valueLabels', 'Подписи значений')}
         {kind === 'bar' && (
           <>
@@ -223,26 +252,11 @@ export function Controls({ kind, settings: s, onChange }: Props) {
               32,
               ' px'
             )}
-            {range(
-              'outerRadius',
-              'Внешний радиус',
-              1 + (kind === 'pie' ? s.hole : s.innerRadius),
-              100,
-              '%'
-            )}
+            {kind === 'radial' &&
+              range('outerRadius', 'Внешний радиус', 1 + s.innerRadius, 100, '%')}
           </>
         )}
-        {kind === 'pie' && !emptyPie && (
-          <>
-            {range('sweep', 'Размах секторов', 30, 360, '°', 5)}
-            {range('minAngle', 'Минимальный угол сектора', 0, 6, '°')}
-            {range('centerX', 'Центр по горизонтали', 30, 70, '%')}
-            {range('centerY', 'Центр по вертикали', 30, 70, '%')}
-            {toggle('clockwise', 'По часовой стрелке')}
-            {s.valueLabels && toggle('labelLine', 'Линии к подписям')}
-          </>
-        )}
-        {((kind === 'pie' && !emptyPie) || kind === 'funnel') &&
+        {kind === 'funnel' &&
           range('borderWidth', 'Толщина обводки', 0, 8, ' px')}
         {kind === 'radial' && (
           <>
@@ -340,6 +354,8 @@ export function Controls({ kind, settings: s, onChange }: Props) {
             )}
           </fieldset>
         )}
+        {/* У кольца легенды и подсказки Recharts нет: список и плашка в раскладке карточки */}
+        {!cardPie && (
         <fieldset>
           <legend>Легенда и подсказка</legend>
           {select('legendPosition', 'Легенда', settingOptions.legendPosition)}
@@ -386,7 +402,9 @@ export function Controls({ kind, settings: s, onChange }: Props) {
             </>
           )}
         </fieldset>
+        )}
       </>
+      {!cardPie && (
       <fieldset className="line-detail-colors">
         <legend>
           {hasGrid ? 'Цвета подсказки и сетки' : 'Цвет подсказки'}
@@ -425,6 +443,7 @@ export function Controls({ kind, settings: s, onChange }: Props) {
           )}
         </dl>
       </fieldset>
+      )}
       {hasSeries && (
         <fieldset>
           <legend>Видимые серии</legend>
