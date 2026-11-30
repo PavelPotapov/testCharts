@@ -91,7 +91,8 @@ Kit.page({
             const k = caption(sel);
             if (!ctx.wide) {
               const idx = [5, 6, 7, 8, 9, 10, 11];
-              const body = `<div style="margin-top:8px">${focusColumns(ctx, idx, ctx.w - 32, 132)}</div>
+              /* Высота графика от высоты карточки: 132 при 250, меньше на столько же при 240 (кадр), чтобы подпись не заходила в нижний отступ */
+              const body = `<div style="margin-top:8px">${focusColumns(ctx, idx, ctx.w - 32, ctx.h - 118)}</div>
                 <div class="kit-spacer"></div>
                 <div class="kit-row"><div>${big(fmt(k.f), data.unit, 32)}<div class="kit-cap small">${data.monthsFull[sel]} · <span class="${k.cls}">${pct(k.done)} плана</span></div></div>${open()}</div>`;
               return card(ctx, { title: data.sales.title, body });

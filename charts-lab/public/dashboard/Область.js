@@ -76,7 +76,8 @@
       return card(ctx, { title, body, chipText });
     }
     if (!ctx.wide) {
-      const body = `<div style="margin-top:8px">${o.chart(ctx.w - 32, o.chS ?? 132)}</div><div class="kit-spacer"></div>
+      /* Высота графика задана для 250; в карточке ниже (240 в кадре) график короче на разницу, подпись не заходит в нижний отступ */
+      const body = `<div style="margin-top:8px">${o.chart(ctx.w - 32, (o.chS ?? 132) - (250 - ctx.h))}</div><div class="kit-spacer"></div>
         <div class="kit-row"><div style="min-width:0">${big(o.num, o.unit ?? UNIT, 32)}<div class="kit-cap small kit-ellipsis">${o.capS}</div></div>${open()}</div>`;
       return card(ctx, { title, body, chipText });
     }

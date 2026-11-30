@@ -10,7 +10,7 @@
 <style>
 /* Экран стартовой страницы со всеми графиками, с 29.11.2026.
    Графики не перерисованы: страницы вариантов отдают свои описания (Kit.page) сюда, старые виды
-   и карточки с числами берутся живыми из лаборатории (сборка chart-dashboards, сборка 29.11).
+   и карточки с числами берутся живыми из лаборатории (сборка chart-dashboards, сборка).
    Цвета только токенами SDDS из kit/tokens.css */
 .dash { min-height: 100vh; }
 
@@ -190,7 +190,7 @@
 
 </head>
 <body>
-<div class="kit dash labels" id="dash"></div>
+<div class="kit dash" id="dash"></div>
 <script src="kit/kit.js"></script>
 <script>
 /* Страницы вариантов вызывают Kit.page({...}). Здесь страницу не строим, а забираем описание видов */
@@ -223,7 +223,7 @@ Kit.page = (def) => { window.DASH_DEFS[def.id] = def; };
   const KEY = 'dash-final-29:';
   const load = (k, d) => { try { const v = localStorage.getItem(KEY + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
   const save = (k, v) => { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) { /* без хранилища живёт до перезагрузки */ } };
-  const view = Object.assign({ theme: 'light', labels: true, left: 'numbers', cell: 240 }, load('view', {}));
+  const view = Object.assign({ theme: 'light', labels: false, left: 'numbers', cell: 240 }, load('view', {}));
   /* Колонка слева: «Числа» (выбор 29.11), как в Pixso для сравнения или скрыть */
   if (view.left === false) view.left = 'hide';
   const askLeft = new URLSearchParams(location.search).get('left');
@@ -598,7 +598,7 @@ Kit.page = (def) => { window.DASH_DEFS[def.id] = def; };
     if (el) el.innerHTML = kitCard(s);
   };
 
-  /* ---------- Живые виды лаборатории (React из сборки на сборке 29.11) ---------- */
+  /* ---------- Живые виды лаборатории (React из сборки на сборке) ---------- */
   const roots = new Map();
   function unmount(k) {
     for (const [key, r] of roots) if (key === k || key.startsWith(k + '-')) { r.unmount(); roots.delete(key); }
@@ -654,7 +654,7 @@ Kit.page = (def) => { window.DASH_DEFS[def.id] = def; };
     if (!el) return;
     const d = window.DASH;
     el.classList.toggle('bad', !!d.labError);
-    el.textContent = d.labError ? 'Карточки лаборатории не загрузились, обновите страницу' : d.lab ? 'Карточки лаборатории собраны 29.11' : 'Лаборатория загружается';
+    el.textContent = d.labError ? 'Карточки лаборатории не загрузились, обновите страницу' : d.lab ? 'Карточки лаборатории собраны заранее' : 'Лаборатория загружается';
   }
   window.DASH = Object.assign(window.DASH || {}, {
     lab: null,
