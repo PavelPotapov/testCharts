@@ -20,6 +20,16 @@ export interface LineLook {
   ticks: 'quarters' | 'skip';
 }
 
+export const initialLook: LineLook = {
+  theme: 'light',
+  now: 10,
+  curve: 'smooth',
+  stroke: 2.5,
+  fill: 0.1,
+  glow: 0.5,
+  ticks: 'quarters',
+};
+
 const NB = ' ';
 // ?motion=0 в адресе: без анимации, чтобы проверить готовый вид в скрытом окне браузера
 const motionOff = new URLSearchParams(window.location.search).get('motion') === '0';
@@ -565,7 +575,7 @@ export function RangeCard({ look, wide }: { look: LineLook; wide: boolean }) {
 export const variants: { id: string; name: string; why: string; Card: (p: { look: LineLook; wide: boolean }) => ReactNode }[] = [
   {
     id: 'multi-pair',
-    name: 'Два ряда, как в примере',
+    name: 'Два ряда остатков',
     why: 'Числа справа, ряды подписаны точкой своего цвета, после выбранного дня линии серые, выбранный день голубым',
     Card: PairCard,
   },
@@ -583,7 +593,7 @@ export const variants: { id: string; name: string; why: string; Card: (p: { look
   },
   {
     id: 'num-base',
-    name: 'От начала года, как котировки',
+    name: 'Изменение от начала года',
     why: 'Тонкая линия на уровне января: выше зелёным, ниже красным. Кнопка цветом графика',
     Card: QuotesCard,
   },

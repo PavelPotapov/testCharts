@@ -1,4 +1,4 @@
-/* Раздел «Карточки». Только свои классы kpi-*, общий style.css не трогаем */
+/* Карточки в галерее и в настройках KPI. */
 
 .kpi-page {
   padding-bottom: 40px;
@@ -52,33 +52,20 @@
   border: 1px solid var(--border);
   border-radius: 8px;
 }
-.kpi-themes {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(560px, 1fr));
-  gap: 16px;
-}
-.kpi-themes-desk {
-  grid-template-columns: 1fr;
-}
 .kpi-stage {
   background: var(--background-primary);
   color: var(--text-primary);
   border-radius: 20px;
   padding: 20px;
+  overflow-x: auto;
 }
 .kpi-stage h3 {
-  margin: 0 0 14px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--text-secondary);
-}
-.kpi-group + .kpi-group {
-  margin-top: 22px;
-}
-.kpi-group h4 {
   margin: 0 0 10px;
   font-size: 14px;
   font-weight: 600;
+}
+.kpi-group + .kpi-group {
+  margin-top: 22px;
 }
 .kpi-grid {
   display: grid;
@@ -131,4 +118,12 @@
   line-height: 1.5;
   background: var(--code-background);
   color: var(--code-text);
+}
+@media (max-width: 639px) {
+  .kpi-stage {
+    padding: 12px;
+  }
+  .kpi-seg {
+    flex-wrap: wrap;
+  }
 }

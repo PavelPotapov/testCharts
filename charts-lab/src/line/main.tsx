@@ -1,29 +1,15 @@
-import { StrictMode, useEffect, useState } from 'react';
-import { createRoot } from 'react-dom/client';
+import { useEffect, useState } from 'react';
 import type { ThemeName } from '@chart-lab/charts/theme';
-import sdds from '@sddsjs/sdds_finai/css/sdds_finai_default.module.css';
-import { variants, type LineLook } from './variants';
+import { initialLook, variants, type LineLook } from './variants';
 import './line.css';
 
-// Страница вариантов линии: пять вариантов, выбранных дизайнером 29.11, на Recharts.
-// Узкая карточка 250 и широкая 510 рядом, общие настройки сверху
-
-const initial: LineLook = {
-  theme: 'light',
-  now: 10,
-  curve: 'smooth',
-  stroke: 2.5,
-  fill: 0.1,
-  glow: 0.5,
-  ticks: 'quarters',
-};
 const storageKey = 'chart-line:chosen';
 function load(): LineLook {
   try {
     const text = window.localStorage.getItem(storageKey);
-    return text ? { ...initial, ...JSON.parse(text) } : initial;
+    return text ? { ...initialLook, ...JSON.parse(text) } : initialLook;
   } catch {
-    return initial;
+    return initialLook;
   }
 }
 
@@ -52,16 +38,17 @@ function Seg<T extends string | number>({
   );
 }
 
-function App() {
-  const [look, setLook] = useState<LineLook>(load);
+export default function LineDetails({ theme }: { theme: ThemeName }) {
+  const [savedLook, setLook] = useState<LineLook>(load);
+  const look = { ...savedLook, theme };
   useEffect(() => {
     try {
-      window.localStorage.setItem(storageKey, JSON.stringify(look));
+      window.localStorage.setItem(storageKey, JSON.stringify(savedLook));
     } catch {
       // без хранилища настройки живут до перезагрузки
     }
-  }, [look]);
-  const set = <K extends keyof LineLook>(key: K, value: LineLook[K]) => setLook((prev) => ({ ...prev, [key]: value }));
+  }, [savedLook]);
+  const set = <K extends keyof Omit<LineLook, 'theme'>>(key: K, value: LineLook[K]) => setLook((prev) => ({ ...prev, [key]: value }));
   const range = (key: 'stroke' | 'fill' | 'glow', label: string, min: number, max: number, step: number, show: (v: number) => string) => (
     <label className="lv-range">
       {label}
@@ -73,20 +60,10 @@ function App() {
   // Ключ по виду: при смене данных выбор возвращается к текущему месяцу, анимация проигрывается заново
   const k = `${look.theme}-${look.now}-${look.curve}`;
   return (
-    <div className={`lv ${look.theme === 'dark' ? 'dark ' : ''}${sdds[look.theme]}`}>
+    <div className={'template-detail lv' + (theme === 'dark' ? ' dark' : '')}>
       <div className="lv-top">
-        <h1>Линия, выбранные варианты</h1>
-        <p className="lv-lead">Пять выбранных вариантов на Recharts. Наведите на месяц, щелчок закрепляет</p>
+        <p className="lv-lead">Наведите на график, чтобы посмотреть значение. Щелчок закрепляет выбор.</p>
         <div className="lv-controls">
-          <Seg<ThemeName>
-            label="Тема"
-            value={look.theme}
-            options={[
-              ['light', 'Светлая'],
-              ['dark', 'Тёмная'],
-            ]}
-            onChange={(v) => set('theme', v)}
-          />
           <Seg<number>
             label="Сейчас"
             value={look.now}
@@ -117,7 +94,7 @@ function App() {
           {range('stroke', 'Толщина', 1.5, 4, 0.5, (v) => String(v).replace('.', ',') + ' px')}
           {range('fill', 'Заливка', 0, 0.3, 0.05, percent)}
           {range('glow', 'Свечение', 0, 1, 0.05, percent)}
-          <button className="lv-reset" onClick={() => setLook({ ...initial, theme: look.theme })}>
+          <button className="lv-reset" onClick={() => setLook(initialLook)}>
             Сбросить
           </button>
         </div>
@@ -135,9 +112,3 @@ function App() {
     </div>
   );
 }
-
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>
-);

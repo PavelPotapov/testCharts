@@ -23,9 +23,13 @@ const Showcase = lazy(() =>
 const Capabilities = lazy(() =>
   import('./Capabilities').then((m) => ({ default: m.Capabilities }))
 );
-const Cards = lazy(() =>
-  import('./Cards').then((m) => ({ default: m.Cards }))
-);
+const Templates = lazy(() => import('./Templates'));
+const templateDetails = [
+  { hash: '#templates-line', title: 'Варианты линий', back: '#templates-trend', View: lazy(() => import('./line/main')) },
+  { hash: '#templates-area', title: 'Варианты областей', back: '#templates-plan', View: lazy(() => import('./area/main')) },
+  { hash: '#templates-shares', title: 'Варианты долей', back: '#templates-structure', View: lazy(() => import('./shares/main')) },
+  { hash: '#templates-kpi', title: 'Карточки KPI', back: '#templates-indicators', View: lazy(() => import('./Cards').then((m) => ({ default: m.Cards }))) },
+] as const;
 import { Controls } from './Controls';
 import { PresetBar } from './PresetBar';
 import { loadSaved, saveSettings, type ByKind } from './presets';
@@ -33,6 +37,7 @@ import { tableStyle } from './palette';
 import sizes from './sizes.json';
 import styles from '@sddsjs/sdds_finai/css/sdds_finai_default.module.css';
 import './style.css';
+import './templates.css';
 
 const kib = (n: number) =>
   (n / 1024).toLocaleString('ru-RU', { maximumFractionDigits: 1 });
@@ -148,39 +153,10 @@ function DataTable({ data }: { data: object[] }) {
     </div>
   );
 }
-function Templates({ openPie }: { openPie: () => void }) {
-  return (
-    <section className="panel reading" aria-label="Примеры по семействам графиков">
-      <dl className="guide-answers">
-        <div>
-          <dt><a href="./line.html">Линия</a></dt>
-          <dd>Динамика остатков по дням.</dd>
-        </div>
-        <div>
-          <dt><a href="./area.html">Область</a></dt>
-          <dd>Отклонение накопленного факта от плана.</dd>
-        </div>
-        <div>
-          <dt><a href="./shares.html">Доли полосой</a></dt>
-          <dd>Распределение инициатив по статусам.</dd>
-        </div>
-        <div>
-          <dt><button className="replay" onClick={openPie}>Кольцо</button></dt>
-          <dd>Расходы по статьям с итогом и выбором доли.</dd>
-        </div>
-        <div>
-          <dt><a href="#cards">Карточки KPI</a></dt>
-          <dd>Исполнение цели и динамика показателя.</dd>
-        </div>
-      </dl>
-    </section>
-  );
-}
 const sections = [
   { hash: '#showcase', label: 'Витрина' },
   { hash: '#templates', label: 'Шаблоны' },
   { hash: '#lab', label: 'Лаборатория' },
-  { hash: '#cards', label: 'Карточки' },
   { hash: '#capabilities', label: 'Возможности' },
   { hash: '#sizes', label: 'Размер импорта' },
 ] as const;
@@ -190,10 +166,8 @@ function subscribeToSection(notify: () => void) {
   return () => window.removeEventListener('hashchange', notify);
 }
 
-function currentSection() {
-  return (
-    sections.find(({ hash }) => hash === window.location.hash) ?? sections[0]
-  );
+function currentHash() {
+  return window.location.hash;
 }
 
 function Lab() {
@@ -205,7 +179,14 @@ function Lab() {
   const s = { ...(byKind[kind] ?? initialSettings(kind)), theme };
   const set = (next: Settings) =>
     setByKind((previous) => ({ ...previous, [kind]: next }));
-  const page = useSyncExternalStore(subscribeToSection, currentSection);
+  const hash = useSyncExternalStore(subscribeToSection, currentHash);
+  const templateHash = hash === '#cards' ? '#templates-kpi' : hash;
+  const detail = templateDetails.find(({ hash }) => hash === templateHash);
+  const inTemplates = templateHash === '#templates' || templateHash.startsWith('#templates-');
+  const page = inTemplates ? '#templates' : sections.find((section) => section.hash === hash)?.hash ?? '#showcase';
+  useEffect(() => {
+    if (detail) window.scrollTo(0, 0);
+  }, [detail]);
   const [tab, setTab] = useState('Пример кода');
   const [repeat, replay] = useState(0);
   const labTab = useRef<HTMLButtonElement>(null);
@@ -297,23 +278,19 @@ function Lab() {
           <div>
             <div className="eyebrow">RECHARTS / 3.11.0</div>
             <h1>
-              {page.hash === '#showcase'
+              {detail?.title ?? (page === '#showcase'
                 ? 'Витрина графиков'
-                : page.hash === '#templates'
+                : page === '#templates'
                 ? 'Шаблоны графиков'
-                : page.hash === '#cards'
-                ? 'Карточки с числами'
-                : 'Лаборатория графиков'}
+                : 'Лаборатория графиков')}
             </h1>
-            <p>
-              {page.hash === '#showcase'
+            {!detail && <p>
+              {page === '#showcase'
                 ? 'Выберите график, чтобы открыть его настройки в лаборатории.'
-                : page.hash === '#templates'
-                ? 'Готовые примеры оформления для задач аналитики.'
-                : page.hash === '#cards'
-                ? 'Компактная и крупный тренд в выбранном виде, светлая и тёмная тема рядом.'
+                : page === '#templates'
+                ? 'Выберите вариант и наведите на график, чтобы посмотреть значения.'
                 : 'Настройте график, посмотрите код и оцените стоимость импорта.'}
-            </p>
+            </p>}
           </div>
         </header>
         <nav className="nav" aria-label="Разделы">
@@ -321,7 +298,7 @@ function Lab() {
             <button
               key={hash}
               ref={hash === '#lab' ? labTab : undefined}
-              aria-pressed={page.hash === hash}
+              aria-pressed={page === hash}
               onClick={() => {
                 window.location.hash = hash;
               }}
@@ -330,13 +307,20 @@ function Lab() {
             </button>
           ))}
         </nav>
-        {page.hash === '#showcase' ? (
+        {page === '#showcase' ? (
           <Suspense fallback={<p role="status">Загрузка витрины…</p>}>
             <Showcase theme={s.theme} openLab={openLab} />
           </Suspense>
-        ) : page.hash === '#templates' ? (
-          <Templates openPie={() => openLab('pie')} />
-        ) : page.hash === '#lab' ? (
+        ) : page === '#templates' ? (
+          <Suspense fallback={<p role="status">Загрузка шаблонов…</p>}>
+            {detail ? (
+              <>
+                <a className="template-back" href={detail.back}>← К шаблонам</a>
+                <detail.View theme={s.theme} />
+              </>
+            ) : <Templates theme={s.theme} hash={hash} openPie={() => openLab('pie')} />}
+          </Suspense>
+        ) : page === '#lab' ? (
           <>
             <div className="types" aria-label="Вид графика">
               {kinds.map((k) => (
@@ -446,11 +430,7 @@ function Lab() {
               <Controls kind={kind} settings={s} onChange={set} />
             </div>
           </>
-        ) : page.hash === '#cards' ? (
-          <Suspense fallback={<p role="status">Загрузка карточек…</p>}>
-            <Cards />
-          </Suspense>
-        ) : page.hash === '#capabilities' ? (
+        ) : page === '#capabilities' ? (
           <Suspense
             fallback={<p role="status">Загрузка карты возможностей…</p>}
           >

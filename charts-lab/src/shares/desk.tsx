@@ -502,12 +502,20 @@ export const variants: Variant[] = [
   },
 ];
 
-export function VariantCards({ variant, look }: { variant: Variant; look: Look }) {
+export function VariantCards({
+  variant,
+  look,
+  compact = false,
+}: {
+  variant: Variant;
+  look: Look;
+  compact?: boolean;
+}) {
   const sel = useActive(variant.def);
   return (
     <>
       {variant.render(look, false, sel)}
-      {variant.render(look, true, sel)}
+      {!compact && variant.render(look, true, sel)}
     </>
   );
 }

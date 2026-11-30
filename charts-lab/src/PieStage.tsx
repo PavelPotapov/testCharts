@@ -76,7 +76,7 @@ function PeriodChip() {
 // Карточка рабочего стола 250 на 250 или 510 на 250: отступ 16, скругление 20,
 // полупрозрачная поверхность SDDS с отсветом акцента в углу, шапка 24 px,
 // тело графика 186 px. Заголовок короче в одну колонку.
-function SlotCard({ width, settings }: { width: number; settings: Settings }) {
+export function RingCard({ width, settings }: { width: number; settings: Settings }) {
   const structure = settings.donutData === 'structure';
   const title =
     width < 360
@@ -205,7 +205,7 @@ export function PieStage({ settings: s }: { settings: Settings }) {
             }}
           >
             {widths.map((width) => (
-              <SlotCard key={width} width={width} settings={cardSettings} />
+              <RingCard key={width} width={width} settings={cardSettings} />
             ))}
           </div>
         </figure>

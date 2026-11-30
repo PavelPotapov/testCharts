@@ -19,6 +19,15 @@ export interface AreaLook {
   glow: number;
 }
 
+export const initialLook: AreaLook = {
+  theme: 'light',
+  data: 'ok',
+  curve: 'smooth',
+  stroke: 2,
+  fill: 0.5,
+  glow: 0.35,
+};
+
 // ?motion=0 в адресе: без анимации, чтобы проверить готовый вид в скрытом окне браузера
 const motionOff = new URLSearchParams(window.location.search).get('motion') === '0';
 
@@ -380,26 +389,29 @@ function Section({ title, note, children }: { title: string; note: string; child
   );
 }
 
+export const variants = [
+  {
+    id: 'pace',
+    name: 'Отклонение от темпа',
+    note: 'Разница накопленного с ровным темпом плана. Выше нуля зелёным, ниже красным: видно, где отставали и когда догнали. Наведите на месяц, щелчок закрепляет',
+    slots: ['s', 'm', 'l'],
+    Card: PaceCard,
+  },
+  {
+    id: 'gap',
+    name: 'Разрыв с планом по месяцам',
+    note: 'План и факт продаж по месяцам, промежуток закрашен: выше плана зелёным, ниже красным. Одна заливка, цвета не смешиваются',
+    slots: ['s', 'm'],
+    Card: GapCard,
+  },
+] as const;
+
 export function AreaDesk({ look }: { look: AreaLook }) {
   // Ключ по виду: при смене темы или линии выбор возвращается к текущему месяцу, анимация проигрывается заново
   const k = `${look.theme}-${look.curve}`;
-  return (
-    <>
-      <Section
-        title="Отклонение от темпа"
-        note={nb('Разница накопленного с ровным темпом плана. Выше нуля зелёным, ниже красным: видно, где отставали и когда догнали. Наведите на месяц, щелчок закрепляет')}
-      >
-        <PaceCard key={k + 's'} look={look} slot="s" />
-        <PaceCard key={k + 'm'} look={look} slot="m" />
-        <PaceCard key={k + 'l'} look={look} slot="l" />
-      </Section>
-      <Section
-        title="Разрыв с планом по месяцам"
-        note={nb('План и факт продаж по месяцам, промежуток закрашен: выше плана зелёным, ниже красным. Одна заливка, цвета не смешиваются')}
-      >
-        <GapCard key={k + 's'} look={look} slot="s" />
-        <GapCard key={k + 'm'} look={look} slot="m" />
-      </Section>
-    </>
-  );
+  return variants.map(({ id, name, note, slots, Card }) => (
+    <Section key={id} title={name} note={nb(note)}>
+      {slots.map((slot) => <Card key={k + slot} look={look} slot={slot} />)}
+    </Section>
+  ));
 }
