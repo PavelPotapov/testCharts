@@ -118,7 +118,7 @@ export const defaults = {
   legendPosition: 'bottom' as
     | NonNullable<LineChartProps['legendPosition']>
     | 'hidden',
-  tooltipKind: 'standard' as 'standard' | 'formatted' | 'comparison',
+  tooltipKind: 'formatted' as 'standard' | 'formatted' | 'comparison',
   lineMissing: false,
   connectNulls: false,
   period: 'initial' as 'initial' | 'shifted',
@@ -276,7 +276,8 @@ const base = (s: Settings, title: string, unit = '', comparison = false) => ({
     smoothTracking: s.tooltipSmooth,
     trigger: s.trigger,
     offset: s.offset,
-    unit: s.tooltipKind === 'standard' ? undefined : unit,
+    // Единица в подсказке всегда: число без единицы читается неверно.
+    unit,
     compare:
       comparison && s.tooltipKind === 'comparison'
         ? (['actual', 'plan'] as [string, string])

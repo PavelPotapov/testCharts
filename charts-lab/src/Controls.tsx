@@ -369,14 +369,14 @@ export function Controls({ kind, settings: s, onChange }: Props) {
                 )}
               {s.tooltipPosition === 'follow' &&
                 range('offset', 'Отступ от курсора', 0, 32, ' px')}
+              {/* Единица в подсказке есть всегда, выбор только про отклонение от плана */}
               {kind !== 'scatter' &&
                 kind !== 'radial' &&
+                hasSeries &&
                 select(
                   'tooltipKind',
                   'Содержимое подсказки',
-                  hasSeries
-                    ? settingOptions.tooltipKind
-                    : settingOptions.tooltipKind.slice(0, 2)
+                  settingOptions.tooltipKind.filter(([value]) => value !== 'standard')
                 )}
               {kind === 'bar' &&
                 toggle('sharedTip', 'Сравнивать столбцы категории')}
