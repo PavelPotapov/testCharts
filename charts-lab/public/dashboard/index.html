@@ -9,9 +9,9 @@
 <link rel="stylesheet" href="kit/kit.css">
 <style>
 /* Экран стартовой страницы со всеми графиками, с 29.11.2026.
-   Графики не перерисованы: страницы вариантов отдают свои описания (Kit.page) сюда, старые виды
-   и карточки с числами берутся живыми из лаборатории (сборка chart-dashboards, сборка).
-   Цвета только токенами SDDS из kit/tokens.css */
+   С 30.11 все графики на Recharts живыми из лаборатории (ветка chart-dashboards, сборка):
+   карточки видов из src/dashboards/final.tsx, карточки с числами, старые виды. Эскизов kit на SVG нет,
+   kit остался только у каркаса экрана и колонки слева. Цвета только токенами SDDS из kit/tokens.css */
 .dash { min-height: 100vh; }
 
 /* Полоска просмотра над экраном: тема, подписи, колонка слева */
@@ -32,7 +32,7 @@
     color-mix(in srgb, color-mix(in srgb, var(--data-blue-mild), var(--data-orchid)) 50%, transparent) 50%, transparent 100%); }
 .dash.dark .fin-glow { opacity: 0.1; }
 .fin { position: relative; z-index: 1; display: flex; align-items: flex-start; }
-.fin-rail { position: sticky; top: 46px; flex: none; width: 60px; height: calc(100vh - 46px); display: flex; flex-direction: column;
+.fin-rail { position: sticky; top: var(--bar-h, 46px); flex: none; width: 60px; height: calc(100vh - var(--bar-h, 46px)); display: flex; flex-direction: column;
   align-items: center; gap: 8px; padding: 12px 12px 8px; color: var(--secondary); }
 .fin-logo { width: 32px; height: 32px; flex: none; margin-bottom: 12px; }
 .fin-ico { position: relative; width: 36px; height: 36px; border-radius: 50%; flex: none; display: grid; place-items: center; }
@@ -186,6 +186,11 @@
 .dash-slot [data-mount] > article { min-height: 0 !important; height: var(--cell); }
 .dash-stack [data-mount] > article { height: calc((var(--cell) - var(--gap)) / 2); }
 .dash-stack { display: flex; flex-direction: column; gap: var(--gap); width: var(--cell); height: var(--cell); }
+/* Пара с точками прогресса: высота по содержимому. Заголовок «Подтверждённый эффект» в две строки, в половине 240 точкам не хватает места */
+.dash-stack.fit [data-mount] { flex: 1 1 auto; display: flex; min-height: 0; }
+.dash-stack.fit [data-mount] > article { height: auto; flex: 1 1 auto; }
+/* Карточки на Recharts из лаборатории: в ней они 250 и 510, в слот 240 и 492 встают уменьшенными (transform у слота) */
+.dash-rcfit { transform-origin: 0 0; }
 </style>
 
 </head>
@@ -193,19 +198,9 @@
 <div class="kit dash" id="dash"></div>
 <script src="kit/kit.js"></script>
 <script>
-/* Страницы вариантов вызывают Kit.page({...}). Здесь страницу не строим, а забираем описание видов */
-window.DASH_DEFS = {};
-Kit.page = (def) => { window.DASH_DEFS[def.id] = def; };
-</script>
-<script src="Кольцо.js"></script>
-<script src="Доли полосой.js"></script>
-<script src="Область.js"></script>
-<script src="Линия.js"></script>
-<script>
 (function () {
   'use strict';
   const { esc, nb, mix, c } = Kit;
-  const DEFS = window.DASH_DEFS;
   /* Размеры слотов. Кадр Pixso 29.11: S 240 на 240, M 492 на 240, зазор 12 (L два на два, 492 на 492).
      Для сравнения переключатель на размеры гайда: 250, 510, зазор 10 */
   const SIZES = {};
@@ -217,7 +212,8 @@ Kit.page = (def) => { window.DASH_DEFS[def.id] = def; };
     SIZES.l = { w: two, h: two, label: 'L', cols: 2, rows: 2 };
     return gap;
   }
-  const FILES = { koltso: 'Кольцо.js', doli: 'Доли полосой.js', oblast: 'Область.js', liniya: 'Линия.js', obrazec: 'Образец.html' };
+  /* Карточки на Recharts в лаборатории: S 250 на 250, M 510 на 250, L 510 на 510 */
+  const RC = { s: [250, 250], m: [510, 250], l: [510, 510] };
 
   /* ---------- Настройки просмотра, помнятся в браузере ---------- */
   const KEY = 'dash-final-29:';
@@ -239,27 +235,30 @@ Kit.page = (def) => { window.DASH_DEFS[def.id] = def; };
   if (askLabels === 'false' || askLabels === 'true') view.labels = askLabels === 'true';
 
   /* ---------- Что стоит на дашборде ----------
-     kit: вид со страницы вариантов, в слоте можно листать выбранные варианты. lab: живой вид из лаборатории */
+     Решение 30.11: все графики на Recharts из лаборатории (ветка chart-dashboards).
+     rc: карточка из src/dashboards/final.tsx, в слоте тот же вид и вариант, что стоял эскизом до 30.11.
+     lab: карточки с числами. old: старый вид лаборатории как есть */
   const NEW = [
-    { k: 'kpi-stack', lab: 'stack', size: 's' },
+    { k: 'kpi-stack', lab: 'stack', pair: ['a', 'b'], size: 's' },
     { k: 'kpi-people', lab: 'kpi', card: 'people', size: 's' },
     { k: 'kpi-it', lab: 'kpi', card: 'it', size: 's' },
     { k: 'kpi-budget', lab: 'kpi', card: 'budget', size: 's' },
-    { k: 'dots', page: 'obrazec', ids: ['dots'], kind: 'Карточка с точками', size: 's' },
-    { k: 'focus-m', page: 'obrazec', ids: ['focus'], kind: 'Столбцы «Фокус»', size: 'm' },
-    { k: 'line-m', page: 'liniya', size: 'm', idx: 0 },
-    { k: 'area-m', page: 'oblast', size: 'm', idx: 0 },
-    { k: 'donut-m', page: 'koltso', size: 'm', idx: 0 },
-    { k: 'shares-m', page: 'doli', size: 'm', idx: 0 },
-    { k: 'focus-s', page: 'obrazec', ids: ['focus'], kind: 'Столбцы «Фокус»', size: 's' },
-    { k: 'line-s', page: 'liniya', size: 's', idx: 2 },
-    { k: 'area-s', page: 'oblast', size: 's', idx: 1 },
-    { k: 'donut-s', page: 'koltso', size: 's', idx: 1 },
-    { k: 'shares-s', page: 'doli', size: 's', idx: 1 },
-    { k: 'area-l', page: 'oblast', size: 'l', idx: 'l' },
-    { k: 'shares-m2', page: 'doli', size: 'm', idx: 4 },
-    { k: 'donut-m2', page: 'koltso', size: 'm', idx: 3 },
-    { k: 'line-s2', page: 'liniya', size: 's', idx: 3 },
+    /* Вместо «Карточки с точками» из Образца: карточки с числами с точками прогресса. Они бывают только в полслота */
+    { k: 'dots', lab: 'stack', pair: ['effect', 'vacancies'], fit: true, size: 's' },
+    { k: 'focus-m', rc: 'Столбцы «Фокус»', vn: 'Число справа', size: 'm' },
+    { k: 'line-m', rc: 'Линия', vn: 'Два ряда, как в примере', size: 'm' },
+    { k: 'area-m', rc: 'Область', vn: 'Отклонение от темпа', size: 'm' },
+    { k: 'donut-m', rc: 'Кольцо', vn: 'Капсулы и проценты снаружи', size: 'm' },
+    { k: 'shares-m', rc: 'Доли полосой', vn: 'Список с полосами', size: 'm' },
+    { k: 'focus-s', rc: 'Столбцы «Фокус»', vn: 'Число под графиком', size: 's' },
+    { k: 'line-s', rc: 'Линия', vn: 'Прогноз пунктиром', size: 's' },
+    { k: 'area-s', rc: 'Область', vn: 'Разрыв с планом по месяцам', size: 's' },
+    { k: 'donut-s', rc: 'Кольцо', vn: 'Фокус на доле', size: 's' },
+    { k: 'shares-s', rc: 'Доли полосой', vn: 'Тонкие капсулы и точки', size: 's' },
+    { k: 'area-l', rc: 'Область', vn: 'Отклонение от темпа', size: 'l' },
+    { k: 'shares-m2', rc: 'Доли полосой', vn: 'Мозаика', size: 'm' },
+    { k: 'donut-m2', rc: 'Кольцо', vn: 'Кольцо и список с суммами', size: 'm' },
+    { k: 'line-s2', rc: 'Линия', vn: 'От начала года, как котировки', size: 's' },
   ];
   const OLD = [
     { k: 'old-composed', old: 'composed', kind: 'Столбцы с линией', size: 'm' },
@@ -270,45 +269,19 @@ Kit.page = (def) => { window.DASH_DEFS[def.id] = def; };
     { k: 'old-scatter', old: 'scatter', kind: 'Точечная', size: 'm' },
   ];
 
-  /* Варианты страницы в том порядке, как на ней: разделы, внутри только выбранные (chosen) */
-  function variantsOf(pageId, ids) {
-    const def = DEFS[pageId];
-    if (!def) return [];
-    const keep = ids || def.chosen;
-    const list = [];
-    (def.sections || []).forEach((s) => s.variants.forEach((vr) => { if (!keep || keep.includes(vr.id)) list.push(vr); }));
-    return list;
-  }
-  const ctlDefaults = (def) => Object.assign({}, ...(def.controls || []).map((k) => ({ [k.id]: k.value })));
-  const supportsOf = (vr) => vr.slots || ['s', 'm', 'l'];
-  function fitSize(size, sup) {
-    if (sup.includes(size)) return size;
-    if (size === 'l') return sup.includes('m') ? 'm' : sup[0];
-    if (size === 'm') return sup.includes('s') ? 's' : sup[0];
-    return sup.includes('m') ? 'm' : sup[0];
-  }
-
-  /* ---------- Состояние слотов ---------- */
+  /* ---------- Состояние слотов ----------
+     Размер можно менять только у старых видов: карточки на Recharts и с числами сделаны под свой слот */
   const slots = [];
   function prepare() {
     for (const spec of [...NEW, ...OLD]) {
-      const s = { ...spec, hov: null, sel: null, el: null };
-      if (spec.page) {
-        s.list = variantsOf(spec.page, spec.ids);
-        s.def = DEFS[spec.page];
-        let i = spec.idx === 'l' ? Math.max(0, s.list.findIndex((vr) => supportsOf(vr).includes('l'))) : spec.idx || 0;
-        s.i = Math.min(i, Math.max(0, s.list.length - 1));
-      }
+      const s = { ...spec };
       const p = picks[s.k];
-      if (p) {
-        if (p.size && SIZES[p.size]) s.size = p.size;
-        if (s.list && Number.isInteger(p.i) && p.i < s.list.length) s.i = p.i;
-      }
+      if (s.old && p && p.size && SIZES[p.size]) s.size = p.size;
       slots.push(s);
     }
   }
-  const remember = (s) => { picks[s.k] = { size: s.size, i: s.i }; save('slots', picks); };
-  const effSize = (s) => (s.list && s.list[s.i] ? fitSize(s.size, supportsOf(s.list[s.i])) : s.size);
+  const remember = (s) => { picks[s.k] = { size: s.size }; save('slots', picks); };
+  const effSize = (s) => s.size;
 
   /* Логотип и значки закреплённых сервисов из файла Pixso 29.11 (картинки внутри .pix), 2x */
   const PICS = {
@@ -378,7 +351,7 @@ Kit.page = (def) => { window.DASH_DEFS[def.id] = def; };
             <div class="fin-head"><h2>В фокусе</h2>
               <span class="fin-tools"><span class="round">${ico.tune}</span><span class="vdiv"></span><span class="add">Добавить виджет</span></span></div>
             <div class="dash-grid" data-grid="new"></div>
-            <div class="fin-head fin-old-head"><h2>Ещё не переделаны</h2><span class="note">${nb('Вид из лаборатории до 28.11, вариантов на основе kit пока нет')}</span></div>
+            <div class="fin-head fin-old-head"><h2>Ещё не переделаны</h2><span class="note">${nb('Вид из лаборатории до 28.11, новой версии пока нет')}</span></div>
             <div class="dash-grid" data-grid="old"></div>
           </div></section>
         </div>
@@ -478,49 +451,22 @@ Kit.page = (def) => { window.DASH_DEFS[def.id] = def; };
     const size = effSize(s);
     let kind = s.kind;
     let vn = '';
-    let nav = '';
     let tag = '';
-    if (s.list) {
-      kind = kind || s.def.title;
-      const vr = s.list[s.i];
-      vn = s.kind ? '' : vr ? vr.name : '';
-      if (s.list.length > 1)
-        nav = `<span class="dash-nav"><span data-act="prev" title="Предыдущий вариант">‹</span><span class="n">${s.i + 1} из ${s.list.length}</span><span data-act="next" title="Следующий вариант">›</span></span>`;
+    if (s.rc) {
+      kind = s.rc;
+      vn = s.vn;
+      tag = '<span class="lab">Recharts</span>';
     } else if (s.old) {
       tag = '<span class="old">старая версия</span>';
     } else {
       kind = s.lab === 'stack' ? 'Карточки с числами' : 'Карточка с числом';
-      tag = '<span class="lab">из лаборатории</span>';
+      tag = '<span class="lab">Recharts</span>';
     }
-    const sup = s.list && s.list[s.i] ? supportsOf(s.list[s.i]) : s.old ? ['s', 'm', 'l'] : [s.size];
-    const sizes = sup.length > 1 ? `<span class="dash-sizes">${Object.entries(SIZES).map(([k, z]) =>
-      `<span data-act="size" data-val="${k}" aria-pressed="${size === k}" aria-disabled="${!sup.includes(k)}" title="${z.w} на ${z.h}">${z.label}</span>`).join('')}</span>` : '';
-    return `<div class="dash-label"><span class="kind">${esc(kind)}</span>${vn ? `<span class="vn" title="${esc(vn)}">${esc(vn)}</span>` : ''}${tag}<span class="sp"></span>${sizes}${nav}</div>`;
+    const sizes = s.old ? `<span class="dash-sizes">${Object.entries(SIZES).map(([k, z]) =>
+      `<span data-act="size" data-val="${k}" aria-pressed="${size === k}" title="${z.w} на ${z.h}">${z.label}</span>`).join('')}</span>` : '';
+    return `<div class="dash-label"><span class="kind">${esc(kind)}</span>${vn ? `<span class="vn" title="${esc(vn)}">${esc(vn)}</span>` : ''}${tag}<span class="sp"></span>${sizes}</div>`;
   }
 
-  function ctxFor(s) {
-    const vr = s.list[s.i];
-    const z = SIZES[effSize(s)];
-    return {
-      w: z.w, h: z.h, slot: effSize(s), wide: z.w > 300, tall: z.h > 300,
-      theme: view.theme, glow: 0.35, v: ctlDefaults(s.def),
-      sel: s.hov ?? s.sel ?? vr.defaultSel ?? null,
-      pinned: s.sel ?? vr.defaultSel ?? null,
-      hovering: s.hov != null,
-      data: Kit.data, c: Kit.c,
-    };
-  }
-  function kitCard(s) {
-    const vr = s.list[s.i];
-    if (!vr) return `<div class="dash-wait">Вид не найден на странице ${esc(FILES[s.page])}</div>`;
-    try {
-      return vr.render(ctxFor(s));
-    } catch (e) {
-      console.error(s.k, e);
-      const z = SIZES[effSize(s)];
-      return `<article class="kit-card" style="width:${z.w}px;height:${z.h}px;color:var(--text-negative)">Ошибка: ${esc(e.message)}</article>`;
-    }
-  }
   function oldCard(s) {
     const z = SIZES[effSize(s)];
     const lab = window.DASH.lab;
@@ -540,18 +486,27 @@ Kit.page = (def) => { window.DASH_DEFS[def.id] = def; };
   }
   function kpiBody(s) {
     if (window.DASH.labError) return `<article class="kit-card" style="width:${SIZES.s.w}px;height:${SIZES.s.h}px"><div class="dash-wait">${nb('Карточки с числами не загрузились, обновите страницу')}</div></article>`;
-    if (s.lab === 'stack') return `<div class="dash-stack"><div data-mount="${s.k}-a"></div><div data-mount="${s.k}-b"></div></div>`;
+    if (s.lab === 'stack') return `<div class="dash-stack${s.fit ? ' fit' : ''}"><div data-mount="${s.k}-a"></div><div data-mount="${s.k}-b"></div></div>`;
     return `<div data-mount="${s.k}"></div>`;
   }
+  /* Карточка на Recharts: в лаборатории 250 или 510, в слот 240 и 492 уменьшена целиком, пропорции и подписи те же */
+  function rcBody(s) {
+    const z = SIZES[effSize(s)];
+    const [w, h] = RC[effSize(s)];
+    if (window.DASH.labError)
+      return `<article class="kit-card" style="width:${z.w}px;height:${z.h}px"><div class="dash-wait">${nb('Не загрузилось, обновите страницу')}</div></article>`;
+    const k = [z.w / w, z.h / h];
+    const fit = k[0] === 1 && k[1] === 1 ? '' : `transform:scale(${k[0].toFixed(4)},${k[1].toFixed(4)});`;
+    return `<div class="dash-rcfit" style="width:${w}px;height:${h}px;${fit}"><div data-mount="${s.k}">${window.DASH.lab ? '' : '<div class="dash-wait">Загружается</div>'}</div></div>`;
+  }
   function bodyHtml(s) {
-    if (s.list) return kitCard(s);
+    if (s.rc) return rcBody(s);
     if (s.old) return oldCard(s);
     return kpiBody(s);
   }
   function slotHtml(s) {
     const z = SIZES[effSize(s)];
-    const src = s.page ? FILES[s.page] : 'лаборатория';
-    return `<div class="dash-slot" data-k="${s.k}" data-src="${esc(src)}" style="grid-column:span ${z.cols};grid-row:span ${z.rows}">${labelHtml(s)}<div class="dash-body">${bodyHtml(s)}</div></div>`;
+    return `<div class="dash-slot" data-k="${s.k}" data-src="лаборатория" style="grid-column:span ${z.cols};grid-row:span ${z.rows}">${labelHtml(s)}<div class="dash-body">${bodyHtml(s)}</div></div>`;
   }
 
   /* ---------- Сборка ---------- */
@@ -574,6 +529,9 @@ Kit.page = (def) => { window.DASH_DEFS[def.id] = def; };
   }
   /* Колонок «В фокусе» сколько влезает, от двух (карточке M нужны две) до четырёх, как в кадре */
   function fitCols() {
+    /* Полоска переключателей на узком окне в две-три строки: меню слева прилипает под её настоящей высотой */
+    const bar = root.querySelector('.dash-bar');
+    if (bar) root.style.setProperty('--bar-h', bar.offsetHeight + 'px');
     const f = root.querySelector('.fin-focus');
     if (!f) return;
     const cell = view.cell;
@@ -585,18 +543,14 @@ Kit.page = (def) => { window.DASH_DEFS[def.id] = def; };
   function rerender(s) {
     const el = root.querySelector(`.dash-slot[data-k="${s.k}"]`);
     if (!el) return;
-    if (!s.list) unmount(s.k);
+    unmount(s.k);
     const z = SIZES[effSize(s)];
     el.style.gridColumn = `span ${z.cols}`;
     el.style.gridRow = `span ${z.rows}`;
     el.querySelector('.dash-label').outerHTML = labelHtml(s);
     el.querySelector('.dash-body').innerHTML = bodyHtml(s);
-    if (!s.list) mount(s);
+    mount(s);
   }
-  const rerenderBody = (s) => {
-    const el = root.querySelector(`.dash-slot[data-k="${s.k}"] .dash-body`);
-    if (el) el.innerHTML = kitCard(s);
-  };
 
   /* ---------- Живые виды лаборатории (React из сборки на сборке) ---------- */
   const roots = new Map();
@@ -627,12 +581,22 @@ Kit.page = (def) => { window.DASH_DEFS[def.id] = def; };
         series: points([14, 13, 15, 14, 15, 14, 13, 14, 14, 13, 12]), period: 'Месяц' },
       budget: { accent: 'blue', variant: 'trend', title: 'Исполнение бюджета', subtitle: 'Январь–ноябрь 2026', value: 675, unit: RUB, plan: 744,
         expected: lab.pace('2026-01-01', '2026-12-31', new Date('2026-11-25')), period: 'Год' },
+      /* Точки прогресса: данные и цвет как у «Подтверждённого эффекта» и «Закрытых вакансий» на дашбордах лаборатории */
+      effect: { accent: 'electric-blue', variant: 'compact', title: 'Подтверждённый эффект', subtitle: 'Заявка, план 2026', value: 650, unit: RUB, plan: 700,
+        expected: lab.pace('2026-01-01', '2026-12-31', new Date('2026-11-25')) },
+      /* Без единицы: «452 из 520 вакансий» в 240 слипается с процентом, а вакансии уже названы в заголовке */
+      vacancies: { accent: 'electric-blue', variant: 'compact', title: 'Закрыто вакансий', subtitle: 'Январь–ноябрь 2026', value: 452, unit: '', plan: 520,
+        expected: lab.pace('2026-01-01', '2026-12-31', new Date('2026-11-25')) },
     };
   }
   function mount(s) {
     const lab = window.DASH.lab;
-    if (!lab || s.list) return;
+    if (!lab) return;
     const h = lab.React.createElement;
+    if (s.rc) {
+      into(s.k, h(lab.FinalCard, { k: s.k, theme: view.theme }));
+      return;
+    }
     if (s.old) {
       const el = root.querySelector(`[data-mount="${s.k}"]`);
       if (!el) return;
@@ -644,11 +608,11 @@ Kit.page = (def) => { window.DASH_DEFS[def.id] = def; };
     const cards = kpiCards(lab);
     const card = (p) => h(lab.KpiCard, { ...p, theme: view.theme, width: SIZES.s.w });
     if (s.lab === 'stack') {
-      into(s.k + '-a', card(cards.a));
-      into(s.k + '-b', card(cards.b));
+      into(s.k + '-a', card(cards[s.pair[0]]));
+      into(s.k + '-b', card(cards[s.pair[1]]));
     } else into(s.k, card(cards[s.card]));
   }
-  function mountAll() { slots.filter((s) => !s.list).forEach(mount); }
+  function mountAll() { slots.forEach(mount); }
   function labState() {
     const el = root.querySelector('[data-lab-state]');
     if (!el) return;
@@ -661,81 +625,43 @@ Kit.page = (def) => { window.DASH_DEFS[def.id] = def; };
     labError: null,
     setLab(api) {
       this.lab = api;
-      slots.filter((s) => !s.list).forEach(rerender);
+      if (api.finalStyles) api.finalStyles();
+      slots.forEach(rerender);
       labState();
     },
     labFailed(e) {
       console.warn('Лаборатория не загрузилась', e);
       this.labError = e;
-      slots.filter((s) => !s.list).forEach(rerender);
+      slots.forEach(rerender);
       labState();
     },
   });
 
-  /* ---------- События: наведение и щелчок как на страницах вариантов, переключатели ---------- */
+  /* ---------- Переключатели сверху и размер старых видов ---------- */
   const slotOf = (el) => {
     const k = el && el.closest('.dash-slot') && el.closest('.dash-slot').dataset.k;
     return slots.find((s) => s.k === k);
   };
-  document.addEventListener('pointerover', (e) => {
-    const s = slotOf(e.target);
-    const inCard = e.target.closest('.kit-card');
-    if (!s || !s.list || !inCard) {
-      slots.forEach((o) => { if (o.list && o.hov != null) { o.hov = null; rerenderBody(o); } });
-      return;
-    }
-    const iEl = e.target.closest('[data-i]');
-    const idx = iEl ? +iEl.dataset.i : null;
-    if ((s.hov ?? null) !== idx) {
-      s.hov = idx;
-      rerenderBody(s);
-    }
-  });
   document.addEventListener('click', (e) => {
     const act = e.target.closest('[data-act]');
-    if (act) {
-      const a = act.dataset.act;
-      const val = act.dataset.val;
-      if (a === 'theme' || a === 'labels' || a === 'left' || a === 'cell') {
-        view[a] = a === 'theme' || a === 'left' ? val : a === 'cell' ? +val : val === 'true';
-        save('view', view);
-        build();
-        return;
-      }
-      const s = slotOf(act);
-      if (!s) return;
-      if (a === 'prev' || a === 'next') {
-        s.i = (s.i + (a === 'next' ? 1 : -1) + s.list.length) % s.list.length;
-        s.sel = null;
-        s.hov = null;
-      } else if (a === 'size') s.size = val;
-      remember(s);
-      rerender(s);
+    if (!act) return;
+    const a = act.dataset.act;
+    const val = act.dataset.val;
+    if (a === 'theme' || a === 'labels' || a === 'left' || a === 'cell') {
+      view[a] = a === 'theme' || a === 'left' ? val : a === 'cell' ? +val : val === 'true';
+      save('view', view);
+      build();
       return;
     }
-    const iEl = e.target.closest('.kit-card [data-i]');
-    const s = iEl && slotOf(iEl);
-    if (s && s.list) {
-      s.sel = +iEl.dataset.i;
-      rerenderBody(s);
-    }
+    const s = slotOf(act);
+    if (!s || a !== 'size') return;
+    s.size = val;
+    remember(s);
+    rerender(s);
   });
 
-  /* Образец.html держит «Фокус» и карточку с точками у себя в странице: берём его скрипт как есть */
-  async function loadSample() {
-    try {
-      const html = await (await fetch('Образец.html')).text();
-      const doc = new DOMParser().parseFromString(html, 'text/html');
-      const code = [...doc.querySelectorAll('script:not([src])')].map((x) => x.textContent).join('\n');
-      new Function(code)();
-    } catch (e) {
-      console.error('Образец.html не прочитался', e);
-    }
-  }
-  loadSample().then(() => {
-    prepare();
-    build();
-  });
+  prepare();
+  build();
 })();
 </script>
 <script type="module">
@@ -744,7 +670,8 @@ try {
   const L = await import('./lab/lab.js');
   const ready = () => window.DASH && window.DASH.setLab;
   while (!ready() || !document.querySelector('[data-grid="new"] .dash-slot')) await new Promise((r) => setTimeout(r, 50));
-  window.DASH.setLab({ React: L.React, createRoot: L.createRoot, catalog: L.catalog, initialSettings: L.initialSettings, KpiCard: L.KpiCard, pace: L.kpiLinearPace });
+  window.DASH.setLab({ React: L.React, createRoot: L.createRoot, catalog: L.catalog, initialSettings: L.initialSettings, KpiCard: L.KpiCard, pace: L.kpiLinearPace,
+    FinalCard: L.FinalCard, finalStyles: L.finalStyles });
 } catch (e) {
   const wait = () => (window.DASH && window.DASH.labFailed ? window.DASH.labFailed(e) : setTimeout(wait, 50));
   wait();

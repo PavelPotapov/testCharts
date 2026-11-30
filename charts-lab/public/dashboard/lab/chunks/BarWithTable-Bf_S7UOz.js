@@ -1,22 +1,21 @@
-import { r as B, j as n } from "./dash-entry-FlI7fUkx.js";
-import { sortRows as M, initialFocus as R, BarChart as T } from "./bar-DEQVpXdp.js";
-const F = { useGrouping: "min2" }, m = new Intl.NumberFormat("ru-RU", {
+import { cE as B, h as M, cF as R, ag as n, cG as T } from "./dash-entry-BlRgNdp5.js";
+const D = { useGrouping: "min2" }, h = new Intl.NumberFormat("ru-RU", {
   maximumFractionDigits: 1,
-  ...F
-}), D = new Intl.NumberFormat("ru-RU", {
+  ...D
+}), w = new Intl.NumberFormat("ru-RU", {
   maximumFractionDigits: 1,
   signDisplay: "exceptZero",
-  ...F
+  ...D
 }), I = {
   light: { positive: "#108E26", negative: "#E31227", secondary: "#485056B0" },
   dark: { positive: "#24B23E", negative: "#FF3D51", secondary: "#D5DFE69E" }
 };
-function C({
+function z({
   settings: r,
   props: o
 }) {
-  var w;
-  const y = (w = o.series[0]) == null ? void 0 : w.key, l = M(o.data, y, o.sort ?? "none"), [d, E] = B.useState(), v = r.barData + r.barSort, h = o.focus ?? "none", S = h === "none" ? l.length - 1 : R(l, y, h), g = d && d.source === v && d.index < l.length ? d.index : S, x = l[g], A = l[g - 1], f = I[r.theme], c = "млн ₽", a = (e, t = x) => typeof (t == null ? void 0 : t[e]) == "number" ? t[e] : void 0, p = (e) => {
+  var k;
+  const y = (k = o.series[0]) == null ? void 0 : k.key, l = B(o.data, y, o.sort ?? "none"), [d, E] = M.useState(), v = r.barData + r.barSort, m = o.focus ?? "none", S = m === "none" ? l.length - 1 : R(l, y, m), g = d && d.source === v && d.index < l.length ? d.index : S, x = l[g], A = l[g - 1], f = I[r.theme], c = "млн ₽", a = (e, t = x) => typeof (t == null ? void 0 : t[e]) == "number" ? t[e] : void 0, p = (e) => {
     const t = a(e), i = a(e, A);
     if (!(t == null || i == null || i === 0))
       return (t - i) / Math.abs(i) * 100;
@@ -26,17 +25,17 @@ function C({
     const e = o.series.reduce((t, i) => t + (a(i.key) ?? 0), 0);
     u = "Доля", s = o.series.map((t) => ({
       name: t.label,
-      value: m.format(a(t.key) ?? 0) + " " + c,
+      value: h.format(a(t.key) ?? 0) + " " + c,
       note: e ? Math.round((a(t.key) ?? 0) / e * 100) + "%" : ""
-    })), s.push({ name: "Итого", value: m.format(e) + " " + c });
+    })), s.push({ name: "Итого", value: h.format(e) + " " + c });
   } else {
     const e = a("actual"), t = a("plan");
     u = r.barData === "monthly" ? "К прошлому месяцу" : "", s = [
-      { name: "Факт", value: e == null ? "нет данных" : m.format(e) + " " + c, note: p("actual") },
-      { name: "План", value: t == null ? "нет данных" : m.format(t) + " " + c, note: p("plan") }
+      { name: "Факт", value: e == null ? "нет данных" : h.format(e) + " " + c, note: p("actual") },
+      { name: "План", value: t == null ? "нет данных" : h.format(t) + " " + c, note: p("plan") }
     ], e != null && t != null && (s.push({
       name: "Отклонение от плана",
-      value: D.format(e - t) + " " + c
+      value: w.format(e - t) + " " + c
     }), t !== 0 && s.push({
       name: "Исполнение плана",
       value: Math.round(e / t * 100) + "%"
@@ -46,7 +45,7 @@ function C({
     height: 32,
     padding: "0 6px",
     fontSize: 14
-  }, k = {
+  }, F = {
     ...j,
     textAlign: "right",
     fontVariantNumeric: "tabular-nums",
@@ -67,7 +66,7 @@ function C({
       T,
       {
         ...o,
-        selectedIndex: h === "none" ? void 0 : g,
+        selectedIndex: m === "none" ? void 0 : g,
         onSelect: (e, t) => E({ source: v, index: t })
       }
     ),
@@ -89,15 +88,15 @@ function C({
           ] }) }),
           /* @__PURE__ */ n.jsx("tbody", { children: s.map((e) => /* @__PURE__ */ n.jsxs("tr", { children: [
             /* @__PURE__ */ n.jsx("td", { style: j, children: e.name }),
-            /* @__PURE__ */ n.jsx("td", { style: k, children: e.value }),
+            /* @__PURE__ */ n.jsx("td", { style: F, children: e.value }),
             u && /* @__PURE__ */ n.jsx(
               "td",
               {
                 style: {
-                  ...k,
+                  ...F,
                   color: typeof e.note == "number" ? e.note >= 0 ? f.positive : f.negative : void 0
                 },
-                children: typeof e.note == "number" ? D.format(Math.round(e.note)) + "%" : e.note ?? ""
+                children: typeof e.note == "number" ? w.format(Math.round(e.note)) + "%" : e.note ?? ""
               }
             )
           ] }, e.name)) })
@@ -107,5 +106,5 @@ function C({
   ] });
 }
 export {
-  C as default
+  z as default
 };
