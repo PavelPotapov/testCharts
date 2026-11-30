@@ -329,6 +329,9 @@ export function Controls({ kind, settings: s, onChange }: Props) {
               )}
             {range('activeRadius', 'Радиус при наведении', 0, 12, ' px')}
             {toggle('dots', 'Маркеры точек')}
+            {kind === 'line' &&
+              !s.dots &&
+              toggle('lastDot', 'Точка на последнем значении')}
             {s.dots && (
               <>
                 {range('dotRadius', 'Радиус точки', 1, 8, ' px')}
