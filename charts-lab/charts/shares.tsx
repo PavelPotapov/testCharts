@@ -70,7 +70,7 @@ const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
  * Проценты частей с округлением методом наибольшего остатка: в сумме ровно 100,
  * чтобы части сходились с итогом. digits: знаков после запятой.
  */
-export function roundShares(values: number[], digits: 0 | 1 = 1) {
+export function roundShares(values: number[], digits: 0 | 1 = 0) {
   const total = sum(values);
   if (!total) return values.map(() => 0);
   const f = 10 ** digits;
@@ -87,6 +87,7 @@ export interface ShareOptions {
   /** По убыванию или как в данных (статусы и другие категории со своим порядком) */
   order?: ShareOrder;
   otherLabel?: string;
+  /** Знаков после запятой у процентов: 0 «45%» по умолчанию, 1 «45,4%» по выбору команды */
   digits?: 0 | 1;
   /** Для нескольких полос: какие категории оставить, в каком порядке. Иначе считает сама */
   keep?: string[];
@@ -131,7 +132,7 @@ export function prepareShares(data: ShareInput[], o: ShareOptions = {}): SharePa
     : parts;
   const shares = roundShares(
     all.map((p) => p.value),
-    o.digits ?? 1
+    o.digits ?? 0
   );
   return all.map((p, i) => ({ ...p, share: shares[i] }));
 }
@@ -140,7 +141,7 @@ const shareFormats = [0, 1].map(
   (d) => new Intl.NumberFormat('ru-RU', { minimumFractionDigits: d, maximumFractionDigits: d })
 );
 /** «45,4%» или «45%»: в одной полосе у всех процентов одинаковое число знаков */
-export function formatShare(share: number, digits: 0 | 1 = 1) {
+export function formatShare(share: number, digits: 0 | 1 = 0) {
   return shareFormats[digits].format(share) + '%';
 }
 
