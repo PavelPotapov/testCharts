@@ -6,6 +6,7 @@ import {
   type RechartsTheme,
 } from 'recharts';
 
+import { formatAxisTick } from './format.js';
 import { hoverStyles, type InteractiveTooltipOptions } from './interactions.js';
 import { dataTokens, tableTokens } from './theme.js';
 
@@ -56,6 +57,8 @@ export function cartesianDecoration(
     x: {
       ...styles.axis,
       tick,
+      // Числа на оси по редполитике («14 000», «1,2 млн»), категории как есть.
+      tickFormatter: formatAxisTick,
       hide: options.xVisible === false,
       reversed: options.reverseX,
       orientation: options.xSide,
@@ -65,6 +68,9 @@ export function cartesianDecoration(
     y: {
       ...styles.axis,
       tick,
+      tickFormatter: formatAxisTick,
+      // Ширина по самой длинной подписи: при 42 px пятизначные числа обрезались.
+      width: 'auto' as const,
       hide: options.yVisible === false,
       reversed: options.reverseY,
       orientation: options.ySide,
@@ -85,6 +91,52 @@ export interface CartesianProps extends FrameProps {
   series: Series[];
   grid?: boolean;
 }
+// Значок ряда в легенде по виду ряда: столбцу и доле квадрат, линии отрезок,
+// плану пунктир. Без shape остаётся прежний прямоугольник 10 на 5.
+export type LegendShape = 'square' | 'line' | 'dash';
+export interface LegendItem {
+  label: string;
+  color?: string;
+  shape?: LegendShape;
+}
+function LegendMarker({ shape, color }: { shape?: LegendShape; color?: string }) {
+  const box = { marginRight: 6, verticalAlign: 'middle' } as const;
+  if (shape === 'square') {
+    return (
+      <svg aria-hidden="true" width={10} height={10} style={box}>
+        <rect width={10} height={10} rx={2} fill={color} />
+      </svg>
+    );
+  }
+  if (shape === 'line' || shape === 'dash') {
+    return (
+      <svg aria-hidden="true" width={16} height={10} style={box}>
+        <line
+          x1={1}
+          y1={5}
+          x2={15}
+          y2={5}
+          stroke={color}
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeDasharray={shape === 'dash' ? '3 4' : undefined}
+        />
+      </svg>
+    );
+  }
+  return (
+    <i
+      aria-hidden="true"
+      style={{
+        display: 'inline-block',
+        width: 10,
+        height: 5,
+        marginRight: 4,
+        background: color,
+      }}
+    />
+  );
+}
 export function Frame({
   title,
   height = 320,
@@ -94,7 +146,7 @@ export function Frame({
   legendPosition,
 }: FrameProps & {
   children: ReactNode;
-  legendItems?: { label: string; color?: string }[];
+  legendItems?: LegendItem[];
 }) {
   const side = legendPosition === 'left' || legendPosition === 'right';
   const legend = legendPosition && legendItems.length > 0 && (
@@ -107,7 +159,7 @@ export function Frame({
         flexWrap: 'wrap',
         justifyContent: 'center',
         gap: '4px 12px',
-        fontSize: 13,
+        fontSize: 12, // body-xs SDDS, как подписи осей
         padding: 4,
         maxWidth: side ? '32%' : undefined,
         overflowWrap: 'anywhere',
@@ -115,16 +167,7 @@ export function Frame({
     >
       {legendItems.map((entry, i) => (
         <span key={i}>
-          <i
-            aria-hidden="true"
-            style={{
-              display: 'inline-block',
-              width: 10,
-              height: 5,
-              marginRight: 4,
-              background: entry.color,
-            }}
-          />
+          <LegendMarker shape={entry.shape} color={entry.color} />
           {entry.label}
         </span>
       ))}
@@ -200,7 +243,14 @@ export function useChartStyles(chartTheme?: RechartsTheme): ChartStyles {
       typeof theme?.cursor?.fill === 'string' && theme.cursor.fill !== 'none'
         ? theme.cursor.fill
         : tableTokens.light.bgHeader,
-    surface: theme?.chart?.backgroundColor ?? tableTokens.light.bgCell,
+    // Цвет под точками и между долями. Фон графика теперь прозрачный (цвет даёт
+    // карточка), поэтому берём цвет карточки: --chart-surface, если карточка
+    // его задала, иначе сплошную карточку SDDS.
+    surface:
+      theme?.chart?.backgroundColor &&
+      theme.chart.backgroundColor !== 'transparent'
+        ? theme.chart.backgroundColor
+        : `var(--chart-surface, var(--surface-solid-card, ${tableTokens.light.bgCell}))`,
     text: theme?.typography?.color,
   };
 }
