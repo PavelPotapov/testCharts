@@ -1,13 +1,13 @@
 .template-gallery {
   padding: 20px 0 48px;
 }
-.template-jumps {
+.template-filters {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 24px;
 }
-.template-jumps a {
+.template-filters a {
   padding: 7px 12px;
   border: 1px solid var(--border);
   border-radius: 7px;
@@ -15,10 +15,13 @@
   font-size: .9rem;
   text-decoration: none;
 }
-.template-jumps a:hover,
-.template-jumps a[aria-current] {
+.template-filters a:hover,
+.template-filters a[aria-current] {
   border-color: var(--accent);
+}
+.template-filters a[aria-current] {
   background: var(--header);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 .template-groups,
 .template-composition-grid {
@@ -28,7 +31,6 @@
 }
 .template-groups section,
 .template-kpis {
-  scroll-margin-top: 16px;
   min-width: 0;
 }
 .template-composition {
@@ -109,7 +111,7 @@
   font-size: .88rem;
   line-height: 1.45;
 }
-.template-kpis {
+.template-grid-note + .template-kpis {
   margin-top: 28px;
 }
 .template-kpis-header {
@@ -142,6 +144,9 @@
 @media (min-width: 1200px) {
   .template-groups {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr);
+  }
+  .template-groups-structure {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
   }
   .template-composition {
     grid-column: auto;
