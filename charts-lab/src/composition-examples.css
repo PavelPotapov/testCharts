@@ -1,0 +1,41 @@
+.composition-example-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin: 14px 0;
+}
+
+.composition-example-controls label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.composition-example-controls select {
+  padding: 4px 8px;
+}
+
+.composition-example-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 16px;
+}
+
+.composition-example-grid > div {
+  min-width: 0;
+}
+
+.composition-example-grid > div > h4 {
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+  font-weight: 550;
+}
+
+.composition-example-grid .chart-lab-composition h3 {
+  letter-spacing: normal;
+}
+
+.composition-example-code pre {
+  overflow-x: auto;
+}

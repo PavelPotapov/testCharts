@@ -52,8 +52,8 @@
   },
   {
     "mode": "pie",
-    "bytes": 550390,
-    "gzip": 167843,
+    "bytes": 551487,
+    "gzip": 168154,
     "wrappers": [
       "pie"
     ],
@@ -164,8 +164,8 @@
   },
   {
     "mode": "shares-bar",
-    "bytes": 563043,
-    "gzip": 168539,
+    "bytes": 563576,
+    "gzip": 168758,
     "wrappers": [
       "shares"
     ],
@@ -217,6 +217,35 @@
     ]
   },
   {
+    "mode": "composition-ring",
+    "bytes": 484486,
+    "gzip": 150092,
+    "wrappers": [
+      "widgets/composition-ring"
+    ],
+    "engines": [
+      "CategoricalChart",
+      "PieChart",
+      "PolarChart",
+      "RechartsWrapper"
+    ]
+  },
+  {
+    "mode": "composition-bar",
+    "bytes": 568835,
+    "gzip": 170633,
+    "wrappers": [
+      "shares",
+      "widgets/composition-bar"
+    ],
+    "engines": [
+      "BarChart",
+      "CartesianChart",
+      "CategoricalChart",
+      "RechartsWrapper"
+    ]
+  },
+  {
     "mode": "format",
     "bytes": 142075,
     "gzip": 45656,
@@ -225,8 +254,8 @@
   },
   {
     "mode": "all",
-    "bytes": 842971,
-    "gzip": 244540,
+    "bytes": 849273,
+    "gzip": 246712,
     "wrappers": [
       "line",
       "area",
@@ -239,7 +268,9 @@
       "radial",
       "funnel",
       "kpi",
-      "shares"
+      "shares",
+      "widgets/composition-ring",
+      "widgets/composition-bar"
     ],
     "engines": [
       "AreaChart",

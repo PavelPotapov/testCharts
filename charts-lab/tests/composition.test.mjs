@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { CompositionRingCard } from '@chart-lab/charts/widgets/composition-ring';
+import { CompositionBarCard } from '@chart-lab/charts/widgets/composition-bar';
+import { prepareComposition } from '../lib/widgets/composition-card.js';
 import { findCategoryIndex, groupCategories, normalizeCategories, otherCategoryKey } from '../lib/core/composition.js';
 import { keepShares, prepareShares, roundShares } from '@chart-lab/charts/shares';
 
@@ -84,4 +89,34 @@ test('rounded percentages fill the whole at both precisions and handle empty or 
   assert.deepEqual(roundShares([Number.MAX_VALUE, Number.MAX_VALUE]), [50, 50]);
   assert.deepEqual(prepareShares([]), []);
   assert.deepEqual(prepareShares([row('A', 0)]), []);
+});
+
+test('composition cards keep every positive part in source order with shared rounding', () => {
+  const data = [
+    { id: 'other', label: 'Одинаковая подпись', value: 4 },
+    { id: 'two', label: 'Одинаковая подпись', value: 16, color: '#ff00ff' },
+    { id: 'three', label: 'Третья', value: 8 },
+    { id: 'four', label: 'Четвёртая', value: 5 },
+    { id: 'five', label: 'Пятая', value: 11 },
+    { id: 'six', label: 'Шестая', value: 9 },
+    { id: 'empty', label: 'Нулевая', value: 0 },
+  ];
+  const parts = prepareComposition(data);
+  assert.deepEqual(parts.map(({ id }) => id), data.slice(0, 6).map(({ id }) => id));
+  assert.equal(parts[1].color, '#ff00ff');
+  assert.equal(parts.reduce((sum, part) => sum + part.share, 0), 100);
+});
+
+test('both public composition cards provide an accessible empty state', () => {
+  for (const Component of [CompositionRingCard, CompositionBarCard]) {
+    const html = renderToStaticMarkup(createElement(Component, {
+      title: 'Расходы',
+      size: 's',
+      data: [{ id: 'zero', label: 'Ноль', value: 0 }],
+      selectedId: 'zero',
+      legend: false,
+    }));
+    assert.match(html, /role="status"[^>]*>Нет данных для отображения/);
+    assert.doesNotMatch(html, /aria-pressed/);
+  }
 });

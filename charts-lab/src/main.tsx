@@ -17,6 +17,7 @@ import {
 } from './catalog';
 
 const NativeEditor = lazy(() => import('./NativeEditor'));
+const CompositionExamples = lazy(() => import('./CompositionExamples'));
 const Showcase = lazy(() =>
   import('./Showcase').then((m) => ({ default: m.Showcase }))
 );
@@ -36,12 +37,14 @@ import './style.css';
 
 const kib = (n: number) =>
   (n / 1024).toLocaleString('ru-RU', { maximumFractionDigits: 1 });
-const typeLabel: Record<Kind | 'kpi' | 'shares-bar' | 'shares-list' | 'shares-columns' | 'shares-mosaic' | 'format', string> = {
+const typeLabel = {
   kpi: 'Карточка KPI',
   'shares-bar': 'Доли одной полосой',
   'shares-list': 'Список долей',
   'shares-columns': 'Доли столбиками',
   'shares-mosaic': 'Мозаика долей',
+  'composition-ring': 'Карточка долей кольцом',
+  'composition-bar': 'Карточка долей полосой',
   format: 'Форматирование числа',
   composed: 'Комбинированная диаграмма',
   radial: 'Радиальная диаграмма',
@@ -53,7 +56,7 @@ const typeLabel: Record<Kind | 'kpi' | 'shares-bar' | 'shares-list' | 'shares-co
   scatter: 'Точечная диаграмма',
   radar: 'Радарная диаграмма',
   treemap: 'Карта дерева',
-};
+} satisfies Record<Kind, string> & Record<string, string>;
 
 function Bundle() {
   return (
@@ -335,7 +338,12 @@ function Lab() {
             <Showcase theme={s.theme} openLab={openLab} />
           </Suspense>
         ) : page.hash === '#templates' ? (
-          <Templates openPie={() => openLab('pie')} />
+          <>
+            <Templates openPie={() => openLab('pie')} />
+            <Suspense fallback={<p role="status">Загрузка карточек долей…</p>}>
+              <CompositionExamples />
+            </Suspense>
+          </>
         ) : page.hash === '#lab' ? (
           <>
             <div className="types" aria-label="Вид графика">
