@@ -61,6 +61,14 @@
     "./shares": {
       "types": "./lib/shares.d.ts",
       "import": "./lib/shares.js"
+    },
+    "./widgets/composition-ring": {
+      "types": "./lib/widgets/composition-ring.d.ts",
+      "import": "./lib/widgets/composition-ring.js"
+    },
+    "./widgets/composition-bar": {
+      "types": "./lib/widgets/composition-bar.d.ts",
+      "import": "./lib/widgets/composition-bar.js"
     }
   },
   "scripts": {

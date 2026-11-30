@@ -22,8 +22,10 @@ import {
   type RechartsTheme,
   type TooltipContentProps,
 } from 'recharts';
+import { compositionColors } from './composition-colors.js';
 import { groupCategories, normalizeCategories, roundShares, type CategoryInput } from './core/composition.js';
 import { formatNumber } from './format.js';
+import { SegmentButton, type SegmentControl } from './renderers/segment-button.js';
 import { animation, type Motion } from './shared.js';
 import { ChartTooltip } from './tooltip.js';
 
@@ -52,17 +54,7 @@ export interface SharePart {
 export type ShareOrder = 'desc' | 'given';
 export type ShareRounding = 'parts' | 'ends';
 
-// Цвета категорий по порядку, как у кольца (ветка chart-donut). Токены SDDS FinAI 0.2.1,
-// число после запятой только запасное, если тема SDDS не подключена
-export const shareColors = [
-  'var(--data-blue, #199AF0)',
-  'var(--data-orchid, #C46BFF)',
-  'var(--data-arctic, #00AC7B)',
-  'var(--data-yellow, #F3A912)',
-  'var(--data-electric-blue, #528EFF)',
-  'var(--data-fuchsia, #F155D7)',
-  'var(--data-orange, #FF7024)',
-];
+export const shareColors = compositionColors;
 // «Прочее» серым, как у кольца: серый данных, смешанный с прозрачным
 export const otherColor = 'color-mix(in oklch, var(--data-gray, #8A959D) 70%, transparent)';
 
@@ -165,6 +157,7 @@ interface PartLook {
   radius: number;
   rounding: ShareRounding;
   enter: (key: string) => void;
+  controls?: ReadonlyMap<string, SegmentControl>;
   /** Поле наведения выше и ниже видимой полосы, px */
   hit: number;
   /** Бледнить остальные части при наведении */
@@ -193,8 +186,9 @@ function PartRect({ part, x, y, width, height, fill }: BarShapeProps & { part: n
       : [r, r, r, r];
   const key = look.keys[part];
   const dimmed = look.dim && look.active != null && look.active !== key;
-  return (
-    <g onMouseEnter={() => look.enter(key)}>
+  const control = look.controls?.get(key);
+  const graphic = (
+    <>
       {look.hit > 0 && <rect x={x} y={y} width={width} height={height} fill="transparent" />}
       <Rectangle
         x={x}
@@ -204,8 +198,12 @@ function PartRect({ part, x, y, width, height, fill }: BarShapeProps & { part: n
         radius={radius}
         style={{ fill, opacity: dimmed ? 0.28 : 1, transition: 'opacity 160ms ease-out, fill 160ms ease-out' }}
       />
-    </g>
+    </>
   );
+  const enter = () => look.enter(key);
+  return control
+    ? <SegmentButton {...control} onMouseEnter={enter}>{graphic}</SegmentButton>
+    : <g onMouseEnter={enter}>{graphic}</g>;
 }
 const NoShape = () => <g />;
 const zeroMargin = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -236,6 +234,8 @@ export interface SharesBarProps {
   activeKey?: string | null;
   /** Ключ SharePart или null, когда выбор снят. Исходный id доступен в части. */
   onActiveChange?: (key: string | null) => void;
+  /** Управление кликом и клавиатурой по ключу части. */
+  partControls?: ReadonlyMap<string, SegmentControl>;
   /** Подсказка Recharts у курсора: сумма и доля */
   tooltip?: false | { unit?: string; digits?: 0 | 1 };
   motion?: Motion;
@@ -246,7 +246,7 @@ export function SharesBar({
   parts,
   title,
   height = 16,
-  gap = 2,
+  gap: requestedGap = 2,
   radius = 4,
   rounding = 'parts',
   minWidth = 4,
@@ -255,6 +255,7 @@ export function SharesBar({
   dim = true,
   activeKey,
   onActiveChange,
+  partControls,
   tooltip = false,
   motion,
   chartTheme,
@@ -262,6 +263,7 @@ export function SharesBar({
   const full = height + hit * 2;
   const [ref, width] = useWidth();
   const n = parts.length;
+  const gap = partControls && n > 1 ? Math.min(requestedGap, width / (2 * n)) : requestedGap;
   const values = parts.map((p) => p.value);
   const widths = useMemo(
     () => layoutShares(values, width, gap, minWidth),
@@ -291,9 +293,9 @@ export function SharesBar({
     () => {
       const keys = parts.map((p) => p.key);
       const active = activeKey != null && keys.includes(activeKey) ? activeKey : null;
-      return { active, keys, radius, rounding, enter, hit, dim };
+      return { active, keys, radius, rounding, enter, hit, dim, controls: partControls };
     },
-    [activeKey, parts, radius, rounding, enter, hit, dim]
+    [activeKey, parts, radius, rounding, enter, hit, dim, partControls]
   );
   const partsRef = useRef(parts);
   partsRef.current = parts;
@@ -338,6 +340,7 @@ export function SharesBar({
         {width > 0 && n > 0 && (
           <PartContext.Provider value={look}>
             <BarChart
+              key={partControls ? keySignature : undefined}
               width={width}
               height={full}
               data={data}
@@ -345,7 +348,7 @@ export function SharesBar({
               stackOffset="expand"
               margin={zeroMargin}
               barCategoryGap={0}
-              accessibilityLayer
+              accessibilityLayer={!partControls}
               title={title}
               style={{ overflow: 'visible' }}
             >

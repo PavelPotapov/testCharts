@@ -26,8 +26,48 @@ const charts = [
   { entry: 'shares', mode: 'shares-mosaic', component: 'SharesMosaic', engines: ['Treemap'] },
 ];
 
-const adapterEntries = [...new Set(charts.map(({ entry }) => entry))];
-const engineEntries = [...new Set(charts.flatMap(({ engines }) => engines))];
+const widgets = [
+  {
+    entry: 'widgets/composition-ring',
+    mode: 'composition-ring',
+    component: 'CompositionRingCard',
+    engines: ['PieChart'],
+    allowedModules: [
+      'widgets/composition-ring.js',
+      'widgets/composition-card.js',
+      'renderers/pie/ring.js',
+      'renderers/segment-button.js',
+      'core/composition.js',
+      'composition-colors.js',
+      'format.js',
+      'shared.js',
+      'theme.js', // Табличные токены, используемые в shared.js.
+    ],
+  },
+  {
+    entry: 'widgets/composition-bar',
+    mode: 'composition-bar',
+    component: 'CompositionBarCard',
+    engines: ['BarChart'],
+    dependencies: ['SharesBar'],
+    allowedModules: [
+      'widgets/composition-bar.js',
+      'widgets/composition-card.js',
+      'renderers/segment-button.js',
+      'core/composition.js',
+      'composition-colors.js',
+      'format.js',
+      'shares.js',
+      'shared.js',
+      'theme.js',
+      'tooltip.js',
+    ],
+  },
+];
+const components = [...charts, ...widgets];
+
+const adapterEntries = [...new Set(components.map(({ entry }) => entry))];
+const engineEntries = [...new Set(components.flatMap(({ engines }) => engines))];
 const knownExports = [...adapterEntries, 'theme', 'format'].map((entry) => './' + entry);
 if (knownExports.sort().join() !== Object.keys(manifest.exports).sort().join()) {
   throw new Error('Update measurement scenarios to match package exports');
@@ -38,9 +78,9 @@ const packageEntry = (entry) => manifest.name + '/' + entry;
 
 const scenarios = [
   { mode: 'react', selected: [] },
-  ...charts.map((chart) => ({ mode: chart.mode ?? chart.entry, selected: [chart] })),
+  ...components.map((chart) => ({ mode: chart.mode ?? chart.entry, selected: [chart] })),
   { mode: 'format', selected: [], format: true },
-  { mode: 'all', selected: charts },
+  { mode: 'all', selected: components },
 ];
 
 const results = [];
@@ -48,11 +88,12 @@ for (const { mode, selected, format } of scenarios) {
   const componentImports = selected.map(({ entry, component }) =>
     `import { ${component} } from '${packageEntry(entry)}';`
   );
-  const themeImport = selected.length
+  const withTheme = selected.some(({ allowedModules }) => !allowedModules);
+  const themeImport = withTheme
     ? `import { chartThemes } from '${packageEntry('theme')}';`
     : '';
   const formatImport = format ? `import { formatNumber } from '${packageEntry('format')}';` : '';
-  const chartProps = selected.length
+  const chartProps = withTheme
     ? '{ ...window.exampleProps, chartTheme: chartThemes[window.theme] }'
     : 'window.exampleProps';
   const formattedValue = format ? ', formatNumber(window.exampleProps?.value ?? 1000)' : '';
@@ -93,16 +134,34 @@ for (const { mode, selected, format } of scenarios) {
     throw new Error(`Unexpected standalone modules for ${mode}: ${standalone.join(', ')}`);
   }
 
+  const expectedComponents = new Set(
+    selected.flatMap(({ component, dependencies = [] }) => [component, ...dependencies])
+  );
+  const expectedEntries = new Set(
+    components.filter(({ component }) => expectedComponents.has(component)).map(({ entry }) => entry)
+  );
   const wrappers = adapterEntries.filter((entry) => modules.has(moduleId(entry)));
-  const expectedWrappers = [...new Set(selected.map(({ entry }) => entry))];
+  const expectedWrappers = adapterEntries.filter((entry) => expectedEntries.has(entry));
   if (wrappers.join() !== expectedWrappers.join()) {
     throw new Error(`Unexpected wrappers for ${mode}: ${wrappers.join(', ')}`);
   }
-  const renderedCharts = charts.filter(({ entry, component }) =>
+  const renderedCharts = components.filter(({ entry, component }) =>
     modules.get(moduleId(entry))?.renderedExports.includes(component)
   );
-  if (renderedCharts.map(({ component }) => component).join() !== selected.map(({ component }) => component).join()) {
+  if (renderedCharts.length !== expectedComponents.size ||
+      renderedCharts.some(({ component }) => !expectedComponents.has(component))) {
     throw new Error(`Unexpected chart components for ${mode}: ${renderedCharts.map(({ component }) => component).join(', ')}`);
+  }
+  const allowed = selected.length === 1 ? selected[0].allowedModules : undefined;
+  if (allowed) {
+    const libPrefix = rootPrefix + 'lib/';
+    const localModules = [...modules.keys()]
+      .filter((id) => id.startsWith(libPrefix))
+      .map((id) => id.slice(libPrefix.length));
+    const unexpectedModules = localModules.filter((path) => !allowed.includes(path));
+    if (unexpectedModules.length > 0) {
+      throw new Error(`Unexpected library modules for ${mode}: ${unexpectedModules.join(', ')}`);
+    }
   }
   if (format && !modules.get(moduleId('format'))?.renderedExports.includes('formatNumber')) {
     throw new Error('The format scenario must include formatNumber');

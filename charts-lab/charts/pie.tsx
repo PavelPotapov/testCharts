@@ -24,6 +24,7 @@ import {
   type CategoryInput,
 } from './core/composition.js';
 import { InteractiveTooltip } from './interactions.js';
+import { RingRenderer } from './renderers/pie/ring.js';
 import { Frame, animation } from './shared.js';
 import { formatNumber, withUnitText } from './format.js';
 import type { FrameProps } from './shared.js';
@@ -806,51 +807,11 @@ const hoverProps = (on: Hover, i: number) => ({
   onClick: () => on.pick(i),
 });
 
-// Кольцо карточки. Доли не двигаются при наведении: меняется только цвет
-// (дизайнер, 28.11). Поверх долей второй прозрачный Pie без зазоров, на нём
-// наведение: курсор переходит с доли на долю, не проваливаясь в зазор.
-// Анимация только при появлении: Recharts перезапускает её на каждой
-// отрисовке и прячет подписи на время анимации, наведение мигало бы ими.
 function Ring({
-  size,
-  r,
-  th,
-  values,
-  keys,
-  fills,
-  spacing,
-  cornerRadius,
-  motion,
   center,
-  label,
   family,
-  on,
-}: {
-  size: number;
-  r: number;
-  th: number;
-  values: number[];
-  keys: string[];
-  fills: string[];
-  spacing: number;
-  cornerRadius: number;
-  motion: PieChartProps['motion'];
-  center?: CenterLine[];
-  label?: (props: PieLabelRenderProps) => ReactElement;
-  family: string;
-  on: Hover;
-}) {
-  const [entered, setEntered] = useState(false);
-  const n = values.length;
-  const inner = r - th;
-  // Зазор задан в пикселях по средней линии кольца, Recharts ждёт градусы.
-  const pad = n > 1 ? ((spacing / (r - th / 2)) * 180) / Math.PI : 0;
-  const sum = values.reduce((a, b) => a + b, 0);
-  const real = 360 - n * pad;
-  const parts = values.map((value, i) => ({ key: keys[i], value, fill: fills[i] }));
-  // Зоны наведения от середины зазора до середины следующего.
-  const hits = values.map((value, i) => ({ key: keys[i], value: (value / sum) * real + pad }));
-  const motionProps = animation(motion);
+  ...props
+}: Parameters<typeof RingRenderer>[0] & { center?: CenterLine[]; family: string }) {
   const centerContent = ({ viewBox }: { viewBox?: unknown }): ReactElement | null => {
     const hole = viewBox as { cx?: number; cy?: number; innerRadius?: number };
     if (!center || !hole || hole.cx == null || hole.cy == null) return null;
@@ -884,62 +845,9 @@ function Ring({
     );
   };
   return (
-    <div style={{ width: size, height: size, flex: 'none', position: 'relative', zIndex: 1 }}>
-      <Engine
-        width={size}
-        height={size}
-        margin={{ top: 0, right: 0, bottom: 0, left: 0 }}
-      >
-        <Pie
-          data={parts}
-          dataKey="value"
-          nameKey="key"
-          cx={size / 2}
-          cy={size / 2}
-          innerRadius={inner}
-          outerRadius={r}
-          startAngle={90 - pad / 2}
-          endAngle={90 - pad / 2 - 360}
-          paddingAngle={pad}
-          cornerRadius={Math.min(cornerRadius, th / 2)}
-          stroke="none"
-          label={label ?? false}
-          labelLine={false}
-          tooltipType="none"
-          legendType="none"
-          rootTabIndex={-1}
-          {...motionProps}
-          isAnimationActive={entered ? false : motionProps.isAnimationActive}
-          onAnimationEnd={() => setEntered(true)}
-        >
-          {center && <Label position="center" content={centerContent} />}
-        </Pie>
-        <Pie
-          data={hits}
-          dataKey="value"
-          nameKey="key"
-          cx={size / 2}
-          cy={size / 2}
-          innerRadius={Math.max(1, inner - 3)}
-          outerRadius={r + 3}
-          startAngle={90}
-          endAngle={-270}
-          paddingAngle={0}
-          fill="transparent"
-          stroke="none"
-          label={false}
-          labelLine={false}
-          tooltipType="none"
-          legendType="none"
-          rootTabIndex={-1}
-          isAnimationActive={false}
-          style={{ cursor: 'pointer' }}
-          onMouseEnter={(_, i) => on.enter(i)}
-          onMouseLeave={on.leave}
-          onClick={(_, i) => on.pick(i)}
-        />
-      </Engine>
-    </div>
+    <RingRenderer {...props}>
+      {center && <Label position="center" content={centerContent} />}
+    </RingRenderer>
   );
 }
 
