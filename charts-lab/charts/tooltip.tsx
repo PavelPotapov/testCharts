@@ -1,15 +1,26 @@
+import type { ReactNode } from 'react';
 import { useRechartsTheme, type TooltipContentProps } from 'recharts';
+import { formatNumber, formatSigned } from './format.js';
 import { tableTokens } from './theme.js';
 
 export interface TooltipOptions {
   unit: string;
   compare?: [actualKey: string, planKey: string];
 }
-const number = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
-const signed = new Intl.NumberFormat('ru-RU', {
-  maximumFractionDigits: 2,
-  signDisplay: 'exceptZero',
-});
+// Числа по редполитике ДС, правила в format.ts. Единица ряда бывает
+// не строкой (ReactNode у Recharts), поэтому склейка здесь своя.
+const withUnit = (text: string, unit?: ReactNode) =>
+  unit == null || unit === '' || typeof unit === 'boolean' ? (
+    text
+  ) : typeof unit === 'string' && unit.startsWith('%') ? (
+    text + unit
+  ) : (
+    <>
+      {text}
+      {'\u00a0'}
+      {unit}
+    </>
+  );
 
 export function ChartTooltip({
   active,
@@ -68,9 +79,10 @@ export function ChartTooltip({
         const value = Array.isArray(item.value)
           ? item.value.join(' – ')
           : typeof item.value === 'number'
-          ? number.format(item.value)
+          ? formatNumber(item.value)
           : item.value;
-        const unit = options?.unit || item.unit;
+        // Единица ряда важнее общей: у процента на второй оси своя единица.
+        const unit = item.unit || options?.unit;
         return (
           <div
             key={
@@ -97,8 +109,7 @@ export function ChartTooltip({
             />
             <span>{name ?? item.dataKey?.toString()}</span>
             <strong style={{ fontVariantNumeric: 'tabular-nums' }}>
-              {value}
-              {unit ? <> {unit}</> : null}
+              {withUnit(String(value), unit)}
             </strong>
           </div>
         );
@@ -113,7 +124,7 @@ export function ChartTooltip({
         >
           Отклонение от плана ·{' '}
           {typeof actual === 'number' && typeof plan === 'number'
-            ? signed.format(actual - plan) + ' ' + options.unit
+            ? withUnit(formatSigned(actual - plan), options.unit)
             : 'нет данных'}
         </div>
       )}

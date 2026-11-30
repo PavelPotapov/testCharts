@@ -38,6 +38,10 @@
       "types": "./lib/theme.d.ts",
       "import": "./lib/theme.js"
     },
+    "./format": {
+      "types": "./lib/format.d.ts",
+      "import": "./lib/format.js"
+    },
     "./composed": {
       "types": "./lib/composed.d.ts",
       "import": "./lib/composed.js"
