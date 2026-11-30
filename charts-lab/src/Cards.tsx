@@ -1,18 +1,23 @@
 import { useState, type CSSProperties } from 'react';
-import { KpiCard, kpiUnits, type KpiAccent, type KpiCardProps } from '@chart-lab/charts/kpi';
+import { KpiCard, kpiLinearPace, kpiUnits, type KpiCardProps, type KpiNoChart } from '@chart-lab/charts/kpi';
 import type { ThemeName } from '@chart-lab/charts/theme';
 import styles from '@sddsjs/sdds_finai/css/sdds_finai_default.module.css';
 import betaStyles from '@sddsjs/sdds_finai/css/sdds_finai_beta_core.module.css';
 import './cards.css';
 
 type Kind = 'number' | 'delta' | 'spark' | 'progress';
-type View = 'kinds' | 'desk' | 'colors';
+type View = 'desk' | 'kinds';
 type Demo = Omit<KpiCardProps, 'theme' | 'variant'>;
 
 const RUB = kpiUnits.rubMln;
 const months = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя'];
-const expenses = [38, 41, 40, 44, 47, 45, 49, 52, 50, 55, 58];
+const expenses = [61, 60, 62, 59, 58, 57, 56, 57, 55, 55, 52];
+// Демо считает темп на фиксированную дату, чтобы картинка не менялась день ото дня
+const demoToday = new Date('2026-11-25');
 
+// Цвета по решению 25.11: родственные показатели в одном семействе (оба «эффекта» синие,
+// люди фиолетовые), расходы по смыслу (падают зелёным, растут красным). Жёлтый в графиках
+// это план, зелёный, красный и оранжевый это статусы, поэтому как цвет карточки их не берём
 const demos: Record<Kind, Demo> = {
   number: {
     title: 'Плановая численность',
@@ -36,21 +41,23 @@ const demos: Record<Kind, Demo> = {
   spark: {
     title: 'Расходы на ИТ',
     subtitle: 'Ноябрь 2026',
-    value: 58,
+    value: 52,
     unit: RUB,
     compare: { base: 55, label: 'к октябрю' },
     better: 'down',
     series: months.map((label, i) => ({ label, value: expenses[i] })),
-    accent: 'arctic',
+    accent: 'malachite',
+    toneColor: true,
     period: 'Месяц',
   },
   progress: {
     title: 'Подтверждённый эффект',
     subtitle: 'Заявка, план 2026',
-    value: 510,
+    value: 650,
     unit: RUB,
     plan: 700,
-    accent: 'yellow',
+    expected: kpiLinearPace('2026-01-01', '2026-12-31', demoToday),
+    accent: 'electric-blue',
     period: 'Месяц',
   },
 };
@@ -63,17 +70,28 @@ const kindLabels: Record<Kind, string> = {
 const kindOrder: Kind[] = ['number', 'delta', 'spark', 'progress'];
 const fmtPct = (n: number) => Math.round(n * 100) + '%';
 
-// Цвета группы data в Beta, которые можно дать «Расходам на ИТ». Синий, орхидея и жёлтый
-// заняты соседними карточками, зелёный и красный значат «хорошо» и «плохо», серый для фона
-const sparkColors: { id: KpiAccent; name: string; hex: string }[] = [
-  { id: 'malachite', name: 'Малахит', hex: '#00ABAE' },
-  { id: 'electric-blue', name: 'Электрик', hex: '#5792FF' },
-  { id: 'fuchsia', name: 'Фуксия', hex: '#E74ACE' },
-  { id: 'pink', name: 'Розовый', hex: '#FE4381' },
-  { id: 'orange', name: 'Оранжевый', hex: '#F3621C' },
-  { id: 'spring', name: 'Весна', hex: '#70AA00' },
-  { id: 'arctic', name: 'Арктика, сейчас', hex: '#00B087' },
-];
+// Сколько данных пришло. Мало: ряд за два последних месяца и план без темпа.
+// Только число: ни ряда, ни сравнения, ни плана. Нет данных: значения нет совсем
+type DataMode = 'full' | 'few' | 'number' | 'none';
+const dataLabels: Record<DataMode, string> = {
+  full: 'Полные',
+  few: 'Мало',
+  number: 'Только число',
+  none: 'Нет данных',
+};
+function withData(d: Demo, mode: DataMode): Demo {
+  if (mode === 'few') return { ...d, series: d.series?.slice(-2), expected: undefined };
+  if (mode === 'number')
+    return { ...d, series: undefined, compare: undefined, better: undefined, plan: undefined, expected: undefined };
+  if (mode === 'none') return { ...d, value: null };
+  return d;
+}
+const noChartLabels: Record<KpiNoChart, string> = {
+  plain: 'Как сейчас',
+  big: 'Крупное число',
+  bars: 'Было и стало',
+  delta: 'Изменение крупно',
+};
 
 export function Cards() {
   const [view, setView] = useState<View>('desk');
@@ -81,31 +99,28 @@ export function Cards() {
   const [glow, setGlow] = useState(0.35);
   const [buttonGlow, setButtonGlow] = useState(0.6);
   const [pointGlow, setPointGlow] = useState(0.15);
-  const [tokens, setTokens] = useState<'default' | 'beta'>('default');
-  const [sparkAccent, setSparkAccent] = useState<KpiAccent>('arctic');
   const [fill, setFill] = useState(0.15);
-  const [ownColor, setOwnColor] = useState(true);
   const [motion, setMotion] = useState(false);
   const [run, setRun] = useState(0);
+  const [tokens, setTokens] = useState<'default' | 'beta'>('default');
+  const [data, setData] = useState<DataMode>('full');
+  const [noChart, setNoChart] = useState<KpiNoChart>('plain');
 
-  const card = (theme: ThemeName, kind: Kind, variant: 'compact' | 'trend') => {
-    const d = demos[kind];
-    return (
-      <KpiCard
-        key={kind + variant + run}
-        {...d}
-        theme={theme}
-        variant={variant}
-        accent={ownColor ? (kind === 'spark' ? sparkAccent : d.accent) : ('blue' as KpiAccent)}
-        glow={glow}
-        buttonGlow={buttonGlow}
-        pointGlow={pointGlow}
-        fill={fill}
-        radius={radius}
-        motion={motion}
-      />
-    );
-  };
+  const card = (theme: ThemeName, kind: Kind, variant: 'compact' | 'trend') => (
+    <KpiCard
+      key={kind + variant + run}
+      {...withData(demos[kind], data)}
+      theme={theme}
+      variant={variant}
+      noChart={noChart}
+      glow={glow}
+      buttonGlow={buttonGlow}
+      pointGlow={pointGlow}
+      fill={fill}
+      radius={radius}
+      motion={motion}
+    />
+  );
 
   const settings: string[] = [];
   if (radius !== 20) settings.push(`radius={${radius}}`);
@@ -114,29 +129,42 @@ export function Cards() {
   if (pointGlow !== 0.15) settings.push(`pointGlow={${pointGlow}}`);
   if (fill !== 0.15) settings.push(`fill={${fill}}`);
   if (motion) settings.push('motion');
+  if (noChart !== 'plain') settings.push(`noChart="${noChart}"`);
   const code = [
-    "import { KpiCard, kpiUnits } from '@chart-lab/charts/kpi';",
+    "import { KpiCard, kpiLinearPace, kpiUnits } from '@chart-lab/charts/kpi';",
     '',
     '<KpiCard',
     '  theme="light"',
     '  variant="trend"',
     '  title="Расходы на ИТ"',
     '  subtitle="Ноябрь 2026"',
-    '  value={58}',
+    '  value={52}',
     '  unit={kpiUnits.rubMln}',
     "  compare={{ base: 55, label: 'к октябрю' }}",
     '  better="down"',
-    "  series={[{ label: 'янв', value: 38 }, /* … */ { label: 'ноя', value: 58 }]}",
-    `  accent="${sparkAccent}"`,
+    "  series={[{ label: 'янв', value: 61 }, /* … */ { label: 'ноя', value: 52 }]}",
+    '  accent="malachite"',
+    '  toneColor',
     '  period="Месяц"',
     ...settings.map((s) => '  ' + s),
+    '/>',
+    '',
+    '<KpiCard',
+    '  theme="light"',
+    '  variant="compact"',
+    '  title="Подтверждённый эффект"',
+    '  value={650}',
+    '  unit={kpiUnits.rubMln}',
+    '  plan={700}',
+    "  expected={kpiLinearPace('2026-01-01', '2026-12-31')}",
+    '  accent="electric-blue"',
     '/>',
   ].join('\n');
 
   return (
     <section className="kpi-page">
       <p className="kpi-hint">
-        Выбрано 24.11: компактная (полслота) и крупный тренд (слот 250 на 250), прокачка «Свечение». Внутри карточки решают данные: plan даёт полоску плана, series спарклайн, compare разницу, без них просто число
+        Компактная (полслота, 120 px) и крупный тренд (слот 250 на 250), вид «Свечение». Внутри карточки решают данные: plan даёт полоску плана с отметкой темпа, series спарклайн (от трёх точек), compare разницу, без них просто число. «Данные» показывают карточки, когда данных мало или нет совсем, «Крупная без графика» три варианта крупной карточки, у которой нечего рисовать
       </p>
       <div className="kpi-controls">
         <div className="kpi-seg" role="group" aria-label="Показ">
@@ -146,9 +174,20 @@ export function Cards() {
           <button aria-pressed={view === 'kinds'} onClick={() => setView('kinds')}>
             По видам
           </button>
-          <button aria-pressed={view === 'colors'} onClick={() => setView('colors')}>
-            Цвета «Расходов на ИТ»
-          </button>
+        </div>
+        <div className="kpi-seg" role="group" aria-label="Данные">
+          {(Object.keys(dataLabels) as DataMode[]).map((m) => (
+            <button key={m} aria-pressed={data === m} onClick={() => setData(m)}>
+              {dataLabels[m]}
+            </button>
+          ))}
+        </div>
+        <div className="kpi-seg" role="group" aria-label="Крупная без графика">
+          {(Object.keys(noChartLabels) as KpiNoChart[]).map((m) => (
+            <button key={m} aria-pressed={noChart === m} onClick={() => setNoChart(m)}>
+              {noChartLabels[m]}
+            </button>
+          ))}
         </div>
         <label>
           Скругление
@@ -176,10 +215,6 @@ export function Cards() {
           <output>{fmtPct(fill)}</output>
         </label>
         <label>
-          <input type="checkbox" checked={ownColor} onChange={(e) => setOwnColor(e.target.checked)} />
-          Свой цвет у каждой карточки
-        </label>
-        <label>
           <input
             type="checkbox"
             checked={motion}
@@ -202,39 +237,15 @@ export function Cards() {
           </button>
         </div>
       </div>
-      <div className="kpi-swatches" role="group" aria-label="Цвет «Расходов на ИТ»">
-        <span>Цвет «Расходов на ИТ»</span>
-        {sparkColors.map((c) => (
-          <button key={c.id} aria-pressed={sparkAccent === c.id} onClick={() => setSparkAccent(c.id)}>
-            <i style={{ background: c.hex }} />
-            {c.name}
-          </button>
-        ))}
-      </div>
       <div className={'kpi-themes kpi-themes-' + view}>
         {(['light', 'dark'] as const).map((theme) => (
-          <div key={theme} className={'kpi-stage ' + (tokens === 'beta' ? betaStyles : styles)[theme]} style={{ '--kpi-radius': radius + 'px' } as CSSProperties}>
+          <div
+            key={theme}
+            className={'kpi-stage ' + (tokens === 'beta' ? betaStyles : styles)[theme]}
+            style={{ '--kpi-radius': radius + 'px' } as CSSProperties}
+          >
             <h3>{theme === 'light' ? 'Светлая тема' : 'Тёмная тема'}</h3>
-            {view === 'colors' ? (
-              <div className="kpi-grid">
-                {sparkColors.map((c) => (
-                  <figure key={c.id} className="kpi-cell">
-                    <figcaption>{c.name}</figcaption>
-                    <KpiCard
-                      {...demos.spark}
-                      theme={theme}
-                      variant="trend"
-                      accent={c.id}
-                      glow={glow}
-                      buttonGlow={buttonGlow}
-                      pointGlow={pointGlow}
-                      fill={fill}
-                      radius={radius}
-                    />
-                  </figure>
-                ))}
-              </div>
-            ) : view === 'desk' ? (
+            {view === 'desk' ? (
               <div className="kpi-desk">
                 <div className="kpi-stack">
                   {card(theme, 'number', 'compact')}

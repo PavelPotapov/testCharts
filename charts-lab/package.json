@@ -38,6 +38,10 @@
       "types": "./lib/theme.d.ts",
       "import": "./lib/theme.js"
     },
+    "./format": {
+      "types": "./lib/format.d.ts",
+      "import": "./lib/format.js"
+    },
     "./composed": {
       "types": "./lib/composed.d.ts",
       "import": "./lib/composed.js"
@@ -53,13 +57,18 @@
     "./kpi": {
       "types": "./lib/kpi.d.ts",
       "import": "./lib/kpi.js"
+    },
+    "./shares": {
+      "types": "./lib/shares.d.ts",
+      "import": "./lib/shares.js"
     }
   },
   "scripts": {
     "build:lib": "tsc -p tsconfig.lib.json",
     "dev": "pnpm run build:lib && vite --host 127.0.0.1",
     "build": "pnpm run build:lib && tsc -p tsconfig.json && vite build",
-    "measure": "pnpm run build:lib && node scripts/measure.mjs"
+    "measure": "pnpm run build:lib && node scripts/measure.mjs",
+    "test:model": "pnpm run build:lib && node --test tests/composition.test.mjs"
   },
   "dependencies": {
     "react-is": "18.3.1",

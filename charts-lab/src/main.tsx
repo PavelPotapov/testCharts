@@ -36,8 +36,13 @@ import './style.css';
 
 const kib = (n: number) =>
   (n / 1024).toLocaleString('ru-RU', { maximumFractionDigits: 1 });
-const typeLabel: Record<Kind | 'kpi', string> = {
+const typeLabel: Record<Kind | 'kpi' | 'shares-bar' | 'shares-list' | 'shares-columns' | 'shares-mosaic' | 'format', string> = {
   kpi: 'Карточка KPI',
+  'shares-bar': 'Доли одной полосой',
+  'shares-list': 'Список долей',
+  'shares-columns': 'Доли столбиками',
+  'shares-mosaic': 'Мозаика долей',
+  format: 'Форматирование числа',
   composed: 'Комбинированная диаграмма',
   radial: 'Радиальная диаграмма',
   funnel: 'Воронка',
@@ -143,8 +148,37 @@ function DataTable({ data }: { data: object[] }) {
     </div>
   );
 }
+function Templates({ openPie }: { openPie: () => void }) {
+  return (
+    <section className="panel reading" aria-label="Примеры по семействам графиков">
+      <dl className="guide-answers">
+        <div>
+          <dt><a href="./line.html">Линия</a></dt>
+          <dd>Динамика остатков по дням.</dd>
+        </div>
+        <div>
+          <dt><a href="./area.html">Область</a></dt>
+          <dd>Отклонение накопленного факта от плана.</dd>
+        </div>
+        <div>
+          <dt><a href="./shares.html">Доли полосой</a></dt>
+          <dd>Распределение инициатив по статусам.</dd>
+        </div>
+        <div>
+          <dt><button className="replay" onClick={openPie}>Кольцо</button></dt>
+          <dd>Расходы по статьям с итогом и выбором доли.</dd>
+        </div>
+        <div>
+          <dt><a href="#cards">Карточки KPI</a></dt>
+          <dd>Исполнение цели и динамика показателя.</dd>
+        </div>
+      </dl>
+    </section>
+  );
+}
 const sections = [
   { hash: '#showcase', label: 'Витрина' },
+  { hash: '#templates', label: 'Шаблоны' },
   { hash: '#lab', label: 'Лаборатория' },
   { hash: '#cards', label: 'Карточки' },
   { hash: '#capabilities', label: 'Возможности' },
@@ -265,6 +299,8 @@ function Lab() {
             <h1>
               {page.hash === '#showcase'
                 ? 'Витрина графиков'
+                : page.hash === '#templates'
+                ? 'Шаблоны графиков'
                 : page.hash === '#cards'
                 ? 'Карточки с числами'
                 : 'Лаборатория графиков'}
@@ -272,6 +308,8 @@ function Lab() {
             <p>
               {page.hash === '#showcase'
                 ? 'Выберите график, чтобы открыть его настройки в лаборатории.'
+                : page.hash === '#templates'
+                ? 'Готовые примеры оформления для задач аналитики.'
                 : page.hash === '#cards'
                 ? 'Компактная и крупный тренд в выбранном виде, светлая и тёмная тема рядом.'
                 : 'Настройте график, посмотрите код и оцените стоимость импорта.'}
@@ -296,6 +334,8 @@ function Lab() {
           <Suspense fallback={<p role="status">Загрузка витрины…</p>}>
             <Showcase theme={s.theme} openLab={openLab} />
           </Suspense>
+        ) : page.hash === '#templates' ? (
+          <Templates openPie={() => openLab('pie')} />
         ) : page.hash === '#lab' ? (
           <>
             <div className="types" aria-label="Вид графика">

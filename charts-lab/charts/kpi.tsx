@@ -1,8 +1,9 @@
 import { useEffect, useId, useState, type CSSProperties, type ReactNode } from 'react';
-import { Area, AreaChart, Bar, BarChart, ReferenceDot, ReferenceLine, XAxis, YAxis } from 'recharts';
+import { Area, AreaChart, Bar, BarChart, ReferenceDot, ReferenceLine, Scatter, ScatterChart, XAxis, YAxis } from 'recharts';
+import { formatNumber, formatSigned, withUnitText } from './format.js';
 import { dataPaint, type ThemeName } from './theme.js';
 
-// Карточка с числом для дашборда. Два вида: компактная (полслота, 119 px)
+// Карточка с числом для дашборда. Два вида: компактная (полслота, 120 px)
 // и крупный тренд (слот 250 на 250). Что внутри, решают данные: plan даёт полоску
 // плана, series даёт спарклайн, compare даёт разницу, без них просто число
 
@@ -10,6 +11,9 @@ import { dataPaint, type ThemeName } from './theme.js';
 export const kpiUnits = { rubMln: 'млн ₽', rubBln: 'млрд ₽' } as const;
 
 export type KpiVariant = 'compact' | 'trend';
+export type KpiNoChart = 'plain' | 'big' | 'bars' | 'delta';
+/** Сколько точек нужно спарклайну. Меньше: карточка без графика */
+export const kpiMinSpark = 3;
 export type KpiAccent =
   | 'blue'
   | 'electric-blue'
@@ -43,7 +47,8 @@ export interface KpiCardProps {
   title: string;
   /** Период и разрез: «Заявка, план 2026» */
   subtitle?: string;
-  value: number;
+  /** Главное число. null: данных нет, карточка показывает «Нет данных» */
+  value: number | null;
   unit?: string;
   /** Знаков после запятой у главного числа, по умолчанию 0 */
   digits?: number;
@@ -51,14 +56,26 @@ export interface KpiCardProps {
   compare?: KpiCompare;
   /** Смысл показателя для цвета разницы. Без него разница серая */
   better?: 'up' | 'down';
-  /** Спарклайн, последняя точка равна value */
+  /** Спарклайн, последняя точка равна value. Меньше трёх точек: спарклайна нет,
+   * одна точка выглядит ошибкой, а две рисуют прямую, похожую на тренд */
   series?: KpiPoint[];
+  /** Вид спарклайна в компактной карточке, по умолчанию линия. Линия и точки идут по узкой
+   * шкале от минимума до максимума: значение читается по положению, поэтому ноль не нужен,
+   * а тренд виден даже при близких значениях. Столбики из точек всегда от нуля */
+  sparkShape?: 'columns' | 'dots' | 'line';
   /** План для полоски исполнения, полная длина полоски равна плану */
   plan?: number;
+  /** Доля плана, которая должна быть выполнена к сегодняшнему дню, 0-1.
+   * По датам считает kpiLinearPace. С ней процент плана красится по темпу:
+   * не отстаём, зелёный; отстаём до 10 п.п., «внимание»; больше, красный */
+  expected?: number;
   /** Подпись внизу крупной карточки с одним числом */
   note?: string;
   /** Цвет карточки из группы data */
   accent?: KpiAccent;
+  /** Цвет линии, точек и кнопки по смыслу: хорошо зелёный, внимание оранжевый,
+   * плохо красный. Без смысла остаётся accent. По умолчанию выключено */
+  toneColor?: boolean;
   /** Текст переключателя периода в крупной карточке. Без него переключателя нет */
   period?: string;
   /** Свечение карточки, линии и точек 0-1, по умолчанию 0,35 */
@@ -75,6 +92,10 @@ export interface KpiCardProps {
   width?: number;
   /** Анимация появления, по умолчанию выключена */
   motion?: boolean;
+  /** Крупная карточка без графика, варианты на выбор 26.11: plain как было,
+   * big число крупно по центру, bars база и сейчас полосками от нуля,
+   * delta разница вторым крупным числом. bars и delta без compare становятся big */
+  noChart?: KpiNoChart;
   onOpen?: () => void;
   onPeriodClick?: () => void;
 }
@@ -89,6 +110,7 @@ const fallback = {
     track: '#ADB9C238',
     positive: '#108E26',
     negative: '#E31227',
+    warning: '#FA5F05',
   },
   dark: {
     text: '#F2F5F8F5',
@@ -99,6 +121,7 @@ const fallback = {
     track: '#D5DFE624',
     positive: '#24B23E',
     negative: '#FF3D51',
+    warning: '#FF7024',
   },
 };
 
@@ -113,6 +136,7 @@ function ui(theme: ThemeName) {
     track: `var(--surface-transparent-secondary, ${f.track})`,
     good: `var(--text-positive, ${f.positive})`,
     bad: `var(--text-negative, ${f.negative})`,
+    warn: `var(--text-warning, ${f.warning})`,
   };
 }
 
@@ -138,33 +162,48 @@ function paints(theme: ThemeName, accent: KpiAccent) {
     const blue = dataPaint(theme, 'data-blue');
     return { fill: blue, stroke: blue };
   }
-  // В светлой теме для линий и точек берём тёмную пару inverse, в тёмной яркую:
-  // так цвет читается на карточке и свечение видно
-  const [light, lightInverse, darkBright] = accents[accent];
-  if (theme === 'dark') {
-    const bright = `var(--inverse-data-${accent}, ${darkBright})`;
-    return { fill: bright, stroke: bright };
-  }
-  return {
-    fill: `var(--data-${accent}, ${light})`,
-    stroke: `var(--inverse-data-${accent}, ${lightInverse})`,
-  };
+  // Один цвет на карточку: линия, заливка, точки и кнопка одной краской.
+  // В светлой теме обычный токен data, в тёмной его яркая пара inverse, чтобы свечение было видно
+  const [light, , darkBright] = accents[accent];
+  const color =
+    theme === 'dark' ? `var(--inverse-data-${accent}, ${darkBright})` : `var(--data-${accent}, ${light})`;
+  return { fill: color, stroke: color };
 }
 
 const mix = (color: string, pct: number) =>
   `color-mix(in oklch, ${color} ${Math.round(pct)}%, transparent)`;
 
-/** Числа по редполитике ДС: разряды пробелом с пяти цифр, запятая в дробях */
+// Числа по редполитике ДС берём из общего charts/format.ts. Своё только фиксированное
+// число знаков после запятой: в карточках «5,0%», а не «5%», чтобы соседние числа совпадали
+const fixedFormats = new Map<number, Intl.NumberFormat>();
+function fixed(digits: number) {
+  let f = fixedFormats.get(digits);
+  if (!f) {
+    f = new Intl.NumberFormat('ru-RU', {
+      useGrouping: 'min2',
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    } as unknown as Intl.NumberFormatOptions);
+    fixedFormats.set(digits, f);
+  }
+  return f;
+}
+
+/** Число для карточки: «5000», «14 000», с digits ровно столько знаков: «9,4», «5,0» */
 export function formatKpiNumber(n: number, digits = 0) {
-  return new Intl.NumberFormat('ru-RU', {
-    useGrouping: 'min2',
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  } as unknown as Intl.NumberFormatOptions).format(n);
+  return digits === 0 ? formatNumber(Math.round(n)) : fixed(digits).format(n);
 }
 const fmt = formatKpiNumber;
 function signed(n: number, digits = 0) {
-  return (n > 0 ? '+' : n < 0 ? '-' : '') + fmt(Math.abs(n), digits);
+  if (digits === 0) return formatSigned(Math.round(n));
+  return (n > 0 ? '+' : n < 0 ? '-' : '') + fixed(digits).format(Math.abs(n));
+}
+
+/** Ожидаемая доля плана к дате при равномерном темпе: 25 ноября в годовом плане это 0,9 */
+export function kpiLinearPace(start: string | Date, end: string | Date, today: Date = new Date()) {
+  const a = new Date(start).getTime();
+  const b = new Date(end).getTime();
+  return Math.max(0, Math.min(1, (today.getTime() - a) / (b - a)));
 }
 
 function useCount(target: number, motion: boolean) {
@@ -254,28 +293,136 @@ function DotColumns({ series, color, glow, motion }: { series: KpiPoint[]; color
   );
 }
 
-function DotProgress({ share, color, track, glow, width }: { share: number; color: string; track: string; glow: number; width: number }) {
+function MiniSpark({
+  series,
+  color,
+  glow,
+  fill,
+  shape,
+  motion,
+}: {
+  series: KpiPoint[];
+  color: string;
+  glow: number;
+  fill: number;
+  shape: 'dots' | 'line';
+  motion: boolean;
+}) {
+  const id = useId().replace(/:/g, '');
+  const last = series.length - 1;
+  const pad = 8;
+  return (
+    <div style={{ margin: -pad }}>
+      <AreaChart
+        width={72 + pad * 2}
+        height={44 + pad * 2}
+        data={series}
+        margin={{ top: 4 + pad, right: 4 + pad, bottom: 4 + pad, left: pad }}
+      >
+        <defs>
+          <linearGradient id={'m' + id} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={color} stopOpacity={Math.min(1, fill * 1.4)} />
+            <stop offset="1" stopColor={color} stopOpacity={0} />
+          </linearGradient>
+          <filter id={'n' + id} x="-1" y="-1" width="3" height="3">
+            <feDropShadow dx="0" dy="0" stdDeviation="1.5" floodColor={color} floodOpacity={glow * 0.9} />
+          </filter>
+        </defs>
+        <XAxis dataKey="label" hide />
+        <YAxis hide domain={['dataMin', 'dataMax']} />
+        <Area
+          type="monotone"
+          dataKey="value"
+          stroke={shape === 'line' ? color : 'none'}
+          strokeWidth={2}
+          fill={shape === 'line' ? `url(#m${id})` : 'none'}
+          isAnimationActive={motion}
+          animationDuration={900}
+          activeDot={false}
+          dot={(p: { cx?: number; cy?: number; index?: number }) => {
+            const isLast = p.index === last;
+            if (shape === 'line' && !isLast) return <g key={p.index} />;
+            return (
+              <circle
+                key={p.index}
+                cx={p.cx}
+                cy={p.cy}
+                r={isLast ? 3.5 : 2.4}
+                fill={color}
+                opacity={isLast ? 1 : 0.85}
+                filter={isLast && glow > 0 ? `url(#n${id})` : undefined}
+              />
+            );
+          }}
+        />
+      </AreaChart>
+    </div>
+  );
+}
+
+function DotProgress({
+  share,
+  color,
+  track,
+  glow,
+  width,
+  expected,
+  tick,
+}: {
+  share: number;
+  color: string;
+  track: string;
+  glow: number;
+  width: number;
+  expected?: number;
+  tick: string;
+}) {
   const id = useId().replace(/:/g, '');
   const total = 20;
   const filled = Math.round(Math.min(share, 1) * total);
+  // Каждая точка 5% плана. Точки рисует Recharts: точечный график по номеру точки, ось X от 0 до 19.
+  // Recharts не даёт svg выходить за край, поэтому вокруг запас под свечение и отметку темпа,
+  // а сам блок сдвинут назад: точки стоят там же, где без запаса
+  const data = Array.from({ length: total }, (_, i) => ({ i, y: 0, on: i < filled }));
+  const pad = 6;
   return (
-    <svg width={width} height="12" aria-hidden="true" style={{ display: 'block', overflow: 'visible' }}>
-      <defs>
-        <filter id={'p' + id} x="-1" y="-1" width="3" height="3">
-          <feDropShadow dx="0" dy="0" stdDeviation="1.5" floodColor={color} floodOpacity={glow * 0.9} />
-        </filter>
-      </defs>
-      {Array.from({ length: total }, (_, i) => (
-        <circle
-          key={i}
-          cx={6 + i * ((width - 12) / (total - 1))}
-          cy={6}
-          r={4}
-          fill={i < filled ? color : track}
-          filter={i < filled && glow > 0 ? `url(#p${id})` : undefined}
+    <div aria-hidden="true" style={{ margin: -pad, height: 12 + pad * 2 }}>
+      <ScatterChart
+        width={width + pad * 2}
+        height={12 + pad * 2}
+        margin={{ top: pad, right: 6 + pad, bottom: pad, left: 6 + pad }}
+      >
+        <defs>
+          <filter id={'p' + id} x="-1" y="-1" width="3" height="3">
+            <feDropShadow dx="0" dy="0" stdDeviation="1.5" floodColor={color} floodOpacity={glow * 0.9} />
+          </filter>
+        </defs>
+        <XAxis type="number" dataKey="i" domain={[0, total - 1]} hide />
+        <YAxis type="number" dataKey="y" domain={[-1, 1]} hide />
+        <Scatter
+          data={data}
+          isAnimationActive={false}
+          shape={(p: unknown) => {
+            const { cx = 0, cy = 0, payload } = p as { cx?: number; cy?: number; payload?: { on?: boolean } };
+            const on = !!payload?.on;
+            return <circle cx={cx} cy={cy} r={4} fill={on ? color : track} filter={on && glow > 0 ? `url(#p${id})` : undefined} />;
+          }}
         />
-      ))}
-    </svg>
+        {expected != null && (
+          <ReferenceLine
+            x={expected * (total - 1)}
+            ifOverflow="visible"
+            shape={(p: unknown) => {
+              // Recharts отдаёт концы снизу вверх, поэтому верх и низ берём по меньшему и большему
+              const { x1 = 0, y1 = 0, y2 = 0 } = p as Record<string, number>;
+              const top = Math.min(y1, y2);
+              const bottom = Math.max(y1, y2);
+              return <line x1={x1} x2={x1} y1={top - 3} y2={bottom + 3} stroke={tick} strokeWidth={1.5} strokeLinecap="round" />;
+            }}
+          />
+        )}
+      </ScatterChart>
+    </div>
   );
 }
 
@@ -371,47 +518,153 @@ function TrendArea({
   );
 }
 
-function TrendBar({ share, color, track, ring, glow, motion }: { share: number; color: string; track: string; ring: string; glow: number; motion: boolean }) {
-  const target = Math.min(share, 1) * 100;
-  const [width, setWidth] = useState(motion ? 0 : target);
-  useEffect(() => {
-    if (!motion) {
-      setWidth(target);
-      return;
-    }
-    setWidth(0);
-    const raf = requestAnimationFrame(() => requestAnimationFrame(() => setWidth(target)));
-    return () => cancelAnimationFrame(raf);
-  }, [target, motion]);
+function TrendBar({
+  share,
+  color,
+  track,
+  ring,
+  glow,
+  motion,
+  expected,
+  tick,
+  width,
+}: {
+  share: number;
+  color: string;
+  track: string;
+  ring: string;
+  glow: number;
+  motion: boolean;
+  expected?: number;
+  tick: string;
+  width: number;
+}) {
+  const id = useId().replace(/:/g, '');
+  const value = Math.min(share, 1) * 100;
+  // Доля плана полосой от нуля, бегунок на конце, отметка темпа на сегодня. Полосу рисует Recharts:
+  // одна строка BarChart в горизонтальной раскладке, шкала 0-100%, серая дорожка через background.
+  // Вокруг запас под свечение, бегунок и отметку, сам блок сдвинут назад
+  const h = 10;
+  const pad = 16;
   return (
-    <div style={{ position: 'relative', height: 10, borderRadius: 999, background: track }}>
-      <div
-        style={{
-          position: 'absolute',
-          inset: '0 auto 0 0',
-          width: width + '%',
-          borderRadius: 999,
-          background: `linear-gradient(90deg, ${mix(color, 18)}, ${color})`,
-          boxShadow: glow > 0 ? `0 0 ${18 * glow}px ${mix(color, 70 * glow)}` : undefined,
-          transition: motion ? 'width 0.9s cubic-bezier(0.2, 0.7, 0.2, 1)' : undefined,
-        }}
+    <div style={{ margin: -pad, height: h + pad * 2 }}>
+      <BarChart
+        layout="vertical"
+        width={width + pad * 2}
+        height={h + pad * 2}
+        data={[{ k: 'plan', value }]}
+        // Строка на 2 px выше полосы: если столбик занимает строку целиком, Recharts ужимает его до 90%
+        margin={{ top: pad - 1, right: pad, bottom: pad - 1, left: pad }}
+        barCategoryGap="0%"
       >
-        <i
-          style={{
-            position: 'absolute',
-            right: -7,
-            top: '50%',
-            width: 14,
-            height: 14,
-            marginTop: -7,
-            borderRadius: '50%',
-            boxSizing: 'border-box',
-            border: `2px solid ${ring}`,
-            background: color,
-            boxShadow: glow > 0 ? `0 0 ${14 * glow}px ${mix(color, 80 * glow)}` : undefined,
+        <defs>
+          <linearGradient id={'t' + id} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" style={{ stopColor: mix(color, 18) }} />
+            <stop offset="1" style={{ stopColor: color }} />
+          </linearGradient>
+          <filter id={'h' + id} x="-0.5" y="-3" width="2" height="7">
+            <feDropShadow dx="0" dy="0" stdDeviation={9 * glow} floodColor={color} floodOpacity={0.7 * glow} />
+          </filter>
+          <filter id={'k' + id} x="-2" y="-2" width="5" height="5">
+            <feDropShadow dx="0" dy="0" stdDeviation={7 * glow} floodColor={color} floodOpacity={0.8 * glow} />
+          </filter>
+        </defs>
+        <XAxis type="number" domain={[0, 100]} hide />
+        <YAxis type="category" dataKey="k" hide />
+        <Bar
+          dataKey="value"
+          barSize={h}
+          background={{ fill: track, radius: h / 2 }}
+          isAnimationActive={motion}
+          animationDuration={900}
+          animationEasing="ease-out"
+          shape={(p: unknown) => {
+            const { x = 0, y = 0, width: w = 0, height: bh = 0 } = p as Record<string, number>;
+            return (
+              <g>
+                <rect
+                  x={x}
+                  y={y}
+                  width={Math.max(0, w)}
+                  height={bh}
+                  rx={bh / 2}
+                  fill={`url(#t${id})`}
+                  filter={glow > 0 ? `url(#h${id})` : undefined}
+                />
+                <circle
+                  cx={x + Math.max(0, w)}
+                  cy={y + bh / 2}
+                  r={6}
+                  fill={color}
+                  stroke={ring}
+                  strokeWidth={2}
+                  filter={glow > 0 ? `url(#k${id})` : undefined}
+                />
+              </g>
+            );
           }}
         />
-      </div>
+        {expected != null && (
+          <ReferenceLine
+            x={expected * 100}
+            ifOverflow="visible"
+            shape={(p: unknown) => {
+              const { x1 = 0, y1 = 0, y2 = 0 } = p as Record<string, number>;
+              const top = Math.min(y1, y2);
+              return (
+                <rect x={x1 - 1} y={top - 4} width={2} height={Math.abs(y2 - y1) + 8} fill={tick}>
+                  <title>Темп на сегодня</title>
+                </rect>
+              );
+            }}
+          />
+        )}
+      </BarChart>
+    </div>
+  );
+}
+
+// Было и стало: две полоски от нуля, как любые столбики. Шкала общая, по большему значению.
+// Полоску рисует Recharts: у каждой строки свой BarChart в горизонтальной раскладке с общей шкалой 0-max,
+// подпись и значение над полоской обычным текстом
+function CompareBars({
+  rows,
+  text,
+  width,
+}: {
+  rows: { label: string; value: number; text: string; color: string }[];
+  text: string;
+  width: number;
+}) {
+  const max = Math.max(...rows.map((r) => Math.abs(r.value))) || 1;
+  const h = 8;
+  return (
+    <div style={{ display: 'grid', gap: 10 }}>
+      {rows.map((r) => (
+        <div key={r.label}>
+          <div
+            style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, lineHeight: '16px', color: text, marginBottom: 4 }}
+          >
+            <span>{r.label}</span>
+            <span>{r.text}</span>
+          </div>
+          {/* Строка на 2 px выше полоски и сдвинута назад: если столбик занимает строку целиком, Recharts ужимает его до 90% */}
+          <div style={{ margin: '-1px 0' }}>
+          <BarChart
+            layout="vertical"
+            width={width}
+            height={h + 2}
+            data={[{ k: r.label, value: Math.max(0, r.value) }]}
+            margin={{ top: 0, right: 0, bottom: 0, left: 0 }}
+            barCategoryGap="0%"
+          >
+            <XAxis type="number" domain={[0, max]} hide />
+            <YAxis type="category" dataKey="k" hide />
+            <Bar dataKey="value" barSize={h} radius={h / 2} fill={r.color} isAnimationActive={false} />
+          </BarChart>
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
@@ -424,12 +677,15 @@ export function KpiCard({
   value,
   unit = '',
   digits = 0,
-  compare,
+  compare: compareIn,
   better,
   series,
+  sparkShape = 'line',
   plan,
+  expected,
   note,
   accent = 'blue',
+  toneColor = false,
   period,
   glow = 0.35,
   buttonGlow = 0.6,
@@ -438,28 +694,54 @@ export function KpiCard({
   radius = 20,
   width = 250,
   motion = false,
+  noChart = 'plain',
   onOpen,
   onPeriodClick,
 }: KpiCardProps) {
   const c = ui(theme);
-  const p = paints(theme, accent);
-  const shown = useCount(value, motion);
+  // Нет значения: «Нет данных», без сравнения, графика и цвета карточки
+  const empty = value == null || !Number.isFinite(value);
+  const val = empty ? 0 : (value as number);
+  const compare = empty ? undefined : compareIn;
+  const shown = useCount(val, motion && !empty);
   const inner = width - 32;
-  const kind = plan ? 'progress' : series?.length ? 'spark' : compare ? 'delta' : 'number';
-  const share = plan ? value / plan : 0;
-  const diff = compare ? value - compare.base : 0;
-  const tone = !compare || !better || diff === 0 ? c.secondary : diff > 0 === (better === 'up') ? c.good : c.bad;
+  const sparkOk = (series?.length ?? 0) >= kpiMinSpark;
+  const kind = empty ? 'number' : plan ? 'progress' : sparkOk ? 'spark' : compare ? 'delta' : 'number';
+  const share = plan ? val / plan : 0;
+  const gap = expected != null ? share - expected : null;
+  type State = 'good' | 'warn' | 'bad' | 'neutral';
+  const planState: State = gap == null ? (share >= 1 ? 'good' : 'neutral') : gap >= 0 ? 'good' : gap >= -0.1 ? 'warn' : 'bad';
+  const diff = compare ? val - compare.base : 0;
+  const diffState: State = !compare || !better || diff === 0 ? 'neutral' : diff > 0 === (better === 'up') ? 'good' : 'bad';
+  const toneOf: Record<State, string> = { good: c.good, warn: c.warn, bad: c.bad, neutral: c.secondary };
+  const tone = toneOf[diffState];
+  const planTone = planState === 'neutral' ? c.text : toneOf[planState];
+  const state = kind === 'progress' ? planState : diffState;
+  const stateAccent: Record<State, KpiAccent> = { good: 'green', warn: 'orange', bad: 'red', neutral: accent };
+  const p = paints(theme, empty ? 'gray' : toneColor ? stateAccent[state] : accent);
+  const cardGlow = empty ? 0 : glow;
+  const ownButtonGlow = empty ? 0 : buttonGlow;
   const pct = compare ? signed((diff / compare.base) * 100, 1) + '%' : '';
-  const diffText = compare ? `${signed(diff, digits)} ${unit} ${compare.label}` : '';
+  // Процент пишем без пробела (редполитика ДС). Разница двух процентов это процентные пункты
+  const pctUnit = unit.trim() === '%';
+  const withUnit = (text: string) => withUnitText(text, unit);
+  const diffText = compare ? `${withUnitText(signed(diff, digits), pctUnit ? 'п.п.' : unit)} ${compare.label}` : '';
   const compact = variant === 'compact';
+  // Вид крупной карточки без графика. bars и delta строятся из compare, без него крупное число
+  const bare: KpiNoChart =
+    compact || empty || (kind !== 'number' && kind !== 'delta') || noChart === 'plain'
+      ? 'plain'
+      : noChart === 'big' || !compare
+        ? 'big'
+        : noChart;
 
   const card: CSSProperties = {
     boxSizing: 'border-box',
     width,
-    minHeight: compact ? 119 : 250,
+    minHeight: compact ? 120 : 250,
     padding: compact ? '12px 16px' : 16,
     borderRadius: radius,
-    background: `radial-gradient(120% 90% at 100% 100%, ${mix(p.fill, glow * 26)} 0%, transparent 62%), ${c.card}`,
+    background: `radial-gradient(120% 90% at 100% 100%, ${mix(p.fill, cardGlow * 26)} 0%, transparent 62%), ${c.card}`,
     color: c.text,
     display: 'flex',
     flexDirection: 'column',
@@ -470,20 +752,31 @@ export function KpiCard({
   };
   const titleStyle: CSSProperties = {
     margin: 0,
-    fontSize: compact ? 14 : 15,
+    fontSize: compact ? 14 : 16,
     lineHeight: compact ? '18px' : '20px',
     fontWeight: 600,
   };
-  const small: CSSProperties = { margin: 0, fontSize: 13, lineHeight: '18px', color: c.secondary };
-  const unitText = plan && compact ? `из ${fmt(plan, digits)} ${unit}` : unit;
-  const number = (
-    <div style={{ whiteSpace: 'nowrap', letterSpacing: '-0.02em', fontSize: compact ? 30 : 40, lineHeight: compact ? '34px' : '46px' }}>
-      {fmt(motion ? Math.round(shown * 10 ** digits) / 10 ** digits : value, digits)}
+  const small: CSSProperties = { margin: 0, fontSize: 12, lineHeight: '16px', color: c.secondary };
+  const unitText = plan && compact ? `из ${withUnit(fmt(plan, digits))}` : unit;
+  const numberText = fmt(motion && !empty ? Math.round(shown * 10 ** digits) / 10 ** digits : val, digits);
+  const numberAt = (size: number, lineHeight: string, unitSize = 14) => (
+    <div style={{ whiteSpace: 'nowrap', letterSpacing: '-0.02em', fontSize: size, lineHeight }}>
+      {numberText}
       {unitText && (
-        <span style={{ marginLeft: 5, fontSize: 14, letterSpacing: 0, color: c.secondary }}>{unitText}</span>
+        <span style={{ marginLeft: pctUnit && !(plan && compact) ? 1 : 5, fontSize: unitSize, letterSpacing: 0, color: c.secondary }}>{unitText}</span>
       )}
     </div>
   );
+  const noData = <div style={{ fontSize: 16, lineHeight: compact ? '34px' : '20px', color: c.secondary }}>Нет данных</div>;
+  const number = empty ? noData : numberAt(compact ? 28 : 40, compact ? '34px' : '46px');
+  // Крупное число по центру: до четырёх цифр 56 px, длиннее 44 px, чтобы влезло в 218 px
+  const bigSize = numberText.replace(/\D/g, '').length <= 4 ? 56 : 44;
+  const arrowNext = (size = 14, top = 6) =>
+    compare && (
+      <span style={{ color: tone, alignSelf: 'flex-start', marginTop: top }}>
+        <Arrow up={diff >= 0} diagonal size={size} />
+      </span>
+    );
   const openButton = (
     <button
       type="button"
@@ -497,10 +790,12 @@ export function KpiCard({
               width: 32,
               height: 32,
               borderRadius: '50%',
-              color: '#fff',
+              color: 'var(--on-dark-text-primary, #F2F5F8F5)',
               background: p.fill,
               boxShadow:
-                buttonGlow > 0 ? `0 ${4 * buttonGlow}px ${20 * buttonGlow}px ${mix(p.fill, 75 * buttonGlow)}` : undefined,
+                ownButtonGlow > 0
+                  ? `0 ${4 * ownButtonGlow}px ${20 * ownButtonGlow}px ${mix(p.fill, 75 * ownButtonGlow)}`
+                  : undefined,
             }
       }
     >
@@ -546,16 +841,22 @@ export function KpiCard({
             </div>
             {kind !== 'progress' && <p style={{ ...small, whiteSpace: 'nowrap' }}>{second}</p>}
           </div>
-          {kind === 'spark' && series && <DotColumns series={series} color={p.fill} glow={glow} motion={motion} />}
-          {kind === 'progress' && <span style={{ fontSize: 15, lineHeight: '34px', fontWeight: 500 }}>{fmt(share * 100)}%</span>}
+          {kind === 'spark' &&
+            series &&
+            (sparkShape === 'columns' ? (
+              <DotColumns series={series} color={p.fill} glow={glow} motion={motion} />
+            ) : (
+              <MiniSpark series={series} color={p.fill} glow={glow} fill={fill} shape={sparkShape} motion={motion} />
+            ))}
+          {kind === 'progress' && <span style={{ fontSize: 16, lineHeight: '34px', fontWeight: 500, color: planTone }}>{fmt(share * 100)}%</span>}
         </div>
-        {kind === 'progress' && <DotProgress share={share} color={p.fill} track={c.track} glow={glow} width={inner} />}
+        {kind === 'progress' && <DotProgress share={share} color={p.fill} track={c.track} glow={glow} width={inner} expected={expected} tick={c.secondary} />}
       </article>
     );
   }
 
   let foot: ReactNode = note;
-  if (compare)
+  if (compare && bare !== 'delta')
     foot = (
       <>
         <b style={{ color: tone, fontWeight: 500 }}>{pct}</b> {diffText}
@@ -564,9 +865,11 @@ export function KpiCard({
   if (plan)
     foot = (
       <>
-        <b style={{ fontWeight: 500 }}>{fmt(share * 100)}% плана</b> из {fmt(plan, digits)} {unit}
+        <b style={{ fontWeight: 500, color: planTone }}>{fmt(share * 100)}% плана</b> из {withUnit(fmt(plan, digits))}
+        {expected != null && <>, по темпу {fmt(expected * 100)}%</>}
       </>
     );
+  if (empty) foot = null;
   return (
     <article style={card}>
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
@@ -597,15 +900,42 @@ export function KpiCard({
         )}
       </header>
       {subtitle && <p style={{ ...small, marginTop: 10 }}>{subtitle}</p>}
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-        {number}
-        {compare && (
-          <span style={{ color: tone, alignSelf: 'flex-start', marginTop: 6 }}>
-            <Arrow up={diff >= 0} diagonal />
-          </span>
-        )}
-      </div>
+      {!empty && bare !== 'big' && (
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+          {number}
+          {bare !== 'delta' && arrowNext()}
+        </div>
+      )}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: 0 }}>
+        {empty && <div style={{ textAlign: 'center' }}>{noData}</div>}
+        {bare === 'big' && (
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+            {numberAt(bigSize, bigSize + 4 + 'px', 16)}
+            {arrowNext(18, 10)}
+          </div>
+        )}
+        {bare === 'bars' && compare && (
+          <CompareBars
+            rows={[
+              { label: 'Сейчас', value: val, text: withUnit(fmt(val, digits)), color: p.fill },
+              { label: 'База', value: compare.base, text: withUnit(fmt(compare.base, digits)), color: c.tertiary },
+            ]}
+            text={c.secondary}
+            width={inner}
+          />
+        )}
+        {bare === 'delta' && compare && (
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: tone, whiteSpace: 'nowrap' }}>
+              <Arrow up={diff >= 0} diagonal size={20} />
+              <span style={{ fontSize: 28, lineHeight: '32px', letterSpacing: '-0.02em' }}>{signed(diff, digits)}</span>
+              <span style={{ fontSize: 14, lineHeight: '18px', alignSelf: 'flex-end', marginBottom: 3 }}>{pctUnit ? 'п.п.' : unit}</span>
+            </div>
+            <p style={{ ...small, marginTop: 4 }}>
+              <b style={{ color: tone, fontWeight: 500 }}>{pct}</b> {compare.label}
+            </p>
+          </div>
+        )}
         {kind === 'spark' && series && (
           <TrendArea
             series={series}
@@ -619,7 +949,17 @@ export function KpiCard({
           />
         )}
         {kind === 'progress' && (
-          <TrendBar share={share} color={p.fill} track={c.track} ring={c.solidCard} glow={glow} motion={motion} />
+          <TrendBar
+            share={share}
+            color={p.fill}
+            track={c.track}
+            ring={c.solidCard}
+            glow={glow}
+            motion={motion}
+            expected={expected}
+            tick={c.secondary}
+            width={inner}
+          />
         )}
       </div>
       <footer
@@ -629,8 +969,8 @@ export function KpiCard({
           justifyContent: 'space-between',
           alignItems: 'flex-end',
           gap: 12,
-          fontSize: 13,
-          lineHeight: '18px',
+          fontSize: 12,
+          lineHeight: '16px',
           color: c.secondary,
         }}
       >
