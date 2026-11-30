@@ -704,7 +704,7 @@ td {
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 7px;
+  border-radius: 8px;
 }
 .preset-paste-actions {
   display: flex;
