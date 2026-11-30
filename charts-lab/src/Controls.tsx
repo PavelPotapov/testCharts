@@ -329,6 +329,9 @@ export function Controls({ kind, settings: s, onChange }: Props) {
               )}
             {range('activeRadius', 'Радиус при наведении', 0, 12, ' px')}
             {toggle('dots', 'Маркеры точек')}
+            {kind === 'line' &&
+              !s.dots &&
+              toggle('lastDot', 'Точка на последнем значении')}
             {s.dots && (
               <>
                 {range('dotRadius', 'Радиус точки', 1, 8, ' px')}
@@ -369,14 +372,14 @@ export function Controls({ kind, settings: s, onChange }: Props) {
                 )}
               {s.tooltipPosition === 'follow' &&
                 range('offset', 'Отступ от курсора', 0, 32, ' px')}
+              {/* Единица в подсказке есть всегда, выбор только про отклонение от плана */}
               {kind !== 'scatter' &&
                 kind !== 'radial' &&
+                hasSeries &&
                 select(
                   'tooltipKind',
                   'Содержимое подсказки',
-                  hasSeries
-                    ? settingOptions.tooltipKind
-                    : settingOptions.tooltipKind.slice(0, 2)
+                  settingOptions.tooltipKind.filter(([value]) => value !== 'standard')
                 )}
               {kind === 'bar' &&
                 toggle('sharedTip', 'Сравнивать столбцы категории')}

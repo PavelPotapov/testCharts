@@ -79,9 +79,10 @@ function createTheme(name: ThemeName): RechartsTheme {
       { stroke: colors.actual, fill: colors.actual },
       { stroke: colors.planStroke, fill: colors.plan },
     ],
+    // Фон графика прозрачный, цвет и скругление даёт карточка. Сплошной фон
+    // давал тёмный прямоугольник на полупрозрачной карточке в тёмной теме.
     chart: {
-      backgroundColor: `var(--surface-solid-card, ${ui.bgCell})`,
-      borderRadius: 8,
+      backgroundColor: 'transparent',
     },
     typography: { color: `var(--text-primary, ${ui.textDark})` },
     axis: { stroke: `var(--text-primary, ${ui.textDark})` },

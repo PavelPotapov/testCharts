@@ -84,6 +84,7 @@ export const defaults = {
   cursorStroke: '',
   gridStroke: '',
   hollowDots: false,
+  lastDot: true,
   dash: '6 4',
   sweep: 300,
   track: true,
@@ -118,7 +119,7 @@ export const defaults = {
   legendPosition: 'bottom' as
     | NonNullable<LineChartProps['legendPosition']>
     | 'hidden',
-  tooltipKind: 'standard' as 'standard' | 'formatted' | 'comparison',
+  tooltipKind: 'formatted' as 'standard' | 'formatted' | 'comparison',
   lineMissing: false,
   connectNulls: false,
   period: 'initial' as 'initial' | 'shifted',
@@ -276,7 +277,8 @@ const base = (s: Settings, title: string, unit = '', comparison = false) => ({
     smoothTracking: s.tooltipSmooth,
     trigger: s.trigger,
     offset: s.offset,
-    unit: s.tooltipKind === 'standard' ? undefined : unit,
+    // Единица в подсказке всегда: число без единицы читается неверно.
+    unit,
     compare:
       comparison && s.tooltipKind === 'comparison'
         ? (['actual', 'plan'] as [string, string])
@@ -351,6 +353,7 @@ export const catalog = {
       strokeWidth: s.width,
       curve: s.curve,
       dots: s.dots,
+      lastDot: s.lastDot,
       connectNulls: s.lineMissing && s.connectNulls,
       animationKey: 'id',
     })
@@ -558,6 +561,8 @@ export const kinds = Object.keys(catalog) as Kind[];
 
 export function initialSettings(kind: Kind): Settings {
   const result = { ...defaults };
+  // Линия: точка только на последнем значении, как у спарклайна карточки
+  if (kind === 'line') result.dots = false;
   if (kind !== 'line') {
     result.activeDotAppearance = 'none';
     result.dots = false;
