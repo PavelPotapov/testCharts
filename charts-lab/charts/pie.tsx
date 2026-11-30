@@ -16,13 +16,18 @@ import {
   type PieLabelRenderProps,
   type PieSectorShapeProps,
 } from 'recharts';
+import {
+  findCategoryIndex,
+  groupCategories,
+  normalizeCategories,
+  roundShares,
+  type CategoryInput,
+} from './core/composition.js';
 import { InteractiveTooltip } from './interactions.js';
 import { Frame, animation } from './shared.js';
 import { formatNumber, withUnitText } from './format.js';
 import type { FrameProps } from './shared.js';
-export interface Slice {
-  name: string;
-  value: number;
+export interface Slice extends CategoryInput {
   color: string;
   strokeColor?: string;
 }
@@ -91,8 +96,7 @@ export interface PieChartProps extends FrameProps {
 }
 
 // Числа по редполитике ДС из общего format.ts, здесь только доля в процентах.
-const percent = (share: number) =>
-  share > 0 && share < 0.01 ? '<1%' : Math.round(share * 100) + '%';
+const percent = (share: number) => (share === 0 ? '<1%' : share + '%');
 const RAD = Math.PI / 180;
 
 // Ширина строки в пикселях, чтобы подписи в центре не вылезали за отверстие.
@@ -193,28 +197,7 @@ function fitCenter(lines: CenterLine[], radius: number, family: string) {
     }));
 }
 
-type Row = Slice & { fill: string; stroke: string; members?: string[] };
-
-// Замок: доли от большей к меньшей, «Прочее» всегда последним.
-function fold(data: Slice[], max: number, otherLabel: string) {
-  const positive = data.filter((slice) => slice.value > 0);
-  const named = positive
-    .filter((slice) => slice.name !== otherLabel)
-    .sort((a, b) => b.value - a.value);
-  const given = positive.filter((slice) => slice.name === otherLabel);
-  const needsOther = given.length > 0 || (max > 0 && named.length > max);
-  const room = max > 0 ? (needsOther ? max - 1 : max) : named.length;
-  const kept = named.slice(0, Math.max(room, 1));
-  const rest = [...named.slice(Math.max(room, 1)), ...given];
-  const sum = rest.reduce((total, slice) => total + slice.value, 0);
-  return {
-    kept,
-    other:
-      sum > 0
-        ? { name: otherLabel, value: sum, members: rest.map((r) => r.name) }
-        : undefined,
-  };
-}
+type Row = Slice & { key: string; fill: string; stroke: string; share: number; members?: string[] };
 
 // Дорожка, серое «Прочее», ступени и переход оттенка полупрозрачные: цвет
 // доли смешивается с прозрачным, и сквозь него видна сама карточка (см. PieChart).
@@ -231,10 +214,14 @@ function buildRows(
   other: 'gray' | 'track',
   tone: NonNullable<PieChartProps['tone']>
 ): Row[] {
-  const { kept, other: rest } = fold(data, max, otherLabel);
+  const { kept, other: rest } = groupCategories(normalizeCategories(data), {
+    maxParts: max,
+    otherLabel,
+    groupLegacyOther: true,
+  });
   const steps = Math.max(kept.length - 1, 1);
   const paint = other === 'track' ? TRACK_PAINT : GRAY_PAINT;
-  return [
+  const rows = [
     ...kept.map((slice, i) => {
       const fill =
         tone === 'shades'
@@ -246,6 +233,8 @@ function buildRows(
     }),
     ...(rest ? [{ ...rest, color: paint, fill: paint, stroke: 'none' }] : []),
   ];
+  const shares = roundShares(rows.map((row) => row.value));
+  return rows.map((row, i) => ({ ...row, share: shares[i] }));
 }
 
 // Плитки делим между долями методом наибольшего остатка, у каждой доли хотя бы одна.
@@ -307,7 +296,7 @@ export function PieChart({
   shareOf = 'от итога',
 }: PieChartProps) {
   const id = 'pie' + useId().replace(/[^a-zA-Z0-9]/g, '');
-  const [active, setActive] = useState<number | null>(null);
+  const [activeKey, setActive] = useState<string | null>(null);
   // Замок: в узкой карточке (одна колонка дашборда) легенда снизу, подписей у дуг нет.
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -319,7 +308,7 @@ export function PieChart({
     );
     observer.observe(node);
     return () => observer.disconnect();
-  }, [data.some((slice) => slice.value > 0)]);
+  }, [data.some((slice) => slice.value > 0 && Number.isFinite(slice.value))]);
   const compact = width > 0 && width < 360;
   const labelsOutside = outsideLabels && !compact;
   const leave = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -353,6 +342,7 @@ export function PieChart({
         key: k,
       }));
     const overlay = counts.map((count, index) => ({
+      key: rows[index].key,
       name: rows[index].name,
       value: count,
       fill: 'transparent',
@@ -360,6 +350,10 @@ export function PieChart({
     return { rows, tiles, overlay };
   }, [data, maxSlices, otherLabel, other, tone, cells]);
   const total = rows.reduce((sum, row) => sum + row.value, 0);
+  const active = findCategoryIndex(rows, activeKey);
+  useEffect(() => {
+    if (active === null && activeKey !== null) setActive(null);
+  }, [active, activeKey]);
   if (layout !== 'legend')
     return (
       <CardLayout
@@ -395,7 +389,7 @@ export function PieChart({
   const hover = {
     onMouseEnter: (_: unknown, index: number) => {
       clearTimeout(leave.current);
-      setActive(index);
+      setActive(rows[index]?.key ?? null);
     },
     onMouseLeave: () => {
       clearTimeout(leave.current);
@@ -473,7 +467,7 @@ export function PieChart({
     const plan: CenterLine[] = row
       ? [
           {
-            options: [percent(row.value / total)],
+            options: [percent(row.share)],
             size: big,
             min: 13,
             color: ink,
@@ -570,7 +564,7 @@ export function PieChart({
       const right = x >= cx;
       return (
         <text
-          key={row.name}
+          key={row.key}
           x={x}
           y={y}
           textAnchor={right ? 'start' : 'end'}
@@ -591,7 +585,7 @@ export function PieChart({
               fontWeight: 600,
             }}
           >
-            {percent(share)}
+            {percent(row.share)}
           </tspan>
         </text>
       );
@@ -725,23 +719,6 @@ const ui = {
 };
 const NBSP = ' ';
 
-// Проценты долей методом наибольшего остатка: в сумме ровно 100.
-function shares(values: number[]) {
-  const sum = values.reduce((a, b) => a + b, 0);
-  const exact = values.map((v) => (sum > 0 ? (v / sum) * 100 : 0));
-  const out = exact.map(Math.floor);
-  let left = 100 - out.reduce((a, b) => a + b, 0);
-  exact
-    .map((v, i) => ({ i, rest: v - Math.floor(v) }))
-    .sort((a, b) => b.rest - a.rest)
-    .forEach(({ i }) => {
-      if (left > 0 && sum > 0) {
-        out[i]++;
-        left--;
-      }
-    });
-  return out;
-}
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 // Толщина кольца не больше 42% радиуса, иначе отверстие пропадает.
 const clampTh = (th: number, r: number) => clamp(th, 3, r * 0.42);
@@ -839,6 +816,7 @@ function Ring({
   r,
   th,
   values,
+  keys,
   fills,
   spacing,
   cornerRadius,
@@ -852,6 +830,7 @@ function Ring({
   r: number;
   th: number;
   values: number[];
+  keys: string[];
   fills: string[];
   spacing: number;
   cornerRadius: number;
@@ -868,9 +847,9 @@ function Ring({
   const pad = n > 1 ? ((spacing / (r - th / 2)) * 180) / Math.PI : 0;
   const sum = values.reduce((a, b) => a + b, 0);
   const real = 360 - n * pad;
-  const parts = values.map((value, i) => ({ key: i, value, fill: fills[i] }));
+  const parts = values.map((value, i) => ({ key: keys[i], value, fill: fills[i] }));
   // Зоны наведения от середины зазора до середины следующего.
-  const hits = values.map((value, i) => ({ key: i, value: (value / sum) * real + pad }));
+  const hits = values.map((value, i) => ({ key: keys[i], value: (value / sum) * real + pad }));
   const motionProps = animation(motion);
   const centerContent = ({ viewBox }: { viewBox?: unknown }): ReactElement | null => {
     const hole = viewBox as { cx?: number; cy?: number; innerRadius?: number };
@@ -999,8 +978,8 @@ function CardLayout(p: CardLayoutProps) {
     return () => observer.disconnect();
   }, []);
   // Наведение выбирает долю, щелчок закрепляет выбор, второй щелчок снимает.
-  const [hovered, setHovered] = useState<number | null>(null);
-  const [pinned, setPinned] = useState<number | null>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [pinned, setPinned] = useState<string | null>(null);
   const leave = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(leave.current), []);
   const { layout, height: H } = p;
@@ -1017,12 +996,15 @@ function CardLayout(p: CardLayoutProps) {
   );
   const values = rows.map((row) => row.value);
   const total = values.reduce((a, b) => a + b, 0);
-  const pct = shares(values);
-  const pctText = (i: number) =>
-    pct[i] === 0 && values[i] > 0 ? '<1%' : pct[i] + '%';
-  const fallback = layout === 'focus' || layout === 'total' ? 0 : null;
-  let sel = hovered ?? pinned ?? fallback;
-  if (sel !== null && sel >= rows.length) sel = fallback;
+  const pctText = (i: number) => percent(rows[i].share);
+  const hoveredIndex = findCategoryIndex(rows, hovered);
+  const pinnedIndex = findCategoryIndex(rows, pinned);
+  useEffect(() => {
+    if (hoveredIndex === null && hovered !== null) setHovered(null);
+    if (pinnedIndex === null && pinned !== null) setPinned(null);
+  }, [hoveredIndex, hovered, pinnedIndex, pinned]);
+  const fallback = rows.length > 0 && (layout === 'focus' || layout === 'total') ? 0 : null;
+  const sel = hoveredIndex ?? pinnedIndex ?? fallback;
   const focusAt = sel ?? 0;
   const fills = rows.map((row, i) =>
     p.tone === 'focus'
@@ -1036,13 +1018,16 @@ function CardLayout(p: CardLayoutProps) {
   const on: Hover = {
     enter: (i) => {
       clearTimeout(leave.current);
-      setHovered(i);
+      setHovered(rows[i]?.key ?? null);
     },
     leave: () => {
       clearTimeout(leave.current);
       leave.current = setTimeout(() => setHovered(null), 90);
     },
-    pick: (i) => setPinned((current) => (current === i ? null : i)),
+    pick: (i) => {
+      const key = rows[i]?.key;
+      if (key !== undefined) setPinned((current) => (current === key ? null : key));
+    },
   };
   const ring = (
     size: number,
@@ -1055,6 +1040,7 @@ function CardLayout(p: CardLayoutProps) {
       r={r}
       th={th}
       values={values}
+      keys={rows.map((row) => row.key)}
       fills={fills}
       spacing={p.spacing}
       cornerRadius={p.cornerRadius}
@@ -1090,7 +1076,7 @@ function CardLayout(p: CardLayoutProps) {
       const active = i === sel;
       return (
         <div
-          key={row.name}
+          key={row.key}
           {...hoverProps(on, i)}
           style={{
             display: 'flex',
@@ -1173,7 +1159,7 @@ function CardLayout(p: CardLayoutProps) {
         }}
       >
         {items.map((i) => (
-          <span key={rows[i].name} style={{ whiteSpace: 'nowrap' }}>
+          <span key={rows[i].key} style={{ whiteSpace: 'nowrap' }}>
             {rows[i].name}{' '}
             <b style={{ fontWeight: 600, color: ui.secondary }}>{pctText(i)}</b>
           </span>
@@ -1210,7 +1196,7 @@ function CardLayout(p: CardLayoutProps) {
           </g>
         );
       }
-      if (pct[i] < minPct) return <g />;
+      if (rows[i].share < minPct) return <g />;
       return (
         <text
           x={at.x}
@@ -1428,7 +1414,7 @@ function CardLayout(p: CardLayoutProps) {
             <div style={{ flex: 1, minWidth: 0 }}>
               {rows.map((q, i) => (
                 <div
-                  key={q.name}
+                  key={q.key}
                   {...hoverProps(on, i)}
                   style={{
                     display: 'flex',
@@ -1471,7 +1457,7 @@ function CardLayout(p: CardLayoutProps) {
       Math.max(...rows.map((q) => textWidth(formatNumber(q.value), 14, 600, family))) + 2;
     const row = (q: Row, i: number) => (
       <div
-        key={q.name}
+        key={q.key}
         {...hoverProps(on, i)}
         style={{
           display: 'flex',
@@ -1582,7 +1568,7 @@ function CardLayout(p: CardLayoutProps) {
               const active = i === sel;
               return (
                 <div
-                  key={q.name}
+                  key={q.key}
                   {...hoverProps(on, i)}
                   style={{
                     display: 'flex',

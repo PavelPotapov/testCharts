@@ -1,29 +1,30 @@
 [
   {
     "mode": "react",
-    "bytes": 141872,
-    "gzip": 45539,
+    "bytes": 141879,
+    "gzip": 45550,
     "wrappers": [],
     "engines": []
   },
   {
     "mode": "line",
-    "bytes": 592251,
-    "gzip": 175371,
+    "bytes": 617665,
+    "gzip": 183368,
     "wrappers": [
       "line"
     ],
     "engines": [
       "CartesianChart",
       "CategoricalChart",
+      "ComposedChart",
       "LineChart",
       "RechartsWrapper"
     ]
   },
   {
     "mode": "area",
-    "bytes": 580996,
-    "gzip": 172867,
+    "bytes": 602958,
+    "gzip": 178593,
     "wrappers": [
       "area"
     ],
@@ -31,13 +32,14 @@
       "AreaChart",
       "CartesianChart",
       "CategoricalChart",
+      "ComposedChart",
       "RechartsWrapper"
     ]
   },
   {
     "mode": "bar",
-    "bytes": 588766,
-    "gzip": 175255,
+    "bytes": 589762,
+    "gzip": 175601,
     "wrappers": [
       "bar"
     ],
@@ -50,8 +52,8 @@
   },
   {
     "mode": "pie",
-    "bytes": 527165,
-    "gzip": 160072,
+    "bytes": 550390,
+    "gzip": 167843,
     "wrappers": [
       "pie"
     ],
@@ -64,8 +66,8 @@
   },
   {
     "mode": "radar",
-    "bytes": 554117,
-    "gzip": 165613,
+    "bytes": 554861,
+    "gzip": 165892,
     "wrappers": [
       "radar"
     ],
@@ -78,8 +80,8 @@
   },
   {
     "mode": "scatter",
-    "bytes": 572486,
-    "gzip": 171494,
+    "bytes": 573482,
+    "gzip": 171844,
     "wrappers": [
       "scatter"
     ],
@@ -92,8 +94,8 @@
   },
   {
     "mode": "treemap",
-    "bytes": 516553,
-    "gzip": 158237,
+    "bytes": 517297,
+    "gzip": 158503,
     "wrappers": [
       "treemap"
     ],
@@ -104,8 +106,8 @@
   },
   {
     "mode": "composed",
-    "bytes": 610430,
-    "gzip": 180452,
+    "bytes": 611426,
+    "gzip": 180779,
     "wrappers": [
       "composed"
     ],
@@ -118,8 +120,8 @@
   },
   {
     "mode": "radial",
-    "bytes": 547751,
-    "gzip": 164992,
+    "bytes": 548495,
+    "gzip": 165270,
     "wrappers": [
       "radial"
     ],
@@ -132,8 +134,8 @@
   },
   {
     "mode": "funnel",
-    "bytes": 531589,
-    "gzip": 160306,
+    "bytes": 532333,
+    "gzip": 160585,
     "wrappers": [
       "funnel"
     ],
@@ -146,8 +148,8 @@
   },
   {
     "mode": "kpi",
-    "bytes": 575242,
-    "gzip": 171913,
+    "bytes": 595739,
+    "gzip": 177267,
     "wrappers": [
       "kpi"
     ],
@@ -156,13 +158,75 @@
       "BarChart",
       "CartesianChart",
       "CategoricalChart",
+      "RechartsWrapper",
+      "ScatterChart"
+    ]
+  },
+  {
+    "mode": "shares-bar",
+    "bytes": 563043,
+    "gzip": 168539,
+    "wrappers": [
+      "shares"
+    ],
+    "engines": [
+      "BarChart",
+      "CartesianChart",
+      "CategoricalChart",
       "RechartsWrapper"
     ]
   },
   {
+    "mode": "shares-list",
+    "bytes": 560123,
+    "gzip": 167247,
+    "wrappers": [
+      "shares"
+    ],
+    "engines": [
+      "BarChart",
+      "CartesianChart",
+      "CategoricalChart",
+      "RechartsWrapper"
+    ]
+  },
+  {
+    "mode": "shares-columns",
+    "bytes": 559516,
+    "gzip": 167079,
+    "wrappers": [
+      "shares"
+    ],
+    "engines": [
+      "BarChart",
+      "CartesianChart",
+      "CategoricalChart",
+      "RechartsWrapper"
+    ]
+  },
+  {
+    "mode": "shares-mosaic",
+    "bytes": 458760,
+    "gzip": 143421,
+    "wrappers": [
+      "shares"
+    ],
+    "engines": [
+      "RechartsWrapper",
+      "Treemap"
+    ]
+  },
+  {
+    "mode": "format",
+    "bytes": 142075,
+    "gzip": 45656,
+    "wrappers": [],
+    "engines": []
+  },
+  {
     "mode": "all",
-    "bytes": 793693,
-    "gzip": 227113,
+    "bytes": 842971,
+    "gzip": 244540,
     "wrappers": [
       "line",
       "area",
@@ -174,7 +238,8 @@
       "composed",
       "radial",
       "funnel",
-      "kpi"
+      "kpi",
+      "shares"
     ],
     "engines": [
       "AreaChart",

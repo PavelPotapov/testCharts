@@ -22,6 +22,7 @@ import {
   type RechartsTheme,
   type TooltipContentProps,
 } from 'recharts';
+import { groupCategories, normalizeCategories, roundShares, type CategoryInput } from './core/composition.js';
 import { formatNumber } from './format.js';
 import { animation, type Motion } from './shared.js';
 import { ChartTooltip } from './tooltip.js';
@@ -32,13 +33,14 @@ import { ChartTooltip } from './tooltip.js';
 // поэтому зазор ровно в пикселях и пропорции частей не съедает. Скругление и
 // приглушение при наведении через shape (Rectangle Recharts).
 
-export interface ShareInput {
-  name: string;
-  value: number;
+export interface ShareInput extends CategoryInput {
   color?: string;
 }
 export interface SharePart {
+  /** Ключ для keep и обработчиков выбора. */
   key: string;
+  /** id исходной категории, если он задан. */
+  id?: string;
   name: string;
   value: number;
   color: string;
@@ -66,20 +68,7 @@ export const otherColor = 'color-mix(in oklch, var(--data-gray, #8A959D) 70%, tr
 
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 
-/**
- * Проценты частей с округлением методом наибольшего остатка: в сумме ровно 100,
- * чтобы части сходились с итогом. digits: знаков после запятой.
- */
-export function roundShares(values: number[], digits: 0 | 1 = 0) {
-  const total = sum(values);
-  if (!total) return values.map(() => 0);
-  const f = 10 ** digits;
-  const raw = values.map((v) => (v / total) * 100 * f);
-  const out = raw.map(Math.floor);
-  const order = raw.map((r, i) => [r - out[i], i] as const).sort((a, b) => b[0] - a[0]);
-  for (let k = 0, left = 100 * f - sum(out); k < left; k++) out[order[k % order.length][1]]++;
-  return out.map((v) => v / f);
-}
+export { roundShares };
 
 export interface ShareOptions {
   /** Частей вместе с «Прочим». Если категорий больше, крупнейшие maxParts - 1 и «Прочее» */
@@ -89,52 +78,35 @@ export interface ShareOptions {
   otherLabel?: string;
   /** Знаков после запятой у процентов: 0 «45%» по умолчанию, 1 «45,4%» по выбору команды */
   digits?: 0 | 1;
-  /** Для нескольких полос: какие категории оставить, в каком порядке. Иначе считает сама */
+  /** Ключи из keepShares в порядке показа. Для обычных категорий без id это имена. */
   keep?: string[];
 }
 
-/** Какие категории остаются, а какие уходят в «Прочее». Для нескольких полос по их сумме */
-export function keepShares(data: ShareInput[], o: ShareOptions = {}) {
-  const max = Math.max(2, o.maxParts ?? 5);
-  const clean = data.filter((d) => d.value > 0);
-  const top =
-    clean.length > max
-      ? new Set([...clean].sort((a, b) => b.value - a.value).slice(0, max - 1))
-      : new Set(clean);
-  const kept = clean.filter((d) => top.has(d));
-  if (o.order !== 'given') kept.sort((a, b) => b.value - a.value);
-  return kept.map((d) => d.name);
+function shareGrouping({ maxParts = 5, order, otherLabel }: ShareOptions) {
+  return { maxParts: Math.max(2, maxParts), order, otherLabel };
 }
 
-/**
- * Части полосы из данных команды: нули и отрицательные убраны, порядок, «Прочее»
- * серым всегда последним, проценты. Цвет категории по её месту в данных.
- */
+/** Ключи сохраняемых категорий. Для нескольких полос передайте объединённые данные. */
+export function keepShares(data: ShareInput[], o: ShareOptions = {}) {
+  const { kept } = groupCategories(normalizeCategories(data), shareGrouping(o));
+  return kept.map((part) => part.key);
+}
+
+/** Части полосы. Цвет категории берём по её месту в исходных данных. */
 export function prepareShares(data: ShareInput[], o: ShareOptions = {}): SharePart[] {
   const colored = data.map((d, i) => ({ ...d, color: d.color ?? shareColors[i % shareColors.length] }));
-  const keep = o.keep ?? keepShares(colored, o);
-  const kept = keep
-    .map((name) => colored.find((d) => d.name === name))
-    .filter((d): d is (typeof colored)[number] => d != null && d.value > 0);
-  const rest = colored.filter((d) => d.value > 0 && !keep.includes(d.name));
-  const parts = kept.map((d) => ({ key: d.name, name: d.name, value: d.value, color: d.color }));
-  const all: Omit<SharePart, 'share'>[] = rest.length
-    ? [
-        ...parts,
-        {
-          key: 'other',
-          name: o.otherLabel ?? 'Прочее',
-          value: sum(rest.map((d) => d.value)),
-          color: otherColor,
-          members: rest.map((d) => d.name),
-        },
-      ]
-    : parts;
-  const shares = roundShares(
-    all.map((p) => p.value),
-    o.digits ?? 0
-  );
-  return all.map((p, i) => ({ ...p, share: shares[i] }));
+  const { kept, other } = groupCategories(normalizeCategories(colored), { ...shareGrouping(o), keep: o.keep });
+  const parts: Omit<SharePart, 'share'>[] = kept.map(({ id, key, name, value, color }) => ({
+    key,
+    ...(id !== undefined ? { id } : {}),
+    name,
+    value,
+    color,
+  }));
+  if (other) parts.push({ ...other, color: otherColor });
+
+  const shares = roundShares(parts.map((part) => part.value), o.digits);
+  return parts.map((part, i) => ({ ...part, share: shares[i] }));
 }
 
 const shareFormats = [0, 1].map(
@@ -238,6 +210,8 @@ function PartRect({ part, x, y, width, height, fill }: BarShapeProps & { part: n
 const NoShape = () => <g />;
 const zeroMargin = { top: 0, right: 0, bottom: 0, left: 0 };
 const fullDomain = [0, 1];
+const partDataKey = (key: string) => 'part:' + key;
+const gapDataKey = (key: string) => 'gap:' + key;
 
 export interface SharesBarProps {
   parts: SharePart[];
@@ -260,6 +234,7 @@ export interface SharesBarProps {
   /** Бледнить остальные части при наведении. Выключить, если цвет выбранной части задаёт страница */
   dim?: boolean;
   activeKey?: string | null;
+  /** Ключ SharePart или null, когда выбор снят. Исходный id доступен в части. */
   onActiveChange?: (key: string | null) => void;
   /** Подсказка Recharts у курсора: сумма и доля */
   tooltip?: false | { unit?: string; digits?: 0 | 1 };
@@ -293,15 +268,18 @@ export function SharesBar({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [values.join(), width, gap, minWidth]
   );
-  // Одна строка: p0, g0, p1, g1 ... Ширины в пикселях, expand приводит их к 100%
+  // Одна строка. Ширины в пикселях, expand приводит их к 100%. Цвета не меняют данные стопки.
+  const keySignature = JSON.stringify(parts.map((p) => p.key));
   const data = useMemo(() => {
+    const keys: string[] = JSON.parse(keySignature);
     const row: Record<string, string | number> = { row: title };
     widths.forEach((w, i) => {
-      row['p' + i] = w;
-      if (i < n - 1) row['g' + i] = gap;
+      const key = keys[i];
+      row[partDataKey(key)] = w;
+      if (i < n - 1) row[gapDataKey(key)] = gap;
     });
     return [row];
-  }, [widths, gap, n, title]);
+  }, [widths, gap, n, title, keySignature]);
   const shapes = useMemo(
     () => Array.from({ length: n }, (_, i) => (props: BarShapeProps) => <PartRect {...props} part={i} />),
     [n]
@@ -310,7 +288,11 @@ export function SharesBar({
   onActiveRef.current = onActiveChange;
   const enter = useCallback((key: string) => onActiveRef.current?.(key), []);
   const look = useMemo<PartLook>(
-    () => ({ active: activeKey, keys: parts.map((p) => p.key), radius, rounding, enter, hit, dim }),
+    () => {
+      const keys = parts.map((p) => p.key);
+      const active = activeKey != null && keys.includes(activeKey) ? activeKey : null;
+      return { active, keys, radius, rounding, enter, hit, dim };
+    },
     [activeKey, parts, radius, rounding, enter, hit, dim]
   );
   const partsRef = useRef(parts);
@@ -319,7 +301,7 @@ export function SharesBar({
   tipRef.current = tooltip;
   const content = useCallback((props: TooltipContentProps) => {
     const item = props.payload?.[0];
-    const part = item && partsRef.current[Number(String(item.dataKey).slice(1))];
+    const part = item && partsRef.current.find((p) => partDataKey(p.key) === item.dataKey);
     const tip = tipRef.current;
     if (!props.active || !item || !part || !tip) return null;
     const label = part.members ? `${part.name}: ${part.members.join(', ')}` : part.name;
@@ -382,8 +364,8 @@ export function SharesBar({
               {parts.flatMap((p, i) => {
                 const bars = [
                   <Bar
-                    key={'p' + i}
-                    dataKey={'p' + i}
+                    key={partDataKey(p.key)}
+                    dataKey={partDataKey(p.key)}
                     name={p.name}
                     stackId="s"
                     fill={p.color}
@@ -395,8 +377,8 @@ export function SharesBar({
                 if (i < n - 1 && gap > 0)
                   bars.push(
                     <Bar
-                      key={'g' + i}
-                      dataKey={'g' + i}
+                      key={gapDataKey(p.key)}
+                      dataKey={gapDataKey(p.key)}
                       stackId="s"
                       fill="transparent"
                       shape={NoShape}
@@ -498,6 +480,7 @@ export interface SharesListProps {
   showValues?: boolean;
   digits?: 0 | 1;
   activeKey?: string | null;
+  /** Ключ SharePart или null, когда выбор снят. Исходный id доступен в части. */
   onActiveChange?: (key: string | null) => void;
   motion?: Motion;
   chartTheme?: RechartsTheme;
@@ -602,6 +585,7 @@ export interface SharesColumnsProps {
   radius?: number;
   digits?: 0 | 1;
   activeKey?: string | null;
+  /** Ключ SharePart или null, когда выбор снят. Исходный id доступен в части. */
   onActiveChange?: (key: string | null) => void;
   motion?: Motion;
   chartTheme?: RechartsTheme;
@@ -690,6 +674,7 @@ export interface SharesMosaicProps {
   /** Пропорции плиток для раскладки Treemap */
   aspectRatio?: number;
   activeKey?: string | null;
+  /** Ключ SharePart или null, когда выбор снят. Исходный id доступен в части. */
   onActiveChange?: (key: string | null) => void;
   motion?: Motion;
   chartTheme?: RechartsTheme;
