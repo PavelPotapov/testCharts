@@ -9,6 +9,7 @@ export const dataTokens = {
     'data-blue': '#199AF0',
     'data-yellow': '#F3A912',
     'inverse-data-yellow': '#A16B00',
+    'data-yellow-dark': '#CC8800',
     'data-orchid': '#C46BFF',
     'inverse-data-orchid': '#A139E5',
     'data-arctic': '#00AC7B',
@@ -19,6 +20,7 @@ export const dataTokens = {
     'data-blue': '#0B7ECB',
     'data-yellow': '#A16B00',
     'inverse-data-yellow': '#F3A912',
+    'data-yellow-dark': '#BB7F07',
     'data-orchid': '#A139E5',
     'inverse-data-orchid': '#C46BFF',
     'data-arctic': '#197D61',
@@ -57,14 +59,44 @@ export function dataPaint(
   return `var(--${key}, ${dataTokens[theme][key]})`;
 }
 
-export function chartColors(theme: ThemeName, cssVariables = false) {
-  const color = (key: keyof typeof dataTokens.light) =>
+// Цвет плана, жёлтые токены SDDS. План заливкой (столбец, область) и план линией.
+// deep: прежний вид. Заливка data-yellow, линия в светлой теме inverse-data-yellow,
+//   в тёмной data-yellow. В светлой теме линия тёмно-жёлтая #A16B00, в тёмной и столбец,
+//   и линия #A16B00
+// gold: в светлой теме линия золотая data-yellow-dark (#CC8800), на белом она читается
+//   лучше яркой; в тёмной и заливка, и линия ярко-жёлтые #F3A912
+// bright: яркий жёлтый #F3A912 и заливкой, и линией в обеих темах
+export type PlanTone = 'deep' | 'gold' | 'bright';
+// По умолчанию gold: без тёмно-жёлтого, который на графиках выглядит коричневым
+export const planToneDefault: PlanTone = 'gold';
+type DataToken = keyof typeof dataTokens.light;
+const planTokens: Record<PlanTone, Record<ThemeName, { fill: DataToken; line: DataToken }>> = {
+  deep: {
+    light: { fill: 'data-yellow', line: 'inverse-data-yellow' },
+    dark: { fill: 'data-yellow', line: 'data-yellow' },
+  },
+  gold: {
+    light: { fill: 'data-yellow', line: 'data-yellow-dark' },
+    dark: { fill: 'inverse-data-yellow', line: 'inverse-data-yellow' },
+  },
+  bright: {
+    light: { fill: 'data-yellow', line: 'data-yellow' },
+    dark: { fill: 'inverse-data-yellow', line: 'inverse-data-yellow' },
+  },
+};
+
+export function chartColors(
+  theme: ThemeName,
+  cssVariables = false,
+  planTone: PlanTone = planToneDefault
+) {
+  const color = (key: DataToken) =>
     cssVariables ? dataPaint(theme, key) : dataTokens[theme][key];
-  const planLineToken =
-    theme === 'light' ? 'inverse-data-yellow' : 'data-yellow';
+  const plan = planTokens[planTone][theme];
+  const planLineToken = plan.line;
   return {
     actual: color('data-blue'),
-    plan: color('data-yellow'),
+    plan: color(plan.fill),
     planStroke: color(planLineToken),
     planLineToken,
     custom: color(theme === 'light' ? 'inverse-data-orchid' : 'data-orchid'),
@@ -93,13 +125,16 @@ function createTheme(name: ThemeName): RechartsTheme {
     },
     reference: { stroke: dataPaint(name, 'data-gray') },
     legend: { labelStyle: { color: `var(--text-primary, ${ui.textDark})` } },
+    // Подсказка атомом Tooltip дизайн-системы, размер M: инверсная поверхность и текст
+    // (тёмная в светлой теме, светлая в тёмной), скругление 10, Body S, тень атома
     tooltip: {
       contentStyle: {
-        background: `var(--on-dark-surface-accent-minor, ${tableTokens.dark.bgHeader})`,
-        border: '1px solid ' + dataTokens.dark['data-gray'],
+        background: `var(--inverse-surface-solid-card-brightness, ${name === 'light' ? '#111C22' : '#FFFFFF'})`,
         borderRadius: 10,
-        color: `var(--on-dark-text-primary, ${tableTokens.dark.textDark})`,
+        color: `var(--inverse-text-primary, ${tableTokens[name === 'light' ? 'dark' : 'light'].textDark})`,
         fontSize: 14,
+        lineHeight: '18px',
+        boxShadow: '0 4px 12px rgb(0 0 0 / 16%), 0 1px 4px rgb(0 0 0 / 8%)',
       },
     },
   };

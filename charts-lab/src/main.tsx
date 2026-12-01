@@ -170,10 +170,16 @@ function currentHash() {
   return window.location.hash;
 }
 
+// Тема системы, если сохранённой темы ещё нет (первое открытие стенда).
+// Сохранённая тема по-прежнему главнее
+function systemTheme(): Settings['theme'] {
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
 function Lab() {
   const [saved] = useState(loadSaved);
   const [kind, setKind] = useState<Kind>('line');
-  const [theme, setTheme] = useState<Settings['theme']>(saved.theme ?? 'light');
+  const [theme, setTheme] = useState<Settings['theme']>(() => saved.theme ?? systemTheme());
   const [byKind, setByKind] = useState<ByKind>(saved.byKind);
   useEffect(() => saveSettings(theme, byKind), [theme, byKind]);
   const s = { ...(byKind[kind] ?? initialSettings(kind)), theme };
@@ -276,7 +282,7 @@ function Lab() {
       <main className="wrap">
         <header className="hero">
           <div>
-            <div className="eyebrow">RECHARTS / 3.11.0</div>
+            {page !== '#showcase' && <div className="eyebrow">RECHARTS / 3.11.0</div>}
             <h1>
               {detail?.title ?? (page === '#showcase'
                 ? 'Витрина графиков'
@@ -286,7 +292,7 @@ function Lab() {
             </h1>
             {!detail && <p>
               {page === '#showcase'
-                ? 'Выберите график, чтобы открыть его настройки в лаборатории.'
+                ? 'Графики дизайн-системы на\u00a0Recharts 3.11, данные передаются свойствами'
                 : page === '#templates'
                 ? 'Выберите вариант и наведите на график, чтобы посмотреть значения.'
                 : 'Настройте график, посмотрите код и оцените стоимость импорта.'}
