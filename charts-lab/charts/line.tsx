@@ -73,6 +73,8 @@ export interface LineChartProps
   lastDot?: boolean;
 
   // Вид «Фокус», как у столбцов в карточке. Всё выключено, пока не задано.
+  /** Показывает точку там, где из-за пропусков у значения нет отрезка линии. */
+  isolatedDots?: boolean;
   /** Выбранный период: на нём точка, подпись в плашке. Щелчок по графику вызывает onSelect. */
   selectedIndex?: number;
   onSelect?: (row: Row, index: number) => void;
@@ -519,6 +521,7 @@ export function LineChart({
   axes,
   animationKey,
   lastDot = true,
+  isolatedDots = false,
   selectedIndex,
   onSelect,
   selectedMark = 'dot',
@@ -602,7 +605,7 @@ export function LineChart({
   };
   // Свои поля данных: продолжение факта прогнозом до плана и уровень плана
   // для подписи. Пересчёт только при смене данных, иначе анимация начнётся заново
-  const rows = useMemo(() => {
+  const rows = useMemo<Row[]>(() => {
     if (futureMode !== 'forecast' || !fact || !hasCurrent) return data;
     return data.map((row, i) => {
       if (i < currentIndex!) return { ...row, [FORECAST]: null };
@@ -1020,16 +1023,36 @@ export function LineChart({
           const last = lastIndexOf(data, s.key);
           const isFact = s === fact;
           let dot: unknown = marks.dot;
-          if (focus && selected != null && drawn) {
-            // В «Фокусе» точка только у выбранного периода; на плане маленькое кольцо
+          if (focus && drawn && (selected != null || isolatedDots)) {
+            const valueAt = (index: number) => rows[index]?.[s.key];
+            const hasValueAt = (index: number) => typeof valueAt(index) === 'number';
+            const singleValue = isolatedDots && connectNulls && rows.findIndex((_, i) => hasValueAt(i)) === last;
             dot = (p: DotProps): ReactNode => {
-              if (p.index !== selected || p.cx == null || p.cy == null) return <g key={p.index} />;
-              // Прогноз: точка на нём, только если у выбранного месяца ещё нет факта
-              if (s.forecast)
-                return factAtSelected ? <g key={p.index} /> : selectedDot(p, s.color ?? accent, undefined);
-              if (!s.dash) return selectedDot(p, (isFact && signColor) || s.color || accent, isFact ? data[selected]?.[s.key] : undefined);
-              if (endCompare) return <g key={p.index} />;
-              return <circle key={p.index} cx={p.cx} cy={p.cy} r={3.5} fill={paper} stroke={s.color} strokeWidth={2} />;
+              const { index, cx, cy } = p;
+              if (index == null || cx == null || cy == null || (isolatedDots && !hasValueAt(index))) return <g key={index} />;
+              if (index === selected) {
+                if (s.forecast)
+                  return factAtSelected ? <g key={index} /> : selectedDot(p, s.color ?? accent, undefined);
+                if (!s.dash) return selectedDot(p, (isFact && signColor) || s.color || accent, isFact ? valueAt(index) : undefined);
+                if (!endCompare)
+                  return <circle key={index} cx={cx} cy={cy} r={3.5} fill={paper} stroke={s.color} strokeWidth={2} />;
+              }
+              const isolated = isolatedDots && (connectNulls ? singleValue : !hasValueAt(index - 1) && !hasValueAt(index + 1));
+              const forecastAnchor = s.forecast && fact && valueAt(index) === rows[index]?.[fact.key];
+              const compared = compare && index === rows.length - 1 && (s === planLine || s === forecastLine);
+              if (!isolated || forecastAnchor || compared) return <g key={index} />;
+              return (
+                <circle
+                  key={index}
+                  cx={cx}
+                  cy={cy}
+                  r={3}
+                  fill={s.forecast ? paper : s.color}
+                  stroke={s.forecast ? s.color : undefined}
+                  strokeWidth={s.forecast ? 1.5 : undefined}
+                  pointerEvents="none"
+                />
+              );
             };
           } else if (focus) {
             dot = false;

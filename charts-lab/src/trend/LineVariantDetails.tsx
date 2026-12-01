@@ -1,5 +1,6 @@
 import type { ThemeName } from '@chart-lab/charts/theme';
-import { lineDatasetIds, lineVariantOptions, lineVariantSizes, type LineVariantKind } from '../line/variant-options';
+import { ForecastUsage } from '../forecast/demo-usage';
+import { getLineDatasetOptions, lineVariantOptions, lineVariantSizes, type LineVariantKind } from '../line/variant-options';
 import { PlanTemplateDetails, TemplateRange, TemplateReset, TemplateSegment, TemplateSizePreviews } from '../PlanTemplateDetails';
 import LineVariantPreview from './LineVariantPreview';
 import { initialLineSample, useLineSample } from './sample-settings';
@@ -10,9 +11,9 @@ const tickOptions = [['quarters', 'Кварталы'], ['skip', 'С интерв
 const percent = (value: number) => Math.round(value * 100) + '%';
 
 export default function LineVariantDetails({ kind, theme }: { kind: LineVariantKind; theme: ThemeName }) {
-  const { id, intro, datasets } = lineVariantOptions[kind];
+  const { id, intro } = lineVariantOptions[kind];
   const { sample: { dataset, look }, setSample } = useLineSample(kind);
-  const datasetOptions = lineDatasetIds.map((id) => [id, datasets[id]] as const);
+  const datasetOptions = getLineDatasetOptions(kind);
   const setLook = <K extends keyof typeof look>(key: K, value: (typeof look)[K]) => {
     setSample((sample) => ({ ...sample, look: { ...sample.look, [key]: value } }));
   };
@@ -28,7 +29,7 @@ export default function LineVariantDetails({ kind, theme }: { kind: LineVariantK
             options={datasetOptions}
             onChange={(dataset) => setSample((sample) => ({ ...sample, dataset }))}
           />
-          {(kind === 'forecast' || kind === 'change') && (
+          {(kind === 'change' || (kind === 'forecast' && dataset !== 'provided')) && (
             <TemplateSegment
               label="Сейчас"
               value={look.now}
@@ -89,6 +90,7 @@ export default function LineVariantDetails({ kind, theme }: { kind: LineVariantK
           render={(size) => <LineVariantPreview kind={kind} look={{ ...look, theme }} dataset={dataset} size={size} />}
         />
       </section>
+      {kind === 'forecast' && <ForecastUsage />}
     </PlanTemplateDetails>
   );
 }

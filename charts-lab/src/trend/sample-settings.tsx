@@ -4,8 +4,8 @@ import {
   lineVariantKinds,
   lineVariantSizes,
   type LineCardSize,
-  type LineDatasetId,
   type LineLook,
+  type LineSampleDatasetId,
   type LineVariantKind,
 } from '../line/variant-options';
 import type { TrendScenario } from './demo-data';
@@ -47,7 +47,7 @@ function TrendPairSampleProvider({ children }: { children: ReactNode }) {
 }
 
 type LineSample = {
-  dataset: LineDatasetId;
+  dataset: LineSampleDatasetId;
   size: LineCardSize;
   look: Omit<LineLook, 'theme'>;
 };

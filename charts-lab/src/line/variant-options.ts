@@ -1,4 +1,5 @@
 import type { ThemeName } from '@chart-lab/charts/theme';
+import { defaultLineCardAppearance, type LineCardAppearance } from './appearance';
 
 export const lineVariantOptions = {
   ends: {
@@ -14,8 +15,8 @@ export const lineVariantOptions = {
     name: 'Прогноз пунктиром',
     href: '#templates-line-forecast',
     settings: 'Размеры и настройки прогноза',
-    intro: 'Прогноз продолжает тренд последних шести месяцев. В декабре показаны прогноз и план.',
-    datasets: { original: 'Продажи', alternate: 'Новые клиенты' },
+    intro: 'Пунктир показывает прогноз после текущего месяца. Карточка может взять прогноз из данных или рассчитать его по факту.',
+    datasets: { original: 'Продажи', alternate: 'Новые клиенты', provided: 'Внешний прогноз' },
   },
   change: {
     id: 'num-base',
@@ -37,28 +38,28 @@ export const lineVariantOptions = {
 
 export type LineVariantKind = keyof typeof lineVariantOptions;
 export const lineVariantKinds = Object.keys(lineVariantOptions) as LineVariantKind[];
-export const lineDatasetIds = ['original', 'alternate'] as const;
+const lineDatasetIds = ['original', 'alternate'] as const;
 export const lineVariantSizes = ['s', 'm', 'l'] as const;
 export type LineDatasetId = (typeof lineDatasetIds)[number];
+export type LineSampleDatasetId = keyof typeof lineVariantOptions.forecast.datasets;
 export type LineCardSize = (typeof lineVariantSizes)[number];
 
-export interface LineLook {
+export function getLineDatasetOptions(kind: LineVariantKind): (readonly [LineSampleDatasetId, string])[] {
+  const { datasets } = lineVariantOptions[kind];
+  const options = lineDatasetIds.map((id) => [id, datasets[id]] as const);
+  return kind === 'forecast'
+    ? [...options, ['provided', lineVariantOptions.forecast.datasets.provided]]
+    : options;
+}
+
+export interface LineLook extends LineCardAppearance {
   theme: ThemeName;
   now: number;
-  curve: 'smooth' | 'straight';
-  stroke: number;
-  fill: number;
-  glow: number;
-  ticks: 'quarters' | 'skip';
 }
 
 export const initialLineAppearance: Omit<LineLook, 'theme'> = {
   now: 10,
-  curve: 'smooth',
-  stroke: 2.5,
-  fill: 0.1,
-  glow: 0.5,
-  ticks: 'quarters',
+  ...defaultLineCardAppearance,
 };
 
 export const initialLook: LineLook = { theme: 'light', ...initialLineAppearance };

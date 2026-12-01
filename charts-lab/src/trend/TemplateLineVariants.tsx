@@ -1,12 +1,13 @@
 import { lazy, Suspense } from 'react';
 import type { ThemeName } from '@chart-lab/charts/theme';
-import { lineDatasetIds, lineVariantKinds, lineVariantOptions, lineVariantSizes, type LineVariantKind } from '../line/variant-options';
+import { getLineDatasetOptions, lineVariantKinds, lineVariantOptions, lineVariantSizes, type LineVariantKind } from '../line/variant-options';
 import { useLineSample } from './sample-settings';
 
 const LineVariantPreview = lazy(() => import('./LineVariantPreview'));
 
 function LineVariantTile({ kind, theme }: { kind: LineVariantKind; theme: ThemeName }) {
-  const { id, name, datasets, href, settings } = lineVariantOptions[kind];
+  const { id, name, href, settings } = lineVariantOptions[kind];
+  const datasetOptions = getLineDatasetOptions(kind);
   const { sample: { dataset, size, look }, setSample } = useLineSample(kind);
   return (
     <div className="template-example" data-size={size} data-variant={id}>
@@ -18,11 +19,11 @@ function LineVariantTile({ kind, theme }: { kind: LineVariantKind; theme: ThemeN
             aria-label={name + ' — данные'}
             value={dataset}
             onChange={(event) => {
-              const next = lineDatasetIds.find((dataset) => dataset === event.target.value);
+              const next = datasetOptions.find(([dataset]) => dataset === event.target.value)?.[0];
               if (next) setSample((sample) => ({ ...sample, dataset: next }));
             }}
           >
-            {lineDatasetIds.map((id) => <option key={id} value={id}>{datasets[id]}</option>)}
+            {datasetOptions.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
         </label>
         <label className="template-variant">

@@ -1,7 +1,8 @@
 import { kpiLinearPace } from '@chart-lab/charts/kpi';
 import type { ThemeName } from '@chart-lab/charts/theme';
 import { initialLook as lineLook } from '../line/variant-options';
-import { ForecastCard, QuotesCard } from '../line/variants';
+import { QuotesCard } from '../line/variants';
+import { ForecastExample } from '../forecast/ForecastExample';
 import { GapAreaCard, PaceAreaCard } from '../area/AreaPlanCard';
 import { areaDemoData } from '../area/demo-data';
 import { areaDemoMotionEnabled } from '../area/focus';
@@ -87,7 +88,7 @@ export function focusDemoWidgets(theme: ThemeName): FocusWidget[] {
     { key: 'ring-m', size: 'm', card: <CompositionRingCard data={expenses} size="m" theme={theme} /> },
     { key: 'shares-m', size: 'm', card: <CompositionSharesCard data={expenses} size="m" theme={theme} initialSelection="first" /> },
     { key: 'focus-s', size: 's', card: <PeriodPlanCard theme={theme} size="s" data={demoSales} /> },
-    { key: 'line-s', size: 's', card: <ForecastCard look={{ ...lineLook, theme }} size="s" /> },
+    { key: 'line-s', size: 's', card: <ForecastExample look={{ ...lineLook, theme }} size="s" /> },
     { key: 'area-s', size: 's', card: <GapAreaCard data={gapArea} theme={theme} size="s" motion={areaMotion} /> },
     { key: 'ring-s', size: 's', card: <CompositionRingCard data={expenses} size="s" theme={theme} /> },
     { key: 'shares-s', size: 's', card: <CompositionSharesCard data={expenses} size="s" theme={theme} /> },
