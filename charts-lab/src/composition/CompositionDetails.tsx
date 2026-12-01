@@ -4,13 +4,13 @@ import { PlanTemplateDetails, TemplateRange, TemplateReset, TemplateSegment, Tem
 import { compositionSamples } from './demo-data';
 import { compositionPartLimit } from './data';
 import { compositionScenarios, compositionSizes, initialCompositionSample, useCompositionSample } from './sample-settings';
-import { compositionViews } from './views';
+import { compositionViews, type CompositionKind } from './views';
 
 const precisionOptions = [[0, '45%'], [1, '45,4%']] as const;
 
-function CompositionDetails({ theme, kind }: { theme: ThemeName; kind: keyof typeof compositionViews }) {
+function CompositionDetails({ theme, kind }: { theme: ThemeName; kind: CompositionKind }) {
   const { Card } = compositionViews[kind];
-  const { sample: { scenario, digits, maxParts }, setSample } = useCompositionSample();
+  const { sample: { scenario, digits, maxParts }, setSample } = useCompositionSample(kind);
   const data = compositionSamples[scenario];
   return (
     <PlanTemplateDetails

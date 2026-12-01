@@ -17,6 +17,7 @@ import {
 } from './catalog';
 import { PlanTemplateSamplesProvider } from './planTemplateSamples';
 import { CompositionSampleProvider } from './composition/sample-settings';
+import { compositionViews } from './composition/views';
 
 const NativeEditor = lazy(() => import('./NativeEditor'));
 const Showcase = lazy(() =>
@@ -30,8 +31,18 @@ const templateDetails = [
   { hash: '#templates-line', title: 'Варианты линий', back: '#templates-trend', View: lazy(() => import('./line/main')) },
   { hash: '#templates-area', title: 'Варианты областей', back: '#templates-plan', View: lazy(() => import('./area/main')) },
   { hash: '#templates-period-plan', title: 'Размеры и настройки столбцов', back: '#templates-plan', View: lazy(() => import('./period-plan/PeriodPlanDetails')) },
-  { hash: '#templates-composition-ring', title: 'Состав целого — кольцо', back: '#templates-structure', View: lazy(() => import('./composition/CompositionDetails').then(({ RingDetails }) => ({ default: RingDetails }))) },
-  { hash: '#templates-composition-bars', title: 'Состав целого — полосы долей', back: '#templates-structure', View: lazy(() => import('./composition/CompositionDetails').then(({ BarsDetails }) => ({ default: BarsDetails }))) },
+  {
+    hash: compositionViews.ring.href,
+    title: compositionViews.ring.detailTitle,
+    back: '#templates-structure',
+    View: lazy(() => import('./composition/CompositionDetails').then(({ RingDetails }) => ({ default: RingDetails }))),
+  },
+  {
+    hash: compositionViews.bars.href,
+    title: compositionViews.bars.detailTitle,
+    back: '#templates-structure',
+    View: lazy(() => import('./composition/CompositionDetails').then(({ BarsDetails }) => ({ default: BarsDetails }))),
+  },
   { hash: '#templates-shares', title: 'Варианты долей', back: '#templates-structure', View: lazy(() => import('./shares/main')) },
   { hash: '#templates-kpi', title: 'Карточки KPI', back: '#templates-indicators', View: lazy(() => import('./Cards').then((m) => ({ default: m.Cards }))) },
   { hash: '#templates-focus', title: 'В фокусе', back: '#templates', View: lazy(() => import('./focus-screen/TemplateFocus')) },
@@ -327,7 +338,7 @@ function Lab() {
                   </a>
                   <detail.View theme={s.theme} />
                 </>
-              ) : <Templates theme={s.theme} hash={hash} openPie={() => openLab('pie')} />}
+              ) : <Templates theme={s.theme} hash={hash} />}
             </Suspense>
           </PlanTemplateSamplesProvider>
         ) : page === '#lab' ? (

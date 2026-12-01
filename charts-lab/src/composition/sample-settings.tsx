@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { compositionSamples, type CompositionScenario } from './demo-data';
 import { compositionPartLimit } from './data';
+import type { CompositionKind } from './views';
 
 export const compositionScenarios = [
   ['expenses', compositionSamples.expenses.title],
@@ -22,22 +23,33 @@ export const initialCompositionSample: CompositionSample = {
   maxParts: compositionPartLimit.initial,
 };
 
+type CompositionSamples = Record<CompositionKind, CompositionSample>;
+
 const CompositionSampleContext = createContext<{
-  sample: CompositionSample;
-  setSample: Dispatch<SetStateAction<CompositionSample>>;
+  samples: CompositionSamples;
+  setSamples: Dispatch<SetStateAction<CompositionSamples>>;
 } | null>(null);
 
 export function CompositionSampleProvider({ children }: { children: ReactNode }) {
-  const [sample, setSample] = useState(initialCompositionSample);
+  const [samples, setSamples] = useState<CompositionSamples>({
+    ring: initialCompositionSample,
+    bars: initialCompositionSample,
+  });
   return (
-    <CompositionSampleContext.Provider value={{ sample, setSample }}>
+    <CompositionSampleContext.Provider value={{ samples, setSamples }}>
       {children}
     </CompositionSampleContext.Provider>
   );
 }
 
-export function useCompositionSample() {
+export function useCompositionSample(kind: CompositionKind) {
   const context = useContext(CompositionSampleContext);
   if (!context) throw new Error('Composition templates require a sample provider');
-  return context;
+  const { samples, setSamples } = context;
+  return {
+    sample: samples[kind],
+    setSample: (update: (sample: CompositionSample) => CompositionSample) => {
+      setSamples((current) => ({ ...current, [kind]: update(current[kind]) }));
+    },
+  };
 }

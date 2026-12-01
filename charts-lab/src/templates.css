@@ -78,15 +78,6 @@
   grid-template-columns: minmax(0, 1fr) minmax(64px, .4fr);
   gap: 12px;
 }
-.template-composition-options {
-  max-width: 400px;
-  margin-bottom: 12px;
-}
-.template-composition-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 16px;
-}
 .template-area-example {
   container-type: inline-size;
 }
@@ -280,20 +271,9 @@
 .template-kpis-header > a {
   font-size: .88rem;
 }
-.template-actions > a,
-.template-text-button {
+.template-actions > a {
   display: inline-block;
   padding: 4px 0;
-}
-.template-text-button {
-  border: 0;
-  background: transparent;
-  font: inherit;
-  color: var(--ink);
-  text-decoration: underline;
-  text-decoration-color: var(--accent);
-  text-underline-offset: 3px;
-  text-align: start;
 }
 .template-kpis-header p {
   color: var(--text-secondary, var(--ink));
@@ -358,7 +338,7 @@
   .template-groups-all {
     grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
   }
-  .template-groups-all:has(.template-plan-grid > :is([data-size='m'], [data-size='l']) + :is([data-size='m'], [data-size='l'])) {
+  .template-groups-all:has(> .template-plan > .template-plan-grid > :is([data-size='m'], [data-size='l']) + :is([data-size='m'], [data-size='l'])) {
     grid-template-columns: minmax(0, 1fr);
   }
   .template-groups-plan {

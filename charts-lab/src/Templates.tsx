@@ -58,11 +58,9 @@ function Example({
 export default function Templates({
   theme,
   hash,
-  openPie,
 }: {
   theme: Settings['theme'];
   hash: string;
-  openPie: () => void;
 }) {
   const lineSelection = useState(0);
   const scenario = scenarios.find(([href]) => href === hash)?.[0] ?? '#templates';
@@ -106,7 +104,7 @@ export default function Templates({
             </section>
           )}
           {(showAll || scenario === '#templates-plan') && (
-            <section aria-labelledby="templates-plan-title">
+            <section className="template-plan" aria-labelledby="templates-plan-title">
               <h2 id="templates-plan-title">Факт и план</h2>
               <div className="template-plan-grid">
                 <Suspense fallback={<p role="status">Загрузка столбцов…</p>}>
@@ -122,7 +120,7 @@ export default function Templates({
             <section className="template-composition" aria-labelledby="templates-structure-title">
               <h2 id="templates-structure-title">Состав целого</h2>
               <Suspense fallback={<p role="status">Загрузка шаблонов состава…</p>}>
-                <TemplateComposition theme={theme} openPie={openPie} />
+                <TemplateComposition theme={theme} />
               </Suspense>
             </section>
           )}
