@@ -296,7 +296,10 @@ function PaceCard({ look, slot }: { look: AreaLook; slot: Slot }) {
     value: formatSigned(g),
     short: (
       <>
-        {fullMonths[sel]} · {word}
+        <Apart>
+          <span>{fullMonths[sel]}</span>
+          {word}
+        </Apart>
       </>
     ),
     lines: [word, `накоплено ${formatNumber(cum[sel]!)} из${NB}${formatNumber(planYear)}`],
@@ -310,6 +313,7 @@ function PaceCard({ look, slot }: { look: AreaLook; slot: Slot }) {
         height={height}
         motion={{ enabled: !motionOff, duration: 700 }}
         deviation={{ positive: c.green, negative: c.red }}
+        grid={slot === 'l'}
         curve={curveOf(look)}
         strokeWidth={look.stroke}
         opacity={look.fill}
@@ -349,7 +353,10 @@ function GapCard({ look, slot }: { look: AreaLook; slot: Slot }) {
     value: formatNumber(f),
     short: (
       <>
-        {fullMonths[sel]} · {mark}
+        <Apart>
+          <span>{fullMonths[sel]}</span>
+          {mark}
+        </Apart>
       </>
     ),
     lines: [mark, `${formatSigned(f - p)} ${unit} к${NB}плану`],
@@ -377,6 +384,11 @@ function GapCard({ look, slot }: { look: AreaLook; slot: Slot }) {
     ),
   };
   return <Card look={look} slot={slot} model={model} />;
+}
+
+// Пункты подписи не разделяем точкой: между ними пустое место, при нехватке места перенос
+function Apart({ children }: { children: ReactNode }) {
+  return <span style={{ display: 'inline-flex', flexWrap: 'wrap', columnGap: 12 }}>{children}</span>;
 }
 
 function Section({ title, note, children }: { title: string; note: string; children: ReactNode }) {

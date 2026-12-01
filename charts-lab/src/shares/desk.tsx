@@ -36,7 +36,7 @@ export const initialLook: Look = {
   theme: 'light',
   data: 'expenses',
   parts: 5,
-  palette: 'focus',
+  palette: 'sdds',
   digits: 0,
   thick: 10,
   gap: 3,
@@ -50,7 +50,7 @@ export const dataKinds: [DataKind, string, string][] = [
 export const palettes: [Palette, string, string][] = [
   ['focus', 'Фокус', 'Всё серое, выбранная часть акцентом'],
   ['tones', 'Тона', 'Тона акцента от тёмного к светлому'],
-  ['sdds', 'Цвета SDDS', 'Каждая часть своим цветом данных'],
+  ['sdds', 'Цвета SDDS', 'Каждая часть своим цветом данных, при выборе остальные приглушённо'],
 ];
 
 // Выдуманные данные, те же, что в эскизах
@@ -150,7 +150,8 @@ function paint(parts: SharePart[], mode: Mode, active: string | null): SharePart
     let color = base;
     if (mode === 'focus') color = p.key === focus ? accent : track;
     else if (mode === 'tones') color = p.members ? 'var(--data-gray-minor)' : blend(accent, TONES[Math.min(i, 5)]);
-    else if (mode === 'soft') color = active == null || p.key === active ? base : blend(base, 34);
+    // Цвета SDDS: ничего не выбрано, все своими цветами; выбрана часть, остальные приглушённо своими цветами, не серым
+    else if (mode === 'soft' || mode === 'sdds') color = active == null || p.key === active ? base : blend(base, 34);
     return { ...p, color };
   });
 }
@@ -161,7 +162,7 @@ function inkOn(parts: SharePart[], mode: Mode, active: string | null, statuses: 
     const i = parts.findIndex((q) => q.key === p.key);
     if (mode === 'focus') return p.key === focus ? onDark : ink;
     if (mode === 'tones') return !p.members && TONES[Math.min(i, 5)] >= 74 ? onDark : ink;
-    if (mode === 'soft' && active != null && p.key !== active) return ink;
+    if ((mode === 'soft' || mode === 'sdds') && active != null && p.key !== active) return ink;
     if (statuses) return p.name === 'На согласовании' ? onLight : onDark;
     return !p.members && [2, 3, 6].includes(i) ? onLight : onDark;
   };
@@ -264,11 +265,27 @@ function Right({ P, part, look }: { P: Prepared; part: SharePart; look: Look }) 
     </div>
   );
 }
+// Пункты подписи не разделяем точкой: между ними пустое место, при нехватке места перенос
 const partNote = (P: Prepared, part: SharePart, digits: 0 | 1) => (
-  <>
-    {part.name} · {shareText(P, part, digits)}
-  </>
+  <span style={{ display: 'inline-flex', flexWrap: 'wrap', columnGap: 12 }}>
+    <span>{part.name}</span>
+    {shareText(P, part, digits)}
+  </span>
 );
+/** Правая колонка широкой карточки, когда ни одна часть не выбрана: итог, как у списка */
+function TotalRight({ P, look }: { P: Prepared; look: Look }) {
+  return (
+    <div className="sv-right">
+      <span className="sv-cap">Всего 2026</span>
+      <Big value={P.total} unit={P.unitOf(P.total)} size={40} />
+      <span className="sv-cap">{P.d.note(P.parts, look.digits)}</span>
+      <span className="sv-spacer" />
+      <span className="sv-right-open">
+        <Open />
+      </span>
+    </div>
+  );
+}
 
 /** Выбор части: наведение показывает, щелчок закрепляет. Общий для узкой и широкой карточки варианта */
 export function useActive(def: 'first' | 'none') {
@@ -398,7 +415,8 @@ function PartCard({ look, wide, sel, kind }: { look: Look; wide: boolean; sel: S
   const P = prepare(look);
   const active = sel.pick(P.parts);
   const parts = paint(P.parts, look.palette, active);
-  const part = P.parts.find((p) => p.key === active) ?? P.parts[0];
+  // Ничего не выбрано: число итога, как у списка. Навели или нажали: число части
+  const part = P.parts.find((p) => p.key === active);
   const height = wide ? 186 : 186 - 62;
   const chart =
     kind === 'columns' ? (
@@ -437,14 +455,18 @@ function PartCard({ look, wide, sel, kind }: { look: Look; wide: boolean; sel: S
       <Card look={look} wide={false} title={P.title(false)} onClick={sel.pin}>
         {chart}
         <span className="sv-spacer" />
-        <Foot value={part.value} unit={P.partUnit} note={partNote(P, part, look.digits)} />
+        {part ? (
+          <Foot value={part.value} unit={P.partUnit} note={partNote(P, part, look.digits)} />
+        ) : (
+          <Foot value={P.total} unit={P.unitOf(P.total)} note={P.d.note(P.parts, look.digits)} />
+        )}
       </Card>
     );
   return (
     <Card look={look} wide title={P.title(true)} onClick={sel.pin}>
       <div className="sv-row">
         <div className="sv-left">{chart}</div>
-        <Right P={P} part={part} look={look} />
+        {part ? <Right P={P} part={part} look={look} /> : <TotalRight P={P} look={look} />}
       </div>
     </Card>
   );
@@ -473,7 +495,7 @@ export const variants: Variant[] = [
     name: 'Список с полосами',
     why: 'Строка на часть, полосы от общего начала: длины сравниваются точнее, чем куски одной полосы. Выбранная строка цветом, итог крупно',
     recharts: 'BarChart layout vertical, одна Bar, названия и проценты через LabelList',
-    def: 'first',
+    def: 'none',
     render: (look, wide, sel) => <ListCard look={look} wide={wide} sel={sel} />,
   },
   {
@@ -481,7 +503,7 @@ export const variants: Variant[] = [
     name: 'Цвета SDDS, яркая только выбранная',
     why: 'Каждая часть своим цветом SDDS, но приглушённым, ярко только выбранная. Цвета есть, а спора нет. Переключатель цвета сверху на этот вариант не действует',
     recharts: 'то же, что капсулы: цвет части считает страница по выбранной части',
-    def: 'first',
+    def: 'none',
     render: (look, wide, sel) => <CapsCard look={look} wide={wide} sel={sel} soft />,
   },
   {
@@ -489,7 +511,7 @@ export const variants: Variant[] = [
     name: 'Полоса из столбиков',
     why: 'Каждая часть столбиком высотой доли, как столбцы «Фокус». Соседние доли сравниваются по высоте, проценты под столбиками',
     recharts: 'BarChart, одна Bar, проценты подписями оси X со своим tick',
-    def: 'first',
+    def: 'none',
     render: (look, wide, sel) => <PartCard look={look} wide={wide} sel={sel} kind="columns" />,
   },
   {
@@ -497,7 +519,7 @@ export const variants: Variant[] = [
     name: 'Мозаика',
     why: 'Части плитками площадью доли. Места под подписи больше, чем в полосе, крупная часть видна сразу',
     recharts: 'Treemap со своим content: скругление, зазор и подписи на плитках',
-    def: 'first',
+    def: 'none',
     render: (look, wide, sel) => <PartCard look={look} wide={wide} sel={sel} kind="mosaic" />,
   },
 ];
