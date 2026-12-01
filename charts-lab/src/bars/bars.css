@@ -1,0 +1,346 @@
+body {
+  margin: 0;
+}
+/* Страница вариантов столбцов: карточки в виде рабочего стола.
+   Цвета из токенов SDDS FinAI 0.2.1, таблица в виде TableCanvas appearance 'clean'. */
+
+.bars {
+  /* Местные имена на токенах SDDS FinAI 0.2.1. Тема SDDS подключена классом рядом с .bars,
+     число после запятой только запасное, если тема не подключена */
+  --page: var(--surface-solid-primary, #f2f5f8);
+  --card: var(--surface-solid-card, #ffffff);
+  --ink: var(--text-primary, #13181bf5);
+  --secondary: var(--text-secondary, #485056b0);
+  --tertiary: var(--text-tertiary, #707c847a);
+  /* карта таблицы: наведение на строку, токена SDDS нет */
+  --hover: #f5f7f9;
+  --accent: var(--text-accent, #0b7ecb);
+  --accent-minor: var(--surface-accent-minor, #ecf6fc);
+  --positive: var(--text-positive, #108e26);
+  --positive-minor: var(--surface-transparent-positive, #1a9e321f);
+  --negative: var(--text-negative, #e31227);
+  --negative-minor: var(--surface-transparent-negative, #ff293e1f);
+  --control: var(--surface-solid-secondary, #e8eef2);
+  /* цвет карточки для текста на плашках графика (общие части, --chart-surface) */
+  --chart-surface: var(--surface-solid-card, #ffffff);
+  min-height: 100vh;
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--plasma-typo-body-font-family, 'SB Sans Text', sans-serif);
+  font-size: 14px;
+  line-height: 1.3;
+  color-scheme: light;
+}
+.bars.dark {
+  --page: var(--surface-solid-primary, #13181b);
+  --card: var(--surface-solid-card, #060a0c);
+  --ink: var(--text-primary, #f2f5f8f5);
+  --secondary: var(--text-secondary, #d5dfe69e);
+  --tertiary: var(--text-tertiary, #d5dfe64d);
+  /* карта таблицы: наведение на строку, токена SDDS нет */
+  --hover: #0c1013;
+  --accent: var(--text-accent, #199af0);
+  --accent-minor: var(--surface-accent-minor, #071a26);
+  --positive: var(--text-positive, #24b23e);
+  --positive-minor: var(--surface-transparent-positive, #1a9e3233);
+  --negative: var(--text-negative, #ff3d51);
+  --negative-minor: var(--surface-transparent-negative, #ff293e33);
+  --control: var(--surface-solid-secondary, #23292d);
+  --chart-surface: var(--surface-solid-card, #060a0c);
+  color-scheme: dark;
+}
+.bars * {
+  box-sizing: border-box;
+}
+
+.bars-top {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--page);
+  padding: 16px 24px 12px;
+}
+.bars-top h1 {
+  margin: 0 0 12px;
+  /* заголовок h3 24/30 */
+  font-family: var(--plasma-typo-header-font-family, 'SB Sans Display', sans-serif);
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 600;
+}
+.bars-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  align-items: center;
+}
+.bars-seg {
+  display: inline-flex;
+  background: var(--control);
+  border-radius: 12px;
+  padding: 2px;
+}
+.bars-seg button {
+  border: 0;
+  background: none;
+  color: var(--secondary);
+  font: inherit;
+  padding: 5px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.bars-seg button[aria-pressed='true'] {
+  background: var(--card);
+  color: var(--ink);
+}
+.bars-range {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--secondary);
+}
+.bars-range input {
+  width: 110px;
+  accent-color: var(--accent);
+}
+.bars-range output {
+  color: var(--ink);
+  min-width: 34px;
+  font-variant-numeric: tabular-nums;
+}
+.bars-check {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--secondary);
+  cursor: pointer;
+}
+.bars-check input {
+  accent-color: var(--accent);
+}
+
+.bars-section {
+  padding: 8px 24px 28px;
+}
+.bars-section h2 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 8px 0 14px;
+}
+/* Варианты одного вопроса переключателем: сверху выбор, под ним одна карточка */
+.bars-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 0 0 12px;
+}
+.bars-switch .bars-seg {
+  flex-wrap: wrap;
+}
+.bars-switch-note {
+  color: var(--secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+.bars-switch-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+}
+.bars-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px 16px;
+  align-items: flex-start;
+}
+.bars-variant {
+  flex: none;
+}
+.bars-variant > header {
+  margin: 0 4px 8px;
+}
+.bars-variant > header strong {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+}
+.bars-variant > header span {
+  color: var(--secondary);
+  font-size: 12px;
+}
+
+.bars-card {
+  background: var(--card);
+  border-radius: 16px;
+  padding: 14px 16px 12px;
+}
+.bars-card-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.bars-card-title {
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.bars-card-sub {
+  color: var(--secondary);
+  font-size: 12px;
+  line-height: 16px;
+  margin-top: 2px;
+}
+.bars-dots {
+  color: var(--ink);
+  font-size: 18px;
+  line-height: 1;
+  letter-spacing: 1px;
+  writing-mode: vertical-rl;
+  height: 18px;
+  opacity: 0.8;
+}
+.bars-kpi {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin: 10px 0 4px;
+}
+.bars-kpi b {
+  font-size: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.bars-kpi small {
+  color: var(--secondary);
+  font-size: 12px;
+}
+.bars-chip {
+  display: inline-block;
+  font-size: 14px;
+  padding: 2px 7px;
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.bars-chip.up {
+  color: var(--positive);
+  background: var(--positive-minor);
+}
+.bars-chip.down {
+  color: var(--negative);
+  background: var(--negative-minor);
+}
+.bars-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  color: var(--secondary);
+  font-size: 12px;
+  margin: 4px 0 6px;
+}
+.bars-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.bars-legend svg {
+  flex: none;
+}
+
+/* Таблица ДС в виде clean: без линий и рамок, шапка на фоне карточки,
+   текст шапки text-secondary 12 px полужирный, строка 32 px, текст 14 px */
+.bars-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 8px;
+}
+.bars-table th {
+  height: 33px;
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--secondary);
+  text-align: left;
+  background: var(--card);
+}
+.bars-table td {
+  height: 32px;
+  padding: 0 6px;
+  font-size: 14px;
+}
+.bars-table tbody tr:hover td {
+  background: var(--hover);
+}
+.bars-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.bars-table .up {
+  color: var(--positive);
+}
+.bars-table .down {
+  color: var(--negative);
+}
+
+/* Новые направления 25.11: легенда в разных местах */
+.bars-head-side {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.bars-legend.bars-legend-head {
+  margin: 2px 0 0;
+  justify-content: flex-end;
+}
+.bars-legend.bars-legend-bottom {
+  margin: 4px 0 0;
+}
+.bars-kpi.big b {
+  font-size: 32px;
+  letter-spacing: -0.5px;
+}
+.bars-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 8px;
+}
+.bars-chips button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  font: inherit;
+  font-size: 14px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--control);
+  color: var(--secondary);
+  cursor: pointer;
+}
+.bars-chips button[aria-pressed='true'] {
+  background: var(--accent-minor);
+  color: var(--accent);
+}
+.bars-chips button:disabled {
+  cursor: default;
+}
+.bars-cell-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Кнопка перехода при наведении: стрелка у заголовка появляется под курсором */
+.focus-hover .focus-hover-arrow {
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: opacity 0.15s, transform 0.15s;
+}
+.focus-hover:hover .focus-hover-arrow {
+  opacity: 1;
+  transform: none;
+}
