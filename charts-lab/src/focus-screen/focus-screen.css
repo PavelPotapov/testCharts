@@ -1,0 +1,160 @@
+/* Экран «В фокусе». Цвета только токенами SDDS FinAI 0.2.1, число после запятой только запасное,
+   если тема SDDS не подключена. Карточки линии, области и долей берут цвета из переменных обёртки
+   своих страниц (.lv, .av, .sv), на экране те же переменные задаёт .focus-screen */
+.focus-screen {
+  --card: var(--surface-solid-card, #ffffff);
+  --card-t: var(--surface-transparent-card, #ffffff);
+  --ink: var(--text-primary, #13181bf5);
+  --secondary: var(--text-secondary, #485056b0);
+  --tertiary: var(--text-tertiary, #707c847a);
+  --track: var(--surface-transparent-secondary, #adb9c238);
+  --hover: #f5f7f9; /* карта таблицы */
+  --accent: var(--text-accent, #0b7ecb);
+  --accent-minor: var(--surface-accent-minor, #ecf6fc);
+  --positive: var(--text-positive, #108e26);
+  --positive-minor: var(--surface-transparent-positive, #1a9e321f);
+  --negative: var(--text-negative, #e31227);
+  --negative-minor: var(--surface-transparent-negative, #ff293e1f);
+  --glow-color: var(--data-blue, #199af0);
+  --control: var(--surface-solid-secondary, #e8eef2);
+  --chart-surface: var(--surface-solid-card, #ffffff);
+  color: var(--ink);
+  font-family: var(--plasma-typo-body-font-family, 'SB Sans Text', -apple-system, system-ui, sans-serif);
+  font-size: 14px;
+  line-height: 1.3;
+  color-scheme: light;
+  -webkit-font-smoothing: antialiased;
+}
+.focus-screen.dark {
+  --card: var(--surface-solid-card, #060a0c);
+  --card-t: var(--surface-transparent-card, #ffffff0f);
+  --ink: var(--text-primary, #f2f5f8f5);
+  --secondary: var(--text-secondary, #d5dfe69e);
+  --tertiary: var(--text-tertiary, #d5dfe64d);
+  --track: var(--surface-transparent-secondary, #d5dfe624);
+  --hover: #0c1013; /* карта таблицы */
+  --accent: var(--text-accent, #199af0);
+  --glow-color: var(--data-blue, #0b7ecb);
+  --control: var(--surface-solid-secondary, #23292d);
+  --chart-surface: var(--surface-solid-card, #060a0c);
+  color-scheme: dark;
+}
+.focus-screen * {
+  box-sizing: border-box;
+}
+.focus-screen .recharts-surface:focus:not(:focus-visible),
+.focus-screen .recharts-wrapper:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Сетка по центру, шириной в целое число колонок */
+.focus-screen-in {
+  width: calc(var(--focus-cols, 4) * var(--focus-cell) + (var(--focus-cols, 4) - 1) * var(--focus-gap));
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+/* Заголовок и кнопки над сеткой */
+.focus-screen-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 40px;
+  margin-bottom: 12px;
+}
+.focus-screen-head h2 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.focus-screen-tools {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 16px;
+}
+.focus-screen-tools button {
+  border: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  background: var(--surface-transparent-secondary, #adb9c238);
+}
+.focus-screen-tools .round {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.focus-screen-tools .vdiv {
+  width: 1px;
+  height: 24px;
+  background: var(--outline-solid-primary, #d5dfe6);
+}
+.focus-screen-tools .add {
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+.focus-screen-tools svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Сетка: колонки по ячейке, M в две колонки, L два на два, свободные места заполняются следующими */
+.focus-screen-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--focus-cols, 4), var(--focus-cell));
+  grid-auto-rows: var(--focus-cell);
+  gap: var(--focus-gap);
+  grid-auto-flow: row dense;
+}
+/* Окно уже двух колонок: карточки в своём размере, сетка прокручивается вбок внутри своей области,
+   заголовок с кнопками остаётся в окне. Поле 4 снаружи сетки, чтобы рамка фокуса у края не обрезалась */
+.focus-screen.narrow .focus-screen-grid {
+  overflow-x: auto;
+  margin: -4px;
+  padding: 4px;
+}
+.focus-screen-slot {
+  position: relative;
+}
+.focus-screen-slot > * {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+/* Карточка графика в размере лаборатории, в ячейку 240 уменьшается целиком */
+.focus-screen-fit {
+  transform-origin: 0 0;
+}
+/* Карточки с числами: высота по ячейке. В самой карточке наименьшая высота 250 и 120, под 240 её нет */
+.focus-screen-kpi > article {
+  min-height: 0 !important;
+  height: var(--focus-cell);
+}
+.focus-screen-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--focus-gap);
+  width: var(--focus-cell);
+  height: var(--focus-cell);
+}
+/* Пара делит ячейку поровну: 114 и 114 в ячейке 240, 120 и 120 в 250. Промежуток внутри карточки
+   не меньше 4 вместо 6, чтобы заголовок в две строки и точки прогресса влезли в 114.
+   Когда место есть, его делит space-between карточки, и вид тот же, что с промежутком 6 */
+.focus-screen-stack .focus-screen-kpi > article {
+  height: calc((var(--focus-cell) - var(--focus-gap)) / 2);
+  gap: 4px !important;
+}

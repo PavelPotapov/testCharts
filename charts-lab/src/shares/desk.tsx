@@ -271,7 +271,7 @@ const partNote = (P: Prepared, part: SharePart, digits: 0 | 1) => (
 );
 
 /** Выбор части: наведение показывает, щелчок закрепляет. Общий для узкой и широкой карточки варианта */
-function useActive(def: 'first' | 'none') {
+export function useActive(def: 'first' | 'none') {
   const [hover, setHover] = useState<string | null>(null);
   const [pinned, setPinned] = useState<string | null>(null);
   return {

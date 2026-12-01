@@ -133,7 +133,7 @@ export function RingCard({ width, settings }: { width: number; settings: Setting
 // приглушённых цветов, у капсул и списка цвет из настроек, как переключатель
 // «Цвет» на странице эскизов. Толщина, зазор, скругление, данные и число
 // долей общие для всех.
-function compareSettings(s: Settings, look: DonutLook): Settings {
+export function compareSettings(s: Settings, look: DonutLook): Settings {
   const own = donutLooks[look].settings;
   const fixedTone = look === 'focus' || look === 'soft';
   return {
