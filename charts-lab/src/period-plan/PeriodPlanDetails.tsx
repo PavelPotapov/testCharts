@@ -1,7 +1,9 @@
 import type { ThemeName } from '@chart-lab/charts/theme';
-import { initialPeriodPlanAppearance } from './appearance';
+import { PlanTemplateDetails, TemplateCheckbox, TemplateRange, TemplateReset, TemplateSegment, TemplateSizePreviews } from '../PlanTemplateDetails';
 import { usePlanTemplateSamples } from '../planTemplateSamples';
-import TemplatePeriodPlan from './TemplatePeriodPlan';
+import { initialPeriodPlanAppearance } from './appearance';
+import { periodPlanData, periodPlanScenarios } from './demo-data';
+import { PeriodPlanCard, periodPlanSizes } from './PeriodPlanCard';
 
 const ranges = [
   { key: 'bandFill', label: 'Ширина столбцов', min: 30, max: 90, step: 2, format: (value: number) => value + '%' },
@@ -10,46 +12,42 @@ const ranges = [
 ] as const;
 
 export default function PeriodPlanDetails({ theme }: { theme: ThemeName }) {
-  const { appearance, setAppearance } = usePlanTemplateSamples();
+  const { periodPlan: { scenario }, setPeriodPlan, appearance, setAppearance } = usePlanTemplateSamples();
+  const data = periodPlanData[scenario];
   return (
-    <div className="template-period-plan-detail">
-      <TemplatePeriodPlan theme={theme}>
-        <div className="template-plan-appearance" role="group" aria-label="Внешний вид столбцов">
-          {ranges.map(({ key, label, min, max, step, format }) => (
-            <label key={key} className="template-plan-range">
-              <span>{label}</span>
-              <input
-                type="range"
-                aria-label={label}
-                aria-valuetext={format(appearance[key])}
-                min={min}
-                max={max}
-                step={step}
-                value={appearance[key]}
-                onChange={(event) => {
-                  const value = Number(event.target.value);
-                  setAppearance((current) => ({ ...current, [key]: value }));
-                }}
-              />
-              <output aria-hidden="true">{format(appearance[key])}</output>
-            </label>
-          ))}
-          <label className="template-plan-checkbox">
-            <input
-              type="checkbox"
-              checked={appearance.labels}
-              onChange={(event) => {
-                const labels = event.target.checked;
-                setAppearance((current) => ({ ...current, labels }));
-              }}
+    <PlanTemplateDetails
+      controls={
+        <>
+          <TemplateSegment
+            label="Данные"
+            value={scenario}
+            options={periodPlanScenarios}
+            onChange={(scenario) => setPeriodPlan((current) => ({ ...current, scenario }))}
+          />
+          {ranges.map(({ key, ...range }) => (
+            <TemplateRange
+              key={key}
+              {...range}
+              value={appearance[key]}
+              onChange={(value) => setAppearance((current) => ({ ...current, [key]: value }))}
             />
-            Значения над столбцами
-          </label>
-          <button type="button" className="template-plan-reset" onClick={() => setAppearance(initialPeriodPlanAppearance)}>
-            Сбросить
-          </button>
-        </div>
-      </TemplatePeriodPlan>
-    </div>
+          ))}
+          <TemplateCheckbox
+            label="Значения над столбцами"
+            checked={appearance.labels}
+            onChange={(labels) => setAppearance((current) => ({ ...current, labels }))}
+          />
+          <TemplateReset onReset={() => {
+            setPeriodPlan((current) => ({ ...current, scenario: 'sales' }));
+            setAppearance(initialPeriodPlanAppearance);
+          }} />
+        </>
+      }
+    >
+      <TemplateSizePreviews
+        sizes={periodPlanSizes}
+        render={(size) => <PeriodPlanCard key={scenario} data={data} size={size} theme={theme} appearance={appearance} />}
+      />
+    </PlanTemplateDetails>
   );
 }

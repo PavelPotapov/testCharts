@@ -3,7 +3,8 @@ import { FocusBeside, FocusCompactBeside, type FocusData, type FocusLook } from 
 import { initialPeriodPlanAppearance, type PeriodPlanAppearance } from './appearance';
 
 export type PeriodPlanData = FocusData & Required<Pick<FocusData, 'current' | 'plan' | 'unit'>>;
-export type PeriodPlanSize = 's' | 'm';
+export const periodPlanSizes = ['s', 'm'] as const;
+export type PeriodPlanSize = (typeof periodPlanSizes)[number];
 
 export function PeriodPlanCard({
   data,

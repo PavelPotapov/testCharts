@@ -11,7 +11,7 @@ export const demoSales: PeriodPlanData = {
 };
 
 const processed = [110, 136, 97, 128, 140, 112, 0, 124, null, 108, null, null];
-export const demoSupport: PeriodPlanData = {
+const demoSupport: PeriodPlanData = {
   title: 'Обработано обращений',
   rows: months.map((period, i) => ({ period, processed: processed[i] })),
   categoryKey: 'period',
@@ -22,3 +22,9 @@ export const demoSupport: PeriodPlanData = {
   year: 2027,
   better: 'up',
 };
+
+export const periodPlanData = { sales: demoSales, support: demoSupport };
+export const periodPlanScenarios = [
+  ['sales', 'Продажи'],
+  ['support', 'Обращения поддержки'],
+] as const satisfies readonly (readonly [keyof typeof periodPlanData, string])[];

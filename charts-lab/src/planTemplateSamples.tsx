@@ -3,13 +3,14 @@ import type { variants } from './area/focus';
 import { initialLook, type AreaLook } from './area/look';
 import { initialPeriodPlanAppearance, type PeriodPlanAppearance } from './period-plan/appearance';
 import type { PeriodPlanSize } from './period-plan/PeriodPlanCard';
+import type { periodPlanScenarios } from './period-plan/demo-data';
 
 type AreaVariant = (typeof variants)[number];
 type AreaSample = {
   variant: AreaVariant['id'];
   size: AreaVariant['slots'][number];
 };
-type PeriodPlanSample = { scenario: 'sales' | 'support'; size: PeriodPlanSize };
+type PeriodPlanSample = { scenario: (typeof periodPlanScenarios)[number][0]; size: PeriodPlanSize };
 
 const PlanTemplateSamples = createContext<{
   area: AreaSample;

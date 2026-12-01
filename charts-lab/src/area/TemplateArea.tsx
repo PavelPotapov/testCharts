@@ -18,9 +18,7 @@ export default function TemplateArea({ theme }: { theme: ThemeName }) {
             value={id}
             onChange={(event) => {
               const next = variants.find(({ id }) => id === event.target.value);
-              if (!next) return;
-              const size = next.slots.find((slot) => slot === area.size) ?? next.slots[next.slots.length - 1];
-              setArea({ ...area, variant: next.id, size });
+              if (next) setArea({ ...area, variant: next.id });
             }}
           >
             {variants.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}

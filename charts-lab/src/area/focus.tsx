@@ -68,11 +68,10 @@ const ink = {
 };
 // Смесь в OKLab: в OKLCH серый и прозрачный теряют оттенок и розовеют
 const mix = (color: string, pct: number) => `color-mix(in oklab, ${color} ${Math.round(pct)}%, transparent)`;
-// Неразрывный пробел после коротких слов: предлог или союз не остаётся в конце строки (правило 28.11)
-export const nb = (text: string) => text.replace(/(^|[\s(«])([а-яёА-ЯЁ]{1,2})\s/g, `$1$2${NB}`).replace(/(^|[\s(«])([а-яёА-ЯЁ]{1,2})\s/g, `$1$2${NB}`);
 const curveOf = (look: AreaLook): CurveType => (look.curve === 'smooth' ? 'monotone' : 'linear');
 
-type Slot = 's' | 'm' | 'l';
+const slots = ['s', 'm', 'l'] as const;
+type Slot = (typeof slots)[number];
 const size: Record<Slot, [number, number]> = { s: [250, 250], m: [510, 250], l: [510, 510] };
 
 function Shell({ look, slot, children }: { look: AreaLook; slot: Slot; children: ReactNode }) {
@@ -368,39 +367,19 @@ function GapCard({ look, slot }: { look: AreaLook; slot: Slot }) {
   return <Card look={look} slot={slot} model={model} />;
 }
 
-function Section({ title, note, children }: { title: string; note: string; children: ReactNode }) {
-  return (
-    <section className="av-section">
-      <h2>{title}</h2>
-      <p className="av-note">{note}</p>
-      <div className="av-cards">{children}</div>
-    </section>
-  );
-}
-
 export const variants = [
   {
     id: 'pace',
     name: 'Отклонение от темпа',
     note: 'Разница накопленного с ровным темпом плана. Выше нуля зелёным, ниже красным: видно, где отставали и когда догнали. Наведите на месяц, щелчок закрепляет',
-    slots: ['s', 'm', 'l'],
+    slots,
     Card: PaceCard,
   },
   {
     id: 'gap',
     name: 'Разрыв с планом по месяцам',
     note: 'План и факт продаж по месяцам, промежуток закрашен: выше плана зелёным, ниже красным. Одна заливка, цвета не смешиваются',
-    slots: ['s', 'm'],
+    slots,
     Card: GapCard,
   },
 ] as const;
-
-export function AreaDesk({ look }: { look: AreaLook }) {
-  // Ключ по виду: при смене темы или линии выбор возвращается к текущему месяцу, анимация проигрывается заново
-  const k = `${look.theme}-${look.curve}`;
-  return variants.map(({ id, name, note, slots, Card }) => (
-    <Section key={id} title={name} note={nb(note)}>
-      {slots.map((slot) => <Card key={k + slot} look={look} slot={slot} />)}
-    </Section>
-  ));
-}
