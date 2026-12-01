@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import {
   Bar,
   BarChart as Engine,
@@ -13,6 +13,8 @@ import {
   type LabelProps,
 } from 'recharts';
 import { formatNumber } from './format.js';
+import { categoryAt, rowOfCategory } from './core/bars.js';
+export { categoryAt, previousInOrder, rowOfCategory } from './core/bars.js';
 import { InteractiveTooltip } from './interactions.js';
 import {
   accentText,
@@ -259,12 +261,17 @@ export function BarChart({
   // Текущий период только у категорий по порядку: у сортированного рейтинга его нет
   const currentIndex = sort === 'none' ? currentOf(data, currentProp) : undefined;
   const futureHatch = future === 'hatch' && currentIndex != null && currentIndex < data.length - 1;
-  const [picked, pick] = useState<number | null>(null);
+  // Выбор щелчком держится за категорию, а не за позицию: если строки придут
+  // в другом порядке, выбранной останется та же категория. Пропала категория из данных,
+  // выбор сбрасывается к фокусу по умолчанию
+  const [picked, pick] = useState<string | null>(null);
+  const pickedAt = rowOfCategory(data, categoryKey, picked);
+  useEffect(() => {
+    if (picked != null && pickedAt == null) pick(null);
+  }, [picked, pickedAt]);
   const fallback = initialFocus(data, series[0]?.key, focus);
   const selected =
-    focus === 'none'
-      ? -1
-      : selectedIndex ?? (picked != null && picked < data.length ? picked : fallback);
+    focus === 'none' ? -1 : selectedIndex ?? pickedAt ?? fallback;
   const selectedCategory =
     selected >= 0 ? String(data[selected]?.[categoryKey] ?? '') : undefined;
   const muted = styles.referenceStroke;
@@ -419,7 +426,7 @@ export function BarChart({
       onClick={
         focus !== 'none'
           ? (_entry: unknown, index: number) => {
-              pick(index);
+              pick(categoryAt(data, categoryKey, index) ?? null);
               onSelect?.(data[index], index);
             }
           : undefined
@@ -836,18 +843,22 @@ export function BarChart({
   chartTop.current = chartMargin.top;
 
   // Подсказка атомом Tooltip над столбцом: у вертикальных столбцов по умолчанию,
-  // если положение не задано. В режиме 100% шкала в долях, там подсказка у курсора
+  // если положение не задано. В режиме 100% по умолчанию у курсора, а если над
+  // столбцом попросили явно, она встаёт над стопкой: верх стопки в долях равен 1.
+  // У горизонтальных столбцов «над» нет, там подсказка у курсора
+  const askedAbove = tooltip?.position === 'above';
   const above =
-    !horizontal && mode !== 'percent' && (!!tooltipAbove || tooltip?.position == null);
+    !horizontal &&
+    (askedAbove || (mode !== 'percent' && (!!tooltipAbove || tooltip?.position == null)));
   const tipOptions = useMemo(
     () => ({
       ...tooltip,
-      ...(above && { position: 'above' as const }),
+      ...(above ? { position: 'above' as const } : askedAbove && { position: 'follow' as const }),
       ...(tooltipAbove?.unit != null && { unit: tooltipAbove.unit }),
       ...(tooltipAbove?.label && { title: tooltipAbove.label }),
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [tooltip, above, tooltipAbove?.unit, tooltipAbove?.label]
+    [tooltip, above, askedAbove, tooltipAbove?.unit, tooltipAbove?.label]
   );
   const tipCursor = useMemo(() => ({ fill: styles.bandFill, stroke: 'none' }), [styles.bandFill]);
   const tipKeys = useMemo(() => series.map((s) => s.key), [series]);
@@ -955,7 +966,7 @@ export function BarChart({
           motionEnabled={motion?.enabled !== false}
           cursor={tipCursor}
           valueKeys={tipKeys}
-          stackTop={mode === 'stacked'}
+          stackTop={mode === 'percent' ? 'share' : mode === 'stacked'}
         />
         {isStack ? (
           <BarStack radius={segmentGap > 0 ? 0 : radius}>{bars}</BarStack>

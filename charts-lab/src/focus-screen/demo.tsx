@@ -120,7 +120,7 @@ export function focusDemoWidgets(theme: ThemeName): FocusWidget[] {
     { key: 'kpi-people', kpi: k.people },
     { key: 'kpi-it', kpi: k.it },
     { key: 'kpi-budget', kpi: k.budget },
-    { key: 'kpi-dots', kpis: [k.effect, k.vacancies], fit: true },
+    { key: 'kpi-dots', kpis: [k.effect, k.vacancies] },
     // «Число справа» 510 на 250 и компактная 250 на 250 с числом под графиком
     { key: 'focus-m', size: 'm', card: <FocusBeside place="right" look={barsLook(theme)} data={demoSales} /> },
     { key: 'line-m', size: 'm', card: <Line id="multi-pair" theme={theme} wide /> },

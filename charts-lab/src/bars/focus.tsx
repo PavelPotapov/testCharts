@@ -3,6 +3,7 @@ import { BarChart, type BarChartProps, type HatchStyle } from '@chart-lab/charts
 import { chartColors, chartThemes, type ThemeName } from '@chart-lab/charts/theme';
 import { formatNumber, formatSigned } from '@chart-lab/charts/format';
 import { monthly } from '../catalog';
+import { categoryAt, rowOfCategory } from '@chart-lab/charts/bar';
 
 // «Фокус» в каркасе карточек с числами (ветка chart-cards, charts/kpi.tsx):
 // скругление 20 px, отсвет цвета в правом нижнем углу, шапка 15 px полужирная,
@@ -155,10 +156,17 @@ function useFocus(data: FocusData) {
   const same = (a: unknown, b: string) => String(a).toLowerCase() === b.toLowerCase();
   let currentIdx = data.current ? rows.findIndex((r) => same(r[key], data.current!)) : -1;
   if (currentIdx < 0) for (let i = rows.length - 1; i >= 0; i--) if (has(rows[i])) { currentIdx = i; break; }
-  const [picked, pick] = useState<number>();
+  // Выбранный месяц держится за категорию, а не за позицию в rows: при другом порядке
+  // строк выбран тот же месяц. Пропал месяц из данных, выбор возвращается к текущему
+  const [picked, setPicked] = useState<string>();
+  const pick = (i: number) => setPicked(categoryAt(rows, key, i));
+  const pickedAt = rowOfCategory(rows, key, picked);
+  useLayoutEffect(() => {
+    if (picked != null && pickedAt == null) setPicked(undefined);
+  }, [picked, pickedAt]);
   // Над линией плана не нашлось места: подпись «План 70» показываем в шапке
   const [planNoRoom, setPlanNoRoom] = useState(false);
-  const index = picked != null && picked < rows.length ? picked : Math.max(0, currentIdx);
+  const index = pickedAt ?? Math.max(0, currentIdx);
   const row = rows[index];
   const hasValue = has(row);
   const value = Number(row?.[vk] ?? 0);

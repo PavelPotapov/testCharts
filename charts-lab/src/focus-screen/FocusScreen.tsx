@@ -7,6 +7,8 @@ import './focus-screen.css';
 // Сетка как в кадре Pixso: колонки по 240, зазор 12, широкий виджет M в две колонки, L два на два.
 // Для сравнения с гайдом ячейка 250 и зазор 10, тогда карточки лаборатории стоят в своём размере.
 // Колонок столько, сколько влезает по ширине, от двух (широкому виджету нужны две) до четырёх.
+// Если и две не влезают, карточки остаются в своём размере, а сетка прокручивается вбок внутри своей области:
+// заголовок с кнопками и вся страница помещаются в окно.
 // Экран только раскладывает карточки: данные и вид каждой приходят в списке widgets
 
 export type FocusSlotSize = 's' | 'm' | 'l';
@@ -21,9 +23,8 @@ export type FocusWidget =
   | { key: string; size: FocusSlotSize; card: ReactNode }
   /** Одна карточка с числом на всю ячейку S. */
   | { key: string; kpi: FocusKpi }
-  /** Две компактные карточки с числами одна над другой в одной ячейке S.
-   * fit: высота по содержимому, для пары с точками прогресса. */
-  | { key: string; kpis: [FocusKpi, FocusKpi]; fit?: boolean };
+  /** Две компактные карточки с числами одна над другой в одной ячейке S, высота поровну. */
+  | { key: string; kpis: [FocusKpi, FocusKpi] };
 
 export interface FocusScreenProps {
   theme: ThemeName;
@@ -80,7 +81,7 @@ function Slot({ widget, theme, cell, gap }: { widget: FocusWidget; theme: ThemeN
     );
   } else {
     body = (
-      <div className={'focus-screen-stack' + (widget.fit ? ' fit' : '')}>
+      <div className="focus-screen-stack">
         {widget.kpis.map((p, i) => (
           <div key={i} className="focus-screen-kpi">
             <KpiCard {...p} theme={theme} width={cell} />
@@ -100,10 +101,15 @@ export function FocusScreen({ theme, widgets, title = 'В фокусе', cell = 
   const gap = cell === 250 ? 10 : 12;
   const ref = useRef<HTMLElement>(null);
   const [cols, setCols] = useState(4);
+  // Уже двух колонок: сетка прокручивается вбок в своей области
+  const [narrow, setNarrow] = useState(false);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const update = () => setCols(Math.max(2, Math.min(4, Math.floor((el.clientWidth + gap) / (cell + gap)))));
+    const update = () => {
+      setCols(Math.max(2, Math.min(4, Math.floor((el.clientWidth + gap) / (cell + gap)))));
+      setNarrow(el.clientWidth < 2 * cell + gap);
+    };
     update();
     const ro = new ResizeObserver(update);
     ro.observe(el);
@@ -115,7 +121,7 @@ export function FocusScreen({ theme, widgets, title = 'В фокусе', cell = 
     '--focus-cols': cols,
   } as CSSProperties;
   return (
-    <section ref={ref} className={'focus-screen' + (theme === 'dark' ? ' dark' : '')} style={vars} aria-label={title}>
+    <section ref={ref} className={'focus-screen' + (theme === 'dark' ? ' dark' : '') + (narrow ? ' narrow' : '')} style={vars} aria-label={title}>
       <div className="focus-screen-in">
         <div className="focus-screen-head">
           <h2>{title}</h2>

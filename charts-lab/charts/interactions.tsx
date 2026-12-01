@@ -10,6 +10,7 @@ import {
   type TooltipProps,
 } from 'recharts';
 import { ChartTooltip, type TooltipOptions } from './tooltip.js';
+import { clampToPlot, tooltipPeak } from './core/bars.js';
 
 export type MarkerShape = 'circle' | 'diamond' | 'square' | 'triangle';
 export type MarkerAppearance = 'none' | 'grow' | 'fade' | 'pulse';
@@ -109,8 +110,8 @@ export function InteractiveTooltip({
   categoryKey?: string;
   fallbackColor?: string;
   defaultUnit?: string;
-  /** У стопок подсказка над всей стопкой: верх считается суммой значений */
-  stackTop?: boolean;
+  /** У стопок подсказка над всей стопкой: верх считается суммой значений. 'share' стопка в долях (режим 100%), верх 1 */
+  stackTop?: boolean | 'share';
   /** Ключи рядов: по ним подсказка над значением находит верх категории */
   valueKeys?: string[];
 }) {
@@ -215,20 +216,21 @@ function TooltipAbove({
   categoryKey?: string;
   fallbackColor?: string;
   defaultUnit: string;
-  stackTop: boolean;
+  stackTop: boolean | 'share';
   valueKeys: string[];
 }) {
   const coordinate = useActiveTooltipCoordinate();
   const points = useActiveTooltipDataPoints<Record<string, unknown>>();
   const scale = useYAxisScale();
+  const plot = usePlotArea();
   const row = points?.[0];
   const shown = row
     ? valueKeys.map((key) => row[key]).filter((v): v is number => typeof v === 'number' && Number.isFinite(v))
     : [];
-  const peak = stackTop
-    ? shown.filter((v) => v > 0).reduce((a, b) => a + b, 0)
-    : Math.max(0, ...shown);
-  const top = shown.length && scale ? Number(scale(peak)) : undefined;
+  const peak = tooltipPeak(shown, stackTop);
+  const raw = shown.length && scale ? Number(scale(peak)) : undefined;
+  // Подсказка не уходит за область графика, даже если шкала оси не совпала с данными
+  const top = raw != null && Number.isFinite(raw) ? clampToPlot(raw, plot) : undefined;
   return (
     <Tooltip
       cursor={cursor}
