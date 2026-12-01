@@ -1170,13 +1170,17 @@ export function LineChart({
               const forecastAnchor = s.forecast && fact && valueAt(index) === rows[index]?.[fact.key];
               const compared = compare && index === rows.length - 1 && (s === planLine || s === forecastLine);
               if (!isolated || forecastAnchor || compared || index === endPoint) return <g key={index} />;
+              const value = valueAt(index);
+              let pointColor = s.color;
+              if (seriesLabels && highlight != null && s.key !== highlight) pointColor = tertiaryText;
+              if (isFact && baseline && isValue(value)) pointColor = value >= baseline.value ? baseline.up : baseline.down;
               return (
                 <circle
                   key={index}
                   cx={cx}
                   cy={cy}
                   r={3}
-                  fill={s.forecast ? paper : seriesLabels && highlight != null && s.key !== highlight ? tertiaryText : s.color}
+                  fill={s.forecast ? paper : pointColor}
                   stroke={s.forecast ? s.color : undefined}
                   strokeWidth={s.forecast ? 1.5 : undefined}
                   pointerEvents={seriesLabels && onHighlight ? undefined : 'none'}

@@ -30,15 +30,6 @@ export const forecastDatasets = {
   },
 } satisfies Record<LineDatasetId, ForecastSample>;
 
-export const changeDatasets = {
-  original: forecastDatasets.original,
-  alternate: {
-    unit: 'млрд ₽',
-    label: 'Переводы',
-    values: [39, 37, 38, 42, 44, 41, 43, 40, 38, 36, 37],
-  },
-} satisfies Record<LineDatasetId, MonthlySample>;
-
 export const rangeDatasets = {
   original: {
     unit: 'чел',
