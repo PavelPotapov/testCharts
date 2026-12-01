@@ -1,47 +1,23 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { LineChart, type LineChartProps } from '@chart-lab/charts/line';
-import { chartThemes, type ThemeName } from '@chart-lab/charts/theme';
-import { formatNumber, formatSigned } from '@chart-lab/charts/format';
-import { lineVariantOptions } from './variant-options';
-import { TrendPairCard } from '../trend/TrendPairCard';
-import { trendDemoMotionEnabled, trendSamples } from '../trend/demo-data';
+import { chartThemes } from '@chart-lab/charts/theme';
+import { formatNumber, formatSigned, periodTitle } from '@chart-lab/charts/format';
+import { months } from '../data/monthly';
+import { lineVariantOptions, type LineCardSize, type LineDatasetId, type LineLook } from './variant-options';
+import { changeDatasets, channelDatasets, forecastDatasets, rangeDatasets } from './variant-data';
+import { trendDemoMotionEnabled } from '../trend/demo-data';
 
-// Пять вариантов линии, которые дизайнер выбрал 29.11 на странице эскизов
-// (Графики/Варианты 28.11/Линия.*), теперь на Recharts через обёртку charts/line.tsx.
-// Карточка набора: скругление 20, отступ 16, шапка 16 полужирная и чип периода,
-// отсвет у кнопки, круглая кнопка справа внизу. В 250 число под графиком,
-// в 510 число справа колонкой 150 px. Наведение показывает, щелчок закрепляет
-
-export interface LineLook {
-  theme: ThemeName;
-  /** Текущий месяц: ноябрь (10) или август (7), в августе будущего четыре месяца */
-  now: number;
-  curve: 'smooth' | 'straight';
-  stroke: number;
-  fill: number;
-  glow: number;
-  ticks: 'quarters' | 'skip';
+export interface LineCardProps {
+  look: LineLook;
+  size?: LineCardSize;
+  dataset?: LineDatasetId;
 }
-
-export const initialLook: LineLook = {
-  theme: 'light',
-  now: 10,
-  curve: 'smooth',
-  stroke: 2.5,
-  fill: 0.1,
-  glow: 0.5,
-  ticks: 'quarters',
-};
 
 const NB = ' ';
 // ?motion=0 в адресе: без анимации, чтобы проверить готовый вид в скрытом окне браузера
 const motion = trendDemoMotionEnabled();
-const UNIT = 'млн ₽';
 const YEAR = 2026;
-const months = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
-const full = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
-/** Текущий месяц у данных, которые от «Сейчас» не зависят (каналы, численность) */
-const CUR = 10;
+const full = months.map(periodTitle);
 
 // Токены SDDS FinAI 0.2.1, число после запятой только запасное
 const T = {
@@ -52,7 +28,6 @@ const T = {
   neg: 'var(--text-negative, #E31227)',
   green: 'var(--data-green, #24B23E)',
   red: 'var(--data-red, #FF3D51)',
-  track: 'var(--surface-transparent-secondary, #ADB9C238)',
   card: 'var(--surface-transparent-card, #FFFFFF)',
   onDark: 'var(--on-dark-text-primary, #F2F5F8F5)',
 };
@@ -116,11 +91,11 @@ function OpenButton({ color }: { color: string }) {
   );
 }
 
-function Card({ width, title, chip, glow, children }: { width: number; title: string; chip: string; glow: string; children: ReactNode }) {
+function Card({ size, title, chip, glow, children }: { size: LineCardSize; title: string; chip: string; glow: string; children: ReactNode }) {
   return (
     <article
-      className="lc-card"
-      style={{ width, background: `radial-gradient(120% 90% at 100% 100%, ${mix(glow, 0.35 * 26)} 0%, transparent 62%), ${T.card}` }}
+      className={size === 'l' ? 'lc-card lc-card--large' : 'lc-card'}
+      style={{ width: size === 's' ? 250 : 510, background: `radial-gradient(120% 90% at 100% 100%, ${mix(glow, 0.35 * 26)} 0%, transparent 62%), ${T.card}` }}
     >
       <header className="lc-head">
         <h4>{title}</h4>
@@ -137,37 +112,47 @@ function Card({ width, title, chip, glow, children }: { width: number; title: st
 }
 
 interface LayoutProps {
-  wide: boolean;
+  size: LineCardSize;
   title: string;
   short?: string;
-  chip?: string;
   /** Цвет кнопки и отсвета: акцент, а у котировок цвет смысла, как у графика */
   color?: string;
   chart: (height: number) => ReactNode;
-  num?: string;
-  unit?: string;
-  cap?: ReactNode;
+  num: string;
+  unit: string;
+  cap: ReactNode;
   side: ReactNode;
 }
 function Layout(o: LayoutProps) {
   const color = o.color ?? T.accent;
+  const chip = String(YEAR);
   const button = <OpenButton color={color} />;
-  if (!o.wide)
+  if (o.size === 's')
     return (
-      <Card width={250} title={o.short ?? o.title} chip={o.chip ?? String(YEAR)} glow={color}>
+      <Card size={o.size} title={o.short ?? o.title} chip={chip} glow={color}>
         <div style={{ marginTop: 8 }}>{o.chart(124)}</div>
         <div style={{ flex: 1, minHeight: 8 }} />
         <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 }}>
           <div style={{ minWidth: 0 }}>
-            <Big value={o.num} unit={o.unit ?? UNIT} size={32} />
+            <Big value={o.num} unit={o.unit} size={32} />
             <div style={{ ...smallStyle, ...ellipsis }}>{o.cap}</div>
           </div>
           {button}
         </div>
       </Card>
     );
+  if (o.size === 'l')
+    return (
+      <Card size={o.size} title={o.title} chip={chip} glow={color}>
+        <div className="lc-large-plot">{o.chart(310)}</div>
+        <div className="lc-large-footer">
+          <div className="lc-large-readout">{o.side}</div>
+          {button}
+        </div>
+      </Card>
+    );
   return (
-    <Card width={510} title={o.title} chip={o.chip ?? String(YEAR)} glow={color}>
+    <Card size={o.size} title={o.title} chip={chip} glow={color}>
       <div style={{ display: 'flex', gap: 16, flex: 1, minHeight: 0, marginTop: 8 }}>
         <div style={{ flex: 1, minWidth: 0 }}>{o.chart(250 - 32 - 28)}</div>
         <div style={{ width: 150, flex: 'none', display: 'flex', flexDirection: 'column', justifyContent: 'center', minWidth: 0, position: 'relative' }}>
@@ -210,63 +195,55 @@ function usePick(def: number, max: number) {
   };
 }
 
-/* ---------- Два ряда: остатки по дням октября ---------- */
-
-export function PairCard({ look, wide }: { look: LineLook; wide: boolean }) {
-  return (
-    <TrendPairCard
-      data={trendSamples.balances}
-      size={wide ? 'm' : 's'}
-      theme={look.theme}
-      appearance={{ stroke: look.stroke * 0.8, glow: look.glow }}
-      motion={motion}
-    />
-  );
-}
-
 /* ---------- Подписи у концов линий: продажи по каналам, в сумме продажи ---------- */
 
-const CH = [
-  { key: 'retail', name: 'Розница', values: [22, 24, 23, 26, 25, 28, 27, 26, 30, 31, 33] },
-  { key: 'business', name: 'Бизнес', values: [14, 15, 15, 16, 17, 18, 17, 17, 19, 21, 22] },
-  { key: 'online', name: 'Онлайн', values: [7, 9, 10, 11, 11, 13, 13, 14, 16, 17, 19] },
-  { key: 'partners', name: 'Партнёры', values: [9, 10, 9, 10, 8, 11, 9, 7, 9, 10, 10] },
-];
-const chRows: Row[] = months.slice(0, CUR + 1).map((month, i) => ({ month, ...Object.fromEntries(CH.map((s) => [s.key, s.values[i]])) }));
-const chSeries: Series = CH.map((s, k) => ({ key: s.key, label: s.name, color: DATA[k] }));
-const totalOf = (i: number) => CH.reduce((a, s) => a + s.values[i], 0);
-
-export function EndsCard({ look, wide }: { look: LineLook; wide: boolean }) {
+export function EndsCard({ look, size = 's', dataset = 'original' }: LineCardProps) {
+  const sample = channelDatasets[dataset];
+  const title = lineVariantOptions.ends.datasets[dataset];
+  const now = sample.series[0].values.length - 1;
+  const rows = useMemo<Row[]>(
+    () => months.slice(0, now + 1).map((month, i) => ({
+      month,
+      ...Object.fromEntries(sample.series.map((s) => [s.key, s.values[i]])),
+    })),
+    [sample, now]
+  );
+  const series = useMemo<Series>(
+    () => sample.series.map((s, i) => ({ key: s.key, label: s.label, color: DATA[i] })),
+    [sample]
+  );
+  const totalOf = (i: number) => sample.series.reduce((sum, s) => sum + s.values[i], 0);
   const [hover, setHover] = useState<string>();
   const [pin, setPin] = useState<string>();
-  const sel = hover ?? pin;
-  const ser = CH.find((s) => s.key === sel);
-  const v = ser ? ser.values[CUR] : totalOf(CUR);
+  const ser = sample.series.find((s) => s.key === (hover ?? pin));
+  const v = ser ? ser.values[now] : totalOf(now);
   const from = ser ? ser.values[0] : totalOf(0);
   const chg = (v / from - 1) * 100;
-  const who = ser ? ser.name : 'все каналы';
+  const who = ser?.label ?? 'все каналы';
   return (
     <Layout
-      wide={wide}
-      title="Продажи по каналам"
-      short="По каналам"
+      size={size}
+      title={title}
+      short={sample.shortTitle}
       chart={(height) => (
         <LineChart
-          title="Продажи по каналам"
-          data={chRows}
+          title={title}
+          data={rows}
           categoryKey="month"
-          series={chSeries}
+          series={series}
           height={height}
           {...base(look)}
           strokeWidth={look.stroke * 0.85}
-          currentIndex={CUR}
+          currentIndex={now}
           valuePad={[0.08, 0.06]}
-          highlight={sel}
+          highlight={ser?.key}
           onHighlight={(key, click) => (click ? setPin((p) => (p === key ? undefined : key)) : setHover(key))}
-          seriesLabels={wide ? 'spread' : 'even'}
+          seriesLabels={size === 's' ? 'even' : 'spread'}
+          seriesLabelWidth={dataset === 'alternate' ? 120 : undefined}
         />
       )}
       num={formatNumber(v)}
+      unit={sample.unit}
       cap={
         <>
           {who} · <Tone value={chg}>{signedPct(chg)}</Tone> с{NB}января
@@ -275,13 +252,13 @@ export function EndsCard({ look, wide }: { look: LineLook; wide: boolean }) {
       side={
         <>
           <div style={capStyle}>
-            {full[CUR]}, {who}
+            {full[now]}, {who}
           </div>
-          <Big value={formatNumber(v)} unit={UNIT} size={40} />
+          <Big value={formatNumber(v)} unit={sample.unit} size={40} />
           <div style={capStyle}>
             <Tone value={chg}>{signedPct(chg)}</Tone> с{NB}января
           </div>
-          {ser && <div style={smallStyle}>{pctText((v / totalOf(CUR)) * 100)} всех продаж</div>}
+          {ser && <div style={smallStyle}>{pctText((v / totalOf(now)) * 100)} {sample.shareLabel}</div>}
         </>
       }
     />
@@ -290,48 +267,52 @@ export function EndsCard({ look, wide }: { look: LineLook; wide: boolean }) {
 
 /* ---------- Продажи: факт, план по месяцам, прогноз по тренду ---------- */
 
-const salesPlan = [55, 55, 60, 60, 65, 65, 65, 70, 70, 75, 75, 80];
-const salesFact = [52, 58, 57, 63, 61, 70, 66, 64, 74, 79, 84, null];
-/** Прогноз по тренду шести последних месяцев, а не от плана: прогноз и план могут разойтись (дизайнер 29.11) */
-function sales(now: number) {
-  const fact = salesFact.map((v, i) => (i <= now ? v : null));
-  const ys = [0, 1, 2, 3, 4, 5].map((k) => Number(fact[now - 5 + k]));
-  const my = ys.reduce((a, b) => a + b, 0) / 6;
-  const slope = ys.reduce((a, v, k) => a + (k - 2.5) * (v - my), 0) / 17.5;
-  const fc = salesPlan.map((_, i) => (i < now ? null : Math.round(Number(fact[now]) + slope * (i - now))));
-  const rows: Row[] = months.map((month, i) => ({ month, fact: fact[i], plan: salesPlan[i], fc: fc[i] }));
-  return { now, fact, fc, rows };
+/** Прогноз по тренду шести последних месяцев */
+function projectForecast(sample: (typeof forecastDatasets)[LineDatasetId], now: number) {
+  const fact = months.map((_, i) => (i <= now ? sample.values[i] : null));
+  const recent = sample.values.slice(Math.max(0, now - 5), now + 1);
+  const center = (recent.length - 1) / 2;
+  const mean = recent.reduce((sum, v) => sum + v, 0) / recent.length;
+  const variance = recent.reduce((sum, _, i) => sum + (i - center) ** 2, 0);
+  const slope = recent.reduce((sum, v, i) => sum + (i - center) * (v - mean), 0) / (variance || 1);
+  const fc = months.map((_, i) => (i < now ? null : Math.round(sample.values[now] + slope * (i - now))));
+  const rows: Row[] = months.map((month, i) => ({ month, fact: fact[i], plan: sample.plan[i], fc: fc[i] }));
+  return { fact, fc, rows };
 }
-const salesSeries: Series = [
-  { key: 'fact', label: 'Факт', color: T.accent },
-  { key: 'plan', label: 'План', color: T.ink, dash: '3 4' },
-  { key: 'fc', label: 'Прогноз', color: T.accent, dash: '1 6', forecast: true },
-];
 
-export function ForecastCard({ look, wide }: { look: LineLook; wide: boolean }) {
+export function ForecastCard({ look, size = 's', dataset = 'original' }: LineCardProps) {
+  const sample = forecastDatasets[dataset];
+  const title = lineVariantOptions.forecast.datasets[dataset];
+  const now = Math.max(0, Math.min(look.now, sample.values.length - 1));
   // Данные постоянные между наведениями: новый массив Recharts считает новыми данными и заново рисует линию
-  const M = useMemo(() => sales(look.now), [look.now]);
-  const p = usePick(M.now, 11);
-  const future = M.fact[p.sel] == null;
-  const f = Number(M.fact[p.sel] ?? M.fc[p.sel]);
-  const plan = salesPlan[p.sel];
+  const { fact, fc, rows } = useMemo(() => projectForecast(sample, now), [sample, now]);
+  const series = useMemo<Series>(() => [
+    { key: 'fact', label: sample.label, color: T.accent },
+    { key: 'plan', label: 'План', color: T.ink, dash: '3 4' },
+    { key: 'fc', label: 'Прогноз', color: T.accent, dash: '1 6', forecast: true },
+  ], [sample.label]);
+  const end = sample.plan.length - 1;
+  const p = usePick(now, end);
+  const future = fact[p.sel] == null;
+  const f = Number(fact[p.sel] ?? fc[p.sel]);
+  const plan = sample.plan[p.sel];
   const done = (f / plan) * 100;
   const num = (future ? '≈' + NB : '') + formatNumber(f);
-  const dec = Number(M.fc[11]) - salesPlan[11];
+  const dec = Number(fc[end]) - sample.plan[end];
   return (
     <Layout
-      wide={wide}
-      title="Продажи"
+      size={size}
+      title={title}
       chart={(height) => (
         <LineChart
-          title="Продажи"
-          data={M.rows}
+          title={title}
+          data={rows}
           categoryKey="month"
-          series={salesSeries}
+          series={series}
           height={height}
           {...base(look)}
           areaFill={look.fill}
-          currentIndex={M.now}
+          currentIndex={now}
           selectedIndex={p.sel}
           onHover={p.onHover}
           onSelect={p.onSelect}
@@ -342,6 +323,7 @@ export function ForecastCard({ look, wide }: { look: LineLook; wide: boolean }) 
         />
       )}
       num={num}
+      unit={sample.unit}
       cap={
         <>
           {future ? 'прогноз' : full[p.sel]} · <Tone value={done - 100}>{pctText(done)} плана</Tone>
@@ -350,16 +332,16 @@ export function ForecastCard({ look, wide }: { look: LineLook; wide: boolean }) 
       side={
         <>
           <div style={capStyle}>{future ? `${full[p.sel]}, прогноз` : `${full[p.sel]} ${YEAR}`}</div>
-          <Big value={num} unit={UNIT} size={40} />
+          <Big value={num} unit={sample.unit} size={40} />
           <div style={capStyle}>
             <Tone value={done - 100}>{pctText(done)} плана</Tone>
           </div>
           <div style={smallStyle}>
-            {formatSigned(f - plan)} {UNIT} к{NB}плану
+            {formatSigned(f - plan)} {sample.unit} к{NB}плану
           </div>
           {!future && (
             <div style={{ ...smallStyle, marginTop: 6 }}>
-              В{NB}декабре прогноз {formatNumber(Number(M.fc[11]))}, план {formatNumber(salesPlan[11])},{' '}
+              В{NB}декабре прогноз {formatNumber(Number(fc[end]))}, план {formatNumber(sample.plan[end])},{' '}
               <Tone value={dec}>{formatSigned(dec)}</Tone>
             </div>
           )}
@@ -371,28 +353,32 @@ export function ForecastCard({ look, wide }: { look: LineLook; wide: boolean }) 
 
 /* ---------- От начала года, как котировки ---------- */
 
-const factSeries: Series = [{ key: 'fact', label: 'Факт', color: T.accent }];
-
-export function QuotesCard({ look, wide }: { look: LineLook; wide: boolean }) {
-  const now = look.now;
-  const rows = useMemo<Row[]>(() => months.slice(0, now + 1).map((month, i) => ({ month, fact: salesFact[i] })), [now]);
+export function QuotesCard({ look, size = 's', dataset = 'original' }: LineCardProps) {
+  const sample = changeDatasets[dataset];
+  const title = lineVariantOptions.change.datasets[dataset];
+  const now = Math.max(0, Math.min(look.now, sample.values.length - 1));
+  const rows = useMemo<Row[]>(
+    () => months.slice(0, now + 1).map((month, i) => ({ month, fact: sample.values[i] })),
+    [sample, now]
+  );
+  const series = useMemo<Series>(() => [{ key: 'fact', label: sample.label, color: T.accent }], [sample.label]);
   const p = usePick(now, now);
-  const b = Number(salesFact[0]);
-  const f = Number(salesFact[p.sel]);
+  const b = sample.values[0];
+  const f = sample.values[p.sel];
   const up = f >= b;
   const color = up ? T.green : T.red;
   const chg = (f / b - 1) * 100;
   return (
     <Layout
-      wide={wide}
-      title="Продажи"
+      size={size}
+      title={title}
       color={color}
       chart={(height) => (
         <LineChart
-          title="Продажи"
+          title={title}
           data={rows}
           categoryKey="month"
-          series={factSeries}
+          series={series}
           height={height}
           {...base(look)}
           areaFill={look.fill}
@@ -406,6 +392,7 @@ export function QuotesCard({ look, wide }: { look: LineLook; wide: boolean }) {
         />
       )}
       num={formatNumber(f)}
+      unit={sample.unit}
       cap={
         <>
           {full[p.sel]} · <Tone value={f - b}>{formatSigned(f - b)} к{NB}январю</Tone>
@@ -416,16 +403,14 @@ export function QuotesCard({ look, wide }: { look: LineLook; wide: boolean }) {
           <div style={capStyle}>
             {full[p.sel]} {YEAR}
           </div>
-          <Big value={formatNumber(f)} unit={UNIT} size={40} />
+          <Big value={formatNumber(f)} unit={sample.unit} size={40} />
           <div style={capStyle}>
             <Tone value={f - b}>
-              {formatSigned(f - b)} {UNIT} к{NB}январю
+              {formatSigned(f - b)} {sample.unit} к{NB}январю
             </Tone>
           </div>
           <div style={smallStyle}>
-            в{NB}январе {formatNumber(b)}, {up ? 'рост' : 'спад'}
-            {NB}
-            {pctText(Math.abs(chg))}
+            в{NB}январе {formatNumber(b)}, {f === b ? 'без изменений' : `${up ? 'рост' : 'спад'}${NB}${pctText(Math.abs(chg))}`}
           </div>
         </>
       }
@@ -435,28 +420,31 @@ export function QuotesCard({ look, wide }: { look: LineLook; wide: boolean }) {
 
 /* ---------- Узкий диапазон: численность, шкала по данным ---------- */
 
-const HEAD = [11980, 11995, 12010, 12002, 12030, 12045, 12060, 12041, 12070, 12095, 12115, null];
-const headRows: Row[] = months.map((month, i) => ({ month, head: HEAD[i] }));
-const headSeries: Series = [{ key: 'head', label: 'Численность', color: T.accent }];
-
-export function RangeCard({ look, wide }: { look: LineLook; wide: boolean }) {
-  const p = usePick(CUR, CUR);
-  const v = Number(HEAD[p.sel]);
-  const m = p.sel ? v - Number(HEAD[p.sel - 1]) : 0;
+export function RangeCard({ look, size = 's', dataset = 'original' }: LineCardProps) {
+  const sample = rangeDatasets[dataset];
+  const title = lineVariantOptions.scale.datasets[dataset];
+  const now = sample.values.length - 1;
+  const rows = useMemo<Row[]>(() => months.map((month, i) => ({ month, head: sample.values[i] ?? null })), [sample]);
+  const series = useMemo<Series>(() => [{ key: 'head', label: sample.label, color: T.accent }], [sample.label]);
+  const p = usePick(now, now);
+  const v = sample.values[p.sel];
+  const monthlyChange = p.sel === 0
+    ? 'Нет данных за декабрь'
+    : `${formatSigned(v - sample.values[p.sel - 1])} за${NB}месяц`;
   return (
     <Layout
-      wide={wide}
-      title="Численность"
+      size={size}
+      title={title}
       chart={(height) => (
         <LineChart
-          title="Численность"
-          data={headRows}
+          title={title}
+          data={rows}
           categoryKey="month"
-          series={headSeries}
+          series={series}
           height={height}
           {...base(look)}
           areaFill={look.fill}
-          currentIndex={CUR}
+          currentIndex={now}
           selectedIndex={p.sel}
           onHover={p.onHover}
           onSelect={p.onSelect}
@@ -466,10 +454,10 @@ export function RangeCard({ look, wide }: { look: LineLook; wide: boolean }) {
         />
       )}
       num={formatNumber(v)}
-      unit="чел"
+      unit={sample.unit}
       cap={
         <>
-          {full[p.sel]} · {formatSigned(m)} за{NB}месяц
+          {full[p.sel]} · {monthlyChange}
         </>
       }
       side={
@@ -477,46 +465,15 @@ export function RangeCard({ look, wide }: { look: LineLook; wide: boolean }) {
           <div style={capStyle}>
             {full[p.sel]} {YEAR}
           </div>
-          <Big value={formatNumber(v)} unit="чел" size={32} />
+          <Big value={formatNumber(v)} unit={sample.unit} size={32} />
           <div style={capStyle}>
-            {formatSigned(m)} за{NB}месяц
+            {monthlyChange}
           </div>
           <div style={smallStyle}>
-            {formatSigned(v - Number(HEAD[0]))} с{NB}января
+            {formatSigned(v - sample.values[0])} с{NB}января
           </div>
         </>
       }
     />
   );
 }
-
-/* ---------- Список вариантов страницы ---------- */
-
-export const variants: { id: string; name: string; why: string; Card: (p: { look: LineLook; wide: boolean }) => ReactNode }[] = [
-  {
-    id: 'multi-pair',
-    name: 'Два ряда остатков',
-    why: 'Числа справа, ряды подписаны точкой своего цвета, после выбранного дня линии серые, выбранный день голубым',
-    Card: PairCard,
-  },
-  {
-    ...lineVariantOptions.ends,
-    why: 'Вместо легенды имя и значение у конца каждой линии. Наведите на линию или подпись. В 250 подписи ровным столбиком',
-    Card: EndsCard,
-  },
-  {
-    ...lineVariantOptions.forecast,
-    why: 'Прогноз по тренду точками, план пунктиром. В декабре оба числа рядом: видно, насколько расходятся',
-    Card: ForecastCard,
-  },
-  {
-    ...lineVariantOptions.change,
-    why: 'Тонкая линия на уровне января: выше зелёным, ниже красным. Кнопка цветом графика',
-    Card: QuotesCard,
-  },
-  {
-    ...lineVariantOptions.scale,
-    why: 'Численность меняется на доли процента. Шкала от самого малого до самого большого значения, оба уровня тонкими линиями',
-    Card: RangeCard,
-  },
-];

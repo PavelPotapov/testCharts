@@ -18,6 +18,7 @@ import {
 import { PlanTemplateSamplesProvider } from './planTemplateSamples';
 import { CompositionSampleProvider } from './composition/sample-settings';
 import { compositionViews } from './composition/views';
+import { lineVariantKinds, lineVariantOptions } from './line/variant-options';
 import { TrendSamplesProvider, trendPairView } from './trend/sample-settings';
 
 const NativeEditor = lazy(() => import('./NativeEditor'));
@@ -30,7 +31,16 @@ const Capabilities = lazy(() =>
 const Templates = lazy(() => import('./Templates'));
 const templateDetails = [
   { hash: trendPairView.href, title: trendPairView.title, back: '#templates-trend', View: lazy(() => import('./trend/TrendPairDetails')) },
-  { hash: '#templates-line', title: 'Варианты линий', back: '#templates-trend', View: lazy(() => import('./line/main')) },
+  ...lineVariantKinds.map((kind) => ({
+    hash: lineVariantOptions[kind].href,
+    title: lineVariantOptions[kind].name,
+    back: '#templates-trend',
+    View: lazy(() => import('./trend/LineVariantDetails').then(({ default: LineVariantDetails }) => ({
+      default: function LineVariantView({ theme }: { theme: Settings['theme'] }) {
+        return <LineVariantDetails kind={kind} theme={theme} />;
+      },
+    }))),
+  })),
   { hash: '#templates-area', title: 'Варианты областей', back: '#templates-plan', View: lazy(() => import('./area/main')) },
   { hash: '#templates-period-plan', title: 'Размеры и настройки столбцов', back: '#templates-plan', View: lazy(() => import('./period-plan/PeriodPlanDetails')) },
   {
@@ -199,7 +209,9 @@ function Lab() {
   const set = (next: Settings) =>
     setByKind((previous) => ({ ...previous, [kind]: next }));
   const hash = useSyncExternalStore(subscribeToSection, currentHash);
-  const templateHash = hash === '#cards' ? '#templates-kpi' : hash;
+  const templateHash = hash === '#cards' ? '#templates-kpi'
+    : hash === '#templates-line' ? '#templates-trend'
+    : hash;
   const detail = templateDetails.find(({ hash }) => hash === templateHash);
   const inTemplates = templateHash === '#templates' || templateHash.startsWith('#templates-');
   const page = inTemplates ? '#templates' : sections.find((section) => section.hash === hash)?.hash ?? '#showcase';
@@ -340,7 +352,7 @@ function Lab() {
                   </a>
                   <detail.View theme={s.theme} />
                 </>
-              ) : <Templates theme={s.theme} hash={hash} />}
+              ) : <Templates theme={s.theme} hash={templateHash} />}
             </Suspense>
           </PlanTemplateSamplesProvider>
         ) : page === '#lab' ? (

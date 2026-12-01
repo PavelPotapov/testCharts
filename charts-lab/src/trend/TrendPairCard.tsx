@@ -27,7 +27,7 @@ export interface TrendPairData {
   points: readonly TrendPairPoint[];
 }
 
-export type TrendPairSize = 's' | 'm';
+export type TrendPairSize = 's' | 'm' | 'l';
 
 export interface TrendPairAppearance {
   stroke?: number;
@@ -45,7 +45,7 @@ export interface TrendPairCardProps {
 
 const seriesKeys = ['first', 'second'] as const;
 const defaultColors = ['data-blue', 'data-orchid'] as const;
-const chartHeight: Record<TrendPairSize, number> = { s: 112, m: 190 };
+const chartHeight: Record<TrendPairSize, number> = { s: 112, m: 190, l: 300 };
 
 function finite(value: number | null): number | null {
   return value !== null && Number.isFinite(value) ? value : null;
@@ -55,7 +55,7 @@ function roundToTenth(value: number) {
   return Math.abs(value) <= Number.MAX_VALUE / 10 ? Math.round(value * 10) / 10 : value;
 }
 
-function readout(value: number | null, base: number | null, baseLabel: string, unit: string) {
+function readout(value: number | null, base: number | null, baseLabel: string, unit: string, size: TrendPairSize) {
   if (value === null) return { primary: '—', status: 'Нет значения' };
   const current = formatNumber(value);
   if (base === null) return { primary: current, primaryUnit: unit, status: 'Нет базы' };
@@ -64,21 +64,34 @@ function readout(value: number | null, base: number | null, baseLabel: string, u
 
   const absolute = formatSigned(roundToTenth(delta));
   const detail = withUnitText(absolute, unit);
-  const context = baseLabel ? ` с\u00a0${baseLabel}` : '';
   const percent = base === 0 ? null : finite((delta / base) * 100);
+  const relative = percent === null ? null : `${formatSigned(roundToTenth(percent))}%`;
   const tone = delta >= 0 ? 'positive' : 'negative';
-  if (percent === null) {
+  const unavailable = base === 0 ? 'Нулевая база' : 'Процент недоступен';
+
+  if (size === 'l') {
+    return {
+      primary: current,
+      primaryUnit: unit,
+      status: relative === null ? detail : `${relative} · ${detail}`,
+      context: relative === null ? ` · ${unavailable}` : '',
+      detailTone: delta === 0 ? undefined : tone,
+    };
+  }
+
+  const context = baseLabel ? ` с\u00a0${baseLabel}` : '';
+  if (relative === null) {
     return {
       primary: absolute,
       primaryUnit: unit,
-      status: base === 0 ? 'Нулевая база' : 'Процент недоступен',
+      status: unavailable,
       title: detail + context,
       primaryTone: tone,
     };
   }
 
   return {
-    primary: `${formatSigned(roundToTenth(percent))}%`,
+    primary: relative,
     status: detail,
     context,
     detailTone: tone,
@@ -166,12 +179,21 @@ export function TrendPairCard({ data, size, theme, appearance, motion = true }: 
           ) : <div className="trend-pair-empty" style={{ height: chartHeight[size] }}>Нет данных</div>}
         </div>
         <div className="trend-pair-readout">
-          {selected && <div className="trend-pair-period" title={selected.dateLabel}>{selected.dateLabel}</div>}
+          {selected && (
+            <div className="trend-pair-readout-head">
+              <div className="trend-pair-period" title={selected.dateLabel}>{selected.dateLabel}</div>
+              {size === 'l' && baseline?.dateLabel && (
+                <div className="trend-pair-baseline" title={`Изменение с ${baseline.dateLabel}`}>
+                  Изменение с&nbsp;{baseline.dateLabel}
+                </div>
+              )}
+            </div>
+          )}
           <div className="trend-pair-series-list">
             {seriesKeys.map((key, index) => {
               const { label, color } = series[index];
               const { primary, primaryUnit, primaryTone, status, title, context = '', detailTone } = readout(
-                selected?.[key] ?? null, baseline?.[key] ?? null, baseline?.dateLabel ?? '', data.unit,
+                selected?.[key] ?? null, baseline?.[key] ?? null, baseline?.dateLabel ?? '', data.unit, size,
               );
               return (
                 <div className="trend-pair-series" key={key}>
@@ -185,7 +207,7 @@ export function TrendPairCard({ data, size, theme, appearance, motion = true }: 
                   </div>
                   <div className="trend-pair-detail" title={status + context}>
                     <span data-tone={detailTone}>{status}</span>
-                    {size === 'm' && context}
+                    {size !== 's' && context}
                   </div>
                 </div>
               );

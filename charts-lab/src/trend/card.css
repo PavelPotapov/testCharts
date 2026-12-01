@@ -19,8 +19,14 @@
   overflow: hidden;
 }
 
-.trend-pair-card[data-slot='m'] {
+.trend-pair-card[data-slot='m'],
+.trend-pair-card[data-slot='l'] {
   width: 510px;
+}
+
+.trend-pair-card[data-slot='l'] {
+  height: 510px;
+  padding: 20px;
 }
 
 .trend-pair-head {
@@ -108,6 +114,7 @@
 .trend-pair-head h4,
 .trend-pair-chip > span,
 .trend-pair-period,
+.trend-pair-baseline,
 .trend-pair-series-name > span:last-child,
 .trend-pair-value > span,
 .trend-pair-value > small,
@@ -185,11 +192,67 @@
   line-height: 34px;
 }
 
-.trend-pair-card[data-slot='m'] .trend-pair-open {
+.trend-pair-card:is([data-slot='m'], [data-slot='l']) .trend-pair-open {
   position: absolute;
   grid-area: auto;
   bottom: 0;
   right: 0;
+}
+
+.trend-pair-card[data-slot='l'] .trend-pair-head h4 {
+  font-size: 18px;
+  line-height: 24px;
+}
+
+.trend-pair-card[data-slot='l'] .trend-pair-body {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  grid-template-areas: 'chart' 'readout';
+  align-content: space-between;
+  row-gap: 12px;
+  margin-top: 12px;
+}
+
+.trend-pair-card[data-slot='l'] .trend-pair-readout {
+  padding-top: 12px;
+  border-top: 1px solid var(--surface-transparent-secondary);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.trend-pair-card[data-slot='l'] .trend-pair-readout-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.trend-pair-card[data-slot='l'] .trend-pair-period {
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.trend-pair-card[data-slot='l'] .trend-pair-series-list {
+  gap: 16px;
+  padding-right: 44px;
+}
+
+.trend-pair-card[data-slot='l'] .trend-pair-series + .trend-pair-series {
+  padding-left: 16px;
+  border-left: 1px solid var(--surface-transparent-secondary);
+}
+
+.trend-pair-card[data-slot='l'] .trend-pair-value {
+  margin: 2px 0;
+  font-size: 36px;
+  line-height: 40px;
+}
+
+.trend-pair-card[data-slot='l'] .trend-pair-value > small {
+  font-size: 13px;
 }
 
 .trend-pair-plot :is(.recharts-wrapper, .recharts-surface) {

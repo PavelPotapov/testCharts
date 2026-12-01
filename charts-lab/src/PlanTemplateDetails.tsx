@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
 
-export function PlanTemplateDetails({ intro, controls, children }: {
+export function PlanTemplateDetails({ className, intro, controls, children }: {
+  className?: string;
   intro?: string;
   controls: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <div className="template-plan-detail">
+    <div className={className ? 'template-plan-detail ' + className : 'template-plan-detail'}>
       <div className="template-plan-detail-top">
         {intro && <p className="template-plan-detail-intro">{intro}</p>}
         <div className="template-plan-detail-controls" role="group" aria-label="Настройки шаблона">

@@ -1,6 +1,7 @@
 import { kpiLinearPace } from '@chart-lab/charts/kpi';
 import type { ThemeName } from '@chart-lab/charts/theme';
-import { initialLook as lineLook, variants as lineVariants } from '../line/variants';
+import { initialLook as lineLook } from '../line/variant-options';
+import { ForecastCard, QuotesCard } from '../line/variants';
 import { GapAreaCard, PaceAreaCard } from '../area/AreaPlanCard';
 import { areaDemoData } from '../area/demo-data';
 import { areaDemoMotionEnabled } from '../area/focus';
@@ -61,11 +62,6 @@ export const demoKpi = {
   vacancies: { accent: 'electric-blue', variant: 'compact', title: 'Закрыто вакансий', subtitle: 'Январь–ноябрь 2026', value: 452, unit: '', plan: 520, expected: pace },
 } satisfies Record<string, FocusKpi>;
 
-// Вид карточек линии как на их страницах по умолчанию
-function Line({ id, theme, wide }: { id: string; theme: ThemeName; wide: boolean }) {
-  const v = lineVariants.find((x) => x.id === id);
-  return v ? <v.Card look={{ ...lineLook, theme }} wide={wide} /> : null;
-}
 function Mosaic({ theme }: { theme: ThemeName }) {
   const variant = sharesVariants.find(({ key }) => key === 'mosaic');
   const selection = useActive(variant?.def ?? 'first');
@@ -91,14 +87,14 @@ export function focusDemoWidgets(theme: ThemeName): FocusWidget[] {
     { key: 'ring-m', size: 'm', card: <CompositionRingCard data={expenses} size="m" theme={theme} /> },
     { key: 'shares-m', size: 'm', card: <CompositionSharesCard data={expenses} size="m" theme={theme} initialSelection="first" /> },
     { key: 'focus-s', size: 's', card: <PeriodPlanCard theme={theme} size="s" data={demoSales} /> },
-    { key: 'line-s', size: 's', card: <Line id="future-dash" theme={theme} wide={false} /> },
+    { key: 'line-s', size: 's', card: <ForecastCard look={{ ...lineLook, theme }} size="s" /> },
     { key: 'area-s', size: 's', card: <GapAreaCard data={gapArea} theme={theme} size="s" motion={areaMotion} /> },
     { key: 'ring-s', size: 's', card: <CompositionRingCard data={expenses} size="s" theme={theme} /> },
     { key: 'shares-s', size: 's', card: <CompositionSharesCard data={expenses} size="s" theme={theme} /> },
     { key: 'area-l', size: 'l', card: <PaceAreaCard data={paceArea} theme={theme} size="l" motion={areaMotion} wholeDeviation /> },
     { key: 'shares-m2', size: 'm', card: <Mosaic theme={theme} /> },
     { key: 'ring-m2', size: 'm', card: <CompositionRingCard data={expenses} size="m" theme={theme} layout="list" /> },
-    { key: 'line-s2', size: 's', card: <Line id="num-base" theme={theme} wide={false} /> },
+    { key: 'line-s2', size: 's', card: <QuotesCard look={{ ...lineLook, theme }} size="s" /> },
   ];
 }
 

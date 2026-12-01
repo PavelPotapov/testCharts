@@ -527,7 +527,7 @@ export function LineChart({
   plainPeriods = false,
   future: futureProp,
   hatch: hatchProp,
-  areaFill = 0,
+  areaFill: requestedAreaFill,
   glow = 0,
   target,
   endLabels = false,
@@ -550,6 +550,7 @@ export function LineChart({
   lineGlow = true,
   ...markers
 }: LineChartProps) {
+  const areaFill = requestedAreaFill ?? (baseline ? 0.08 : 0);
   const styles = useChartStyles(chartTheme);
   const inheritedTheme = useRechartsTheme();
   const theme = chartTheme ?? inheritedTheme;
@@ -919,7 +920,7 @@ export function LineChart({
             planStart={planStartLabel && planLine ? plans.find((v) => v != null) : undefined}
             baseline={baseline}
             baseIds={{ line: `${uid}-base-line`, fill: `${uid}-base-fill` }}
-            fillOpacity={Math.max(areaFill, 0.08)}
+            fillOpacity={areaFill}
           />
         )}
         {rangeLines && range && (
@@ -934,7 +935,7 @@ export function LineChart({
           motionEnabled={animate}
           valueKeys={valueKeys}
         />
-        {(areaFill > 0 || baseline) && fact && (
+        {areaFill > 0 && fact && (
           <Area
             dataKey={fact.key}
             type={curve}

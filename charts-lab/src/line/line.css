@@ -210,6 +210,27 @@
   font-variant-numeric: tabular-nums;
   position: relative;
 }
+.lc-card--large {
+  height: 510px;
+}
+.lc-large-plot {
+  flex: none;
+  margin-top: 8px;
+}
+.lc-large-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  margin-top: auto;
+  padding-top: 16px;
+}
+.lc-large-readout {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
 .lc-head {
   display: flex;
   justify-content: space-between;

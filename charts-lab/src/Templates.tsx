@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react';
 import type { Settings } from './catalog';
-import LegacyLineVariants from './trend/LegacyLineVariants';
+import TemplateLineVariants from './trend/TemplateLineVariants';
 
 const TemplatePeriodPlan = lazy(() => import('./period-plan/TemplatePeriodPlan'));
 const TemplateArea = lazy(() => import('./area/TemplateArea'));
@@ -54,7 +54,7 @@ export default function Templates({
                 <Suspense fallback={<p role="status">Загрузка графика…</p>}>
                   <TemplateTrendPair theme={theme} />
                 </Suspense>
-                <LegacyLineVariants theme={theme} />
+                <TemplateLineVariants theme={theme} />
               </div>
             </section>
           )}
