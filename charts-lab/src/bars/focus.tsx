@@ -1,7 +1,9 @@
-import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Tooltip as TooltipBeta } from '@salutejs/sdds-finai/beta';
+import sdds from '@sddsjs/sdds_finai/css/sdds_finai_default.module.css';
 import { BarChart, type BarChartProps, type HatchStyle } from '@chart-lab/charts/bar';
 import { chartColors, chartThemes, type ThemeName } from '@chart-lab/charts/theme';
-import { formatNumber, formatSigned } from '@chart-lab/charts/format';
+import { formatNumber, formatSigned, periodTitle, withUnitText } from '@chart-lab/charts/format';
 import { monthly } from '../catalog';
 
 // «Фокус» в каркасе карточек с числами (ветка chart-cards, charts/kpi.tsx):
@@ -177,6 +179,7 @@ function useFocus(data: FocusData) {
   return {
     index,
     pick,
+    hasPicked: picked != null,
     currentIdx,
     planNoRoom,
     setPlanNoRoom,
@@ -577,10 +580,10 @@ function Bars({
   const vk = data.valueKey ?? 'actual';
   // У будущих месяцев факта нет: рисуем пустой столбец на уровне плана.
   // Пропуск в прошлом остаётся пустым, штриховка только у будущего
-  const withGhost = rows.map((r, i) => ({
+  const withGhost = useMemo(() => rows.map((r, i) => ({
     ...r,
     planGhost: typeof r[vk] !== 'number' && i > f.currentIdx && f.plan != null ? f.plan : null,
-  }));
+  })), [rows, vk, f.currentIdx, f.plan]);
   const mark = look.current ?? 'bold';
   return (
     <BarChart
@@ -600,8 +603,17 @@ function Bars({
       currentMark={mark === 'fade' ? 'none' : mark === 'label' || mark === 'line' ? mark : 'bold'}
       chartTheme={chartThemes[look.theme]}
       height={height}
-      motion={{ enabled: true, duration: 500 }}
+      motion={{ enabled: !f.hasPicked, duration: 500 }}
       tooltip={{ enabled: true, unit: f.unit }}
+      tooltipAbove={{
+        renderTarget: (target, row, key) => (
+          <TooltipBeta target={target} size="m" placement="top" trigger="hover" flip shift
+            className={sdds[look.theme]}>
+            {periodTitle(row[data.categoryKey ?? 'month']) + ' · ' +
+              (key === 'planGhost' ? 'План ' : 'Факт ') + withUnitText(formatNumber(Number(row[key])), f.unit)}
+          </TooltipBeta>
+        ),
+      }}
       focus="last"
       labelChip
       corners="all"
@@ -759,7 +771,7 @@ function Detailed({
 
 // 4. Компактная в один слот: последние полгода. Месяц и процент плана справа от числа
 function Compact({ look, data = demoFocus }: { look: FocusLook; data?: FocusData }) {
-  const rows = data.rows.slice(-6);
+  const rows = useMemo(() => data.rows.slice(-6), [data.rows]);
   const f = useFocus({ ...data, rows });
   const foot = look.button === 'foot';
   return (
@@ -808,7 +820,7 @@ function Fill({
   }, [fallback]);
   return (
     <div ref={ref} style={{ flex: 1, minHeight: 0, ...style }}>
-      {height != null && <Fragment key={height}>{children(height)}</Fragment>}
+      {height != null && children(height)}
     </div>
   );
 }
@@ -869,7 +881,11 @@ function Progress({ look, f }: { look: FocusLook; f: Focus }) {
 // Число и сведения о месяце в одну строку, как у «Строкой»
 function NumberRow({ look, f, end, compact = false }: { look: FocusLook; f: Focus; end?: ReactNode; compact?: boolean }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: compact ? 10 : 14, marginTop: compact ? 6 : 8 }}>
+    <div style={{
+      display: 'flex', alignItems: 'center', gap: compact ? 10 : 14, marginTop: compact ? 6 : 8,
+      // Месяц, ссылка возврата и план могут занимать три строки по 16 px и межстрочный зазор.
+      minHeight: compact ? 50 : undefined,
+    }}>
       <Value look={look} f={f} size={compact ? 32 : 40} />
       <div style={{ flex: 1, minWidth: 0, fontSize: 12, lineHeight: '16px' }}>
         <PeriodLine look={look} f={f} compact={compact} />
@@ -1026,7 +1042,7 @@ function Beside({ place, look: base, data = demoFocus }: { place: BesidePlace; l
 /** Компактная 250 на 250 с кнопкой рядом с графиком или в строке с числом. */
 function CompactBeside({ place, look: base, data = demoFocus }: { place: BesidePlace; look: FocusLook; data?: FocusData }) {
   const look: FocusLook = { ...base, button: 'beside' };
-  const rows = data.rows.slice(-6);
+  const rows = useMemo(() => data.rows.slice(-6), [data.rows]);
   const f = useFocus({ ...data, rows });
   if (place === 'under')
     return (

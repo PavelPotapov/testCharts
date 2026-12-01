@@ -466,6 +466,8 @@ interface LabelSlot {
 const num = (v: number | string | undefined) => Number(v ?? 0);
 
 export interface SharesListProps {
+  /** Цвет строки с учётом наведения. Смена цвета сохраняет геометрию полос и подписи. */
+  colorOf?: (part: SharePart, index: number) => string;
   parts: SharePart[];
   title: string;
   /** Высота строки, px */
@@ -492,6 +494,7 @@ export interface SharesListProps {
  */
 export function SharesList({
   parts,
+  colorOf,
   title,
   rowHeight = 24,
   barHeight = 8,
@@ -516,9 +519,11 @@ export function SharesList({
     (props: BarShapeProps) => {
       const w = Math.max(props.width ?? 0, barHeight);
       const r = Math.min(radius, barHeight / 2, w / 2);
-      return <Rectangle x={props.x} y={props.y} width={w} height={props.height} radius={r} style={{ fill: (props.payload as ShareRow).color }} />;
+      const part = parts[props.originalDataIndex];
+      const fill = colorOf?.(part, props.originalDataIndex) ?? part.color;
+      return <Rectangle x={props.x} y={props.y} width={w} height={props.height} radius={r} style={{ fill }} />;
     },
-    [barHeight, radius]
+    [barHeight, radius, parts, colorOf]
   );
   const name = (s: LabelSlot) => {
     const i = s.index ?? 0;

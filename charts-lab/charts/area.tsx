@@ -10,11 +10,13 @@ import {
   Area,
   AreaChart as Engine,
   ComposedChart,
+  DefaultZIndexes,
   Line,
   XAxis,
   YAxis,
   usePlotArea,
   useYAxisScale,
+  ZIndexLayer,
   type CurveType,
 } from 'recharts';
 import {
@@ -634,7 +636,9 @@ function FocusArea({
               />
             </>
           )}
-          <Front {...layer} />
+          <ZIndexLayer zIndex={DefaultZIndexes.label + 1}>
+            <Front {...layer} />
+          </ZIndexLayer>
         </ComposedChart>
       </TickContext.Provider>
     </Frame>

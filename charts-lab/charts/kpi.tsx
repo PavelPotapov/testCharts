@@ -870,16 +870,17 @@ export function KpiCard({
       </>
     );
   if (empty) foot = null;
+  const PeriodTag = onPeriodClick ? 'button' : 'span';
   return (
     <article style={card}>
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
         <h4 style={titleStyle}>{title}</h4>
         {period && (
-          <button
-            type="button"
-            onClick={onPeriodClick}
+          <PeriodTag
+            {...(onPeriodClick && { type: 'button' as const, onClick: onPeriodClick })}
             style={{
               ...button,
+              cursor: onPeriodClick ? 'pointer' : 'default',
               display: 'inline-flex',
               alignItems: 'center',
               gap: 4,
@@ -893,10 +894,12 @@ export function KpiCard({
             }}
           >
             {period}
-            <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-              <path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-            </svg>
-          </button>
+            {onPeriodClick && (
+              <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+                <path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+              </svg>
+            )}
+          </PeriodTag>
         )}
       </header>
       {subtitle && <p style={{ ...small, marginTop: 10 }}>{subtitle}</p>}
