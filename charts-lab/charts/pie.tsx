@@ -18,6 +18,7 @@ import {
 } from 'recharts';
 import {
   findCategoryIndex,
+  formatShare,
   groupCategories,
   normalizeCategories,
   roundShares,
@@ -57,6 +58,8 @@ export interface PieChartProps extends FrameProps {
   startAngle?: number;
   /** Сколько долей рисовать вместе с «Прочим». Если категорий больше, крупнейшие и «Прочее». 0 без сведения */
   maxSlices?: number;
+  /** Точность округления долей в процентах. */
+  digits?: 0 | 1;
   /** Название сводной доли */
   otherLabel?: string;
   /** «Прочее» серым или светлой дорожкой, без цвета данных */
@@ -95,8 +98,7 @@ export interface PieChartProps extends FrameProps {
   shareOf?: string;
 }
 
-// Числа по редполитике ДС из общего format.ts, здесь только доля в процентах.
-const percent = (share: number) => (share === 0 ? '<1%' : share + '%');
+const percent = (share: number, digits: 0 | 1) => formatShare(share, digits, true);
 const RAD = Math.PI / 180;
 
 // Ширина строки в пикселях, чтобы подписи в центре не вылезали за отверстие.
@@ -212,7 +214,8 @@ function buildRows(
   max: number,
   otherLabel: string,
   other: 'gray' | 'track',
-  tone: NonNullable<PieChartProps['tone']>
+  tone: NonNullable<PieChartProps['tone']>,
+  digits: 0 | 1
 ): Row[] {
   const { kept, other: rest } = groupCategories(normalizeCategories(data), {
     maxParts: max,
@@ -233,7 +236,7 @@ function buildRows(
     }),
     ...(rest ? [{ ...rest, color: paint, fill: paint, stroke: 'none' }] : []),
   ];
-  const shares = roundShares(rows.map((row) => row.value));
+  const shares = roundShares(rows.map((row) => row.value), digits);
   return rows.map((row, i) => ({ ...row, share: shares[i] }));
 }
 
@@ -278,6 +281,7 @@ export function PieChart({
   gap = 3,
   startAngle = 90,
   maxSlices = 5,
+  digits = 0,
   otherLabel = 'Прочее',
   other = 'gray',
   unit = '',
@@ -326,7 +330,7 @@ export function PieChart({
   // Данные долей и плиток не пересобираем при наведении, иначе Recharts
   // заново запускает анимацию и подписи мигают.
   const { rows, tiles, overlay } = useMemo(() => {
-    const rows = buildRows(data, maxSlices, otherLabel, other, tone);
+    const rows = buildRows(data, maxSlices, otherLabel, other, tone, digits);
     const counts =
       cells > 0 && rows.length
         ? cellCounts(rows.map((r) => r.value), cells)
@@ -348,7 +352,7 @@ export function PieChart({
       fill: 'transparent',
     }));
     return { rows, tiles, overlay };
-  }, [data, maxSlices, otherLabel, other, tone, cells]);
+  }, [data, maxSlices, otherLabel, other, tone, digits, cells]);
   const total = rows.reduce((sum, row) => sum + row.value, 0);
   const active = findCategoryIndex(rows, activeKey);
   useEffect(() => {
@@ -364,6 +368,7 @@ export function PieChart({
         motion={motion}
         cornerRadius={cornerRadius}
         maxSlices={maxSlices}
+        digits={digits}
         otherLabel={otherLabel}
         other={other}
         unit={unit}
@@ -467,7 +472,7 @@ export function PieChart({
     const plan: CenterLine[] = row
       ? [
           {
-            options: [percent(row.share)],
+            options: [percent(row.share, digits)],
             size: big,
             min: 13,
             color: ink,
@@ -585,7 +590,7 @@ export function PieChart({
               fontWeight: 600,
             }}
           >
-            {percent(row.share)}
+            {percent(row.share, digits)}
           </tspan>
         </text>
       );
@@ -805,6 +810,10 @@ const hoverProps = (on: Hover, i: number) => ({
   onMouseLeave: on.leave,
   onClick: () => on.pick(i),
 });
+const focusProps = (on: Hover, i: number) => ({
+  onFocus: () => on.enter(i),
+  onBlur: on.leave,
+});
 
 // Кольцо карточки. Доли не двигаются при наведении: меняется только цвет
 // (дизайнер, 28.11). Поверх долей второй прозрачный Pie без зазоров, на нём
@@ -849,7 +858,10 @@ function Ring({
   const real = 360 - n * pad;
   const parts = values.map((value, i) => ({ key: keys[i], value, fill: fills[i] }));
   // Зоны наведения от середины зазора до середины следующего.
-  const hits = values.map((value, i) => ({ key: keys[i], value: (value / sum) * real + pad }));
+  const hits = useMemo(
+    () => values.map((value, i) => ({ key: keys[i], value: (value / sum) * real + pad })),
+    [keys, pad, real, sum, values]
+  );
   const motionProps = animation(motion);
   const centerContent = ({ viewBox }: { viewBox?: unknown }): ReactElement | null => {
     const hole = viewBox as { cx?: number; cy?: number; innerRadius?: number };
@@ -889,6 +901,7 @@ function Ring({
         width={size}
         height={size}
         margin={{ top: 0, right: 0, bottom: 0, left: 0 }}
+        accessibilityLayer={false}
       >
         <Pie
           data={parts}
@@ -949,6 +962,7 @@ type CardLayoutProps = Required<
     | 'data'
     | 'cornerRadius'
     | 'maxSlices'
+    | 'digits'
     | 'otherLabel'
     | 'other'
     | 'unit'
@@ -991,12 +1005,15 @@ function CardLayout(p: CardLayoutProps) {
       ? Math.min(p.maxSlices > 0 ? p.maxSlices : 5, 5)
       : p.maxSlices;
   const rows = useMemo(
-    () => buildRows(p.data, max, p.otherLabel, p.other, p.tone),
-    [p.data, max, p.otherLabel, p.other, p.tone]
+    () => buildRows(p.data, max, p.otherLabel, p.other, p.tone, p.digits),
+    [p.data, max, p.otherLabel, p.other, p.tone, p.digits]
   );
-  const values = rows.map((row) => row.value);
+  const { values, keys } = useMemo(
+    () => ({ values: rows.map((row) => row.value), keys: rows.map((row) => row.key) }),
+    [rows]
+  );
   const total = values.reduce((a, b) => a + b, 0);
-  const pctText = (i: number) => percent(rows[i].share);
+  const pctText = (i: number) => percent(rows[i].share, p.digits);
   const hoveredIndex = findCategoryIndex(rows, hovered);
   const pinnedIndex = findCategoryIndex(rows, pinned);
   useEffect(() => {
@@ -1006,6 +1023,8 @@ function CardLayout(p: CardLayoutProps) {
   const fallback = rows.length > 0 && (layout === 'focus' || layout === 'total') ? 0 : null;
   const sel = hoveredIndex ?? pinnedIndex ?? fallback;
   const focusAt = sel ?? 0;
+  const categoryLabel = (row: Row, i: number) =>
+    `${row.name}, ${pctText(i)}, ${withUnitText(formatNumber(row.value), p.unit)}`;
   const fills = rows.map((row, i) =>
     p.tone === 'focus'
       ? i === focusAt
@@ -1040,7 +1059,7 @@ function CardLayout(p: CardLayoutProps) {
       r={r}
       th={th}
       values={values}
-      keys={rows.map((row) => row.key)}
+      keys={keys}
       fills={fills}
       spacing={p.spacing}
       cornerRadius={p.cornerRadius}
@@ -1075,17 +1094,25 @@ function CardLayout(p: CardLayoutProps) {
     rows.map((row, i) => {
       const active = i === sel;
       return (
-        <div
+        <button
           key={row.key}
+          type="button"
+          aria-label={categoryLabel(row, i)}
+          aria-pressed={i === pinnedIndex}
           {...hoverProps(on, i)}
+          {...focusProps(on, i)}
           style={{
             display: 'flex',
             alignItems: 'center',
             gap: 8,
             height: rowH,
+            width: '100%',
             padding: '0 6px',
+            border: 0,
             borderRadius: 8,
-            background: active ? ui.track : undefined,
+            background: active ? ui.track : 'transparent',
+            font: 'inherit',
+            textAlign: 'left',
             cursor: 'pointer',
           }}
         >
@@ -1122,7 +1149,7 @@ function CardLayout(p: CardLayoutProps) {
               {formatNumber(row.value)}
             </span>
           )}
-        </div>
+        </button>
       );
     });
 
@@ -1175,39 +1202,63 @@ function CardLayout(p: CardLayoutProps) {
     // Мелкие доли без процента у дуги, их видно в плашке и списке.
     const minPct = compact ? 4 : 3;
     const label = (lp: PieLabelRenderProps) => {
-      const i = lp.index ?? 0;
+      // Recharts на один кадр оставляет геометрию предыдущего набора.
+      const key = lp.payload?.key;
+      const i = typeof key === 'string' ? findCategoryIndex(rows, key) : null;
+      if (i === null) return <g />;
+      const row = rows[i];
       const at = outLabel(Number(lp.cx), Number(lp.cy), r + 7, Number(lp.midAngle));
+      const value = pctText(i);
+      const labelWidth = textWidth(value, 12, 400, family);
+      const left = at.anchor === 'end' ? labelWidth : at.anchor === 'middle' ? labelWidth / 2 : 0;
+      const x = clamp(at.x, left - 8, (compact ? W : size + 12) - (labelWidth - left));
+      const percentageLabel = (hidden: boolean) => (
+        <text
+          x={x}
+          y={at.y}
+          textAnchor={at.anchor}
+          dominantBaseline="central"
+          {...hoverProps(on, i)}
+          style={{
+            fontSize: 12,
+            fill: hidden ? 'transparent' : ui.secondary,
+            cursor: 'pointer',
+            pointerEvents: 'all',
+          }}
+        >
+          {value}
+        </text>
+      );
       if (i === sel) {
         // Тёмная плашка с названием и процентом на месте подписи.
-        const name = rows[i].name;
-        const value = pctText(i);
+        const fullName = row.name;
+        const room = (compact ? W - 40 : size + 12) - textWidth(value, 12, 600, family) - 22;
+        let name = fullName;
+        if (textWidth(name, 12, 400, family) > room) {
+          let length = name.length;
+          while (length > 0 && textWidth(name.slice(0, length) + '…', 12, 400, family) > room) length--;
+          name = name.slice(0, length).trimEnd() + '…';
+        }
         const w = textWidth(name, 12, 400, family) + 6 + textWidth(value, 12, 600, family) + 16;
         const h = 24;
         const { x, y } = placeTip(at, w, h, Number(lp.cx), Number(lp.cy), r - th);
         return (
-          <g style={{ pointerEvents: 'none' }}>
-            <rect x={x} y={y} width={w} height={h} rx={8} style={{ fill: ui.tip }} />
-            <text x={x + 8} y={y + 16} style={{ fontSize: 12, fill: ui.tipText }}>
-              {name}
-              <tspan dx={6} style={{ fontWeight: 600 }}>
-                {value}
-              </tspan>
-            </text>
+          <g>
+            {row.share >= minPct && percentageLabel(true)}
+            <g {...hoverProps(on, i)} style={{ cursor: 'pointer' }}>
+              <rect x={x} y={y} width={w} height={h} rx={8} style={{ fill: ui.tip }} />
+              <text x={x + 8} y={y + 16} style={{ fontSize: 12, fill: ui.tipText }}>
+                {name}
+                <tspan dx={6} style={{ fontWeight: 600 }}>
+                  {value}
+                </tspan>
+              </text>
+            </g>
           </g>
         );
       }
-      if (rows[i].share < minPct) return <g />;
-      return (
-        <text
-          x={at.x}
-          y={at.y}
-          textAnchor={at.anchor}
-          dominantBaseline="central"
-          style={{ fontSize: 12, fill: ui.secondary, pointerEvents: 'none' }}
-        >
-          {pctText(i)}
-        </text>
-      );
+      if (row.share < minPct) return <g />;
+      return percentageLabel(false);
     };
     // Плашка ищет место: у подписи доли, а если там она закрыла бы итог в
     // центре, то в свободной полосе над кольцом или под ним. Кольцо стоит в
@@ -1245,6 +1296,19 @@ function CardLayout(p: CardLayoutProps) {
       return (
         <>
           {el}
+          {/* HTML-кнопки сохраняют фокус, когда Recharts перерисовывает SVG. */}
+          {rows.map((row, i) => (
+            <button
+              key={row.key}
+              type="button"
+              className="pie-card-keyboard-control"
+              aria-pressed={i === pinnedIndex}
+              onClick={() => on.pick(i)}
+              {...focusProps(on, i)}
+            >
+              {categoryLabel(row, i)}
+            </button>
+          ))}
           <Corner>{p.action}</Corner>
         </>
       );
@@ -1567,9 +1631,13 @@ function CardLayout(p: CardLayoutProps) {
             {rows.map((q, i) => {
               const active = i === sel;
               return (
-                <div
+                <button
                   key={q.key}
+                  type="button"
+                  aria-label={categoryLabel(q, i)}
+                  aria-pressed={i === pinnedIndex}
                   {...hoverProps(on, i)}
+                  {...focusProps(on, i)}
                   style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -1579,8 +1647,10 @@ function CardLayout(p: CardLayoutProps) {
                     maxWidth: '100%',
                     padding: '0 8px 0 6px',
                     marginLeft: -6,
+                    border: 0,
                     borderRadius: 8,
-                    background: active ? ui.track : undefined,
+                    background: active ? ui.track : 'transparent',
+                    font: 'inherit',
                     cursor: 'pointer',
                   }}
                 >
@@ -1606,7 +1676,7 @@ function CardLayout(p: CardLayoutProps) {
                   >
                     {q.name}
                   </span>
-                </div>
+                </button>
               );
             })}
           </div>
@@ -1695,7 +1765,32 @@ function CardLayout(p: CardLayoutProps) {
       }}
     >
       {/* Проценты у дуг выходят за квадрат кольца в свободное место карточки */}
-      <style>{'.pie-card-layout .recharts-surface{overflow:visible}'}</style>
+      <style>{`
+        .pie-card-layout .recharts-surface { overflow: visible }
+        .pie-card-keyboard-control {
+          position: absolute;
+          z-index: 2;
+          bottom: 0;
+          left: 0;
+          max-width: calc(100% - 40px);
+          padding: 3px 6px;
+          overflow: hidden;
+          border: 0;
+          border-radius: 6px;
+          background: var(--surface-solid-card, #fff);
+          color: inherit;
+          font: inherit;
+          font-size: 12px;
+          text-overflow: ellipsis;
+          white-space: nowrap
+        }
+        .pie-card-keyboard-control:not(:focus) {
+          width: 1px;
+          height: 1px;
+          padding: 0;
+          clip-path: inset(50%)
+        }
+      `}</style>
       {W > 0 && content}
     </div>
   );

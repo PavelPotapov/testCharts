@@ -18,7 +18,7 @@ export function PlanTemplateDetails({ intro, controls, children }: {
   );
 }
 
-export function TemplateSegment<T extends string>({ label, value, options, onChange }: {
+export function TemplateSegment<T extends string | number>({ label, value, options, onChange }: {
   label: string;
   value: T;
   options: readonly (readonly [T, string])[];

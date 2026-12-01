@@ -1,5 +1,7 @@
 import { lazy, type ComponentType } from 'react';
 import { monthly } from './data/monthly';
+import { donutPaint } from './composition/ringPalette';
+import { compositionSamples } from './composition/demo-data';
 export { monthly } from './data/monthly';
 import {
   chartColors,
@@ -452,52 +454,6 @@ function example<P extends { title: string; data: object[] }>(
     render: (s: Settings) => <Chart settings={s} />,
   };
 }
-// Порядок цветов долей кольца: 24 цвета данных SDDS, дизайнер собрал его
-// 29.11 на странице эскизов и выбрала для кольца в лаборатории 30.11.
-// Серый data-gray вне порядка, он у «Прочего». Зелёный и красный в конце:
-// у них свой смысл. Запасные значения из @sddsjs/sdds_finai 0.2.1. Общая тема
-// charts/theme.ts пока со своими цветами, перенос порядка туда решает главная сессия.
-const donutOrder = {
-  'data-blue': { light: '#199AF0', dark: '#0B7ECB' },
-  'data-orchid': { light: '#C46BFF', dark: '#A139E5' },
-  'data-fuchsia-minor': { light: '#F391E2', dark: '#8A2178' },
-  'data-spring': { light: '#93E006', dark: '#567D0C' },
-  'data-arctic': { light: '#00AC7B', dark: '#197D61' },
-  'data-blue-mild': { light: '#52BAFF', dark: '#0C72B6' },
-  'data-malachite-minor': { light: '#00DDE0', dark: '#0C585A' },
-  'data-yellow-minor': { light: '#FFD37A', dark: '#493203' },
-  'data-yellow': { light: '#F3A912', dark: '#A16B00' },
-  'data-electric-blue': { light: '#528EFF', dark: '#2969E3' },
-  'data-fuchsia': { light: '#F155D7', dark: '#C427AA' },
-  'data-orange': { light: '#FF7024', dark: '#E85702' },
-  'data-malachite': { light: '#04C6C9', dark: '#007D80' },
-  'data-pink': { light: '#FF8FBC', dark: '#9B0D46' },
-  'data-blue-minor': { light: '#CFECFF', dark: '#0D3B59' },
-  'data-orchid-minor': { light: '#DEB7F7', dark: '#722BA1' },
-  'data-arctic-minor': { light: '#14CC98', dark: '#0E5944' },
-  'data-orange-minor': { light: '#FD9C68', dark: '#85380C' },
-  'data-electric-blue-minor': { light: '#8BB2FC', dark: '#1549AB' },
-  'data-red-minor': { light: '#FF8F9A', dark: '#9C1422' },
-  'data-green-minor': { light: '#28D247', dark: '#0D8523' },
-  'data-red': { light: '#FF3D51', dark: '#E31227' },
-  'data-yellow-dark': { light: '#CC8800', dark: '#BB7F07' },
-  'data-green': { light: '#24B23E', dark: '#108E26' },
-} as const;
-const donutTokens = Object.keys(donutOrder) as (keyof typeof donutOrder)[];
-const donutPaint = (theme: ThemeName, i: number) => {
-  const token = donutTokens[i % donutTokens.length];
-  return `var(--${token}, ${donutOrder[token][theme]})`;
-};
-// Кольцо: структура расходов на год, млн ₽, статьи от большей к меньшей.
-const expenseParts = [
-  ['Оплата труда', 179],
-  ['ИТ', 90],
-  ['Аренда', 50],
-  ['Маркетинг', 48],
-  ['Обучение', 12],
-  ['Связь', 9],
-  ['Командировки', 6],
-] as const;
 // Четыре варианта кольца, которые дизайнер выбрал 29.11. Прежние направления
 // 24.11 (как было, плитки, дуги, оттенки) убраны из лаборатории по её слову
 // 30.11. Обёртка их возможности сохраняет: ими пользуются дашборды.
@@ -544,7 +500,7 @@ function pieProps(s: Settings): PieChartProps {
   const structure = s.donutData === 'structure';
   const overrides = [s.color, s.secondary, s.extraColor1, s.extraColor2];
   const data = structure
-    ? expenseParts.map(([name, value], i) => ({
+    ? compositionSamples.expenses.items.map(({ name, value }, i) => ({
         name,
         value: s.pieEmpty ? 0 : value,
         color: overrides[i] || donutPaint(s.theme, i),

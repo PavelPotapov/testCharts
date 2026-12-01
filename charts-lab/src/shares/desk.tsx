@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import {
   SharesBar,
   SharesColumns,
@@ -12,6 +12,8 @@ import {
 } from '@chart-lab/charts/shares';
 import { chartThemes, type ThemeName } from '@chart-lab/charts/theme';
 import { formatNumber } from '@chart-lab/charts/format';
+import { compositionSamples } from '../composition/demo-data';
+import { SharesCardFrame, SharesDots, SharesOpen as Open, SharesValue as Big } from './presentation';
 
 // Пять вариантов долей, выбранных дизайнером 29.11 по эскизам «Доли полосой»
 // (Графики/Варианты 28.11). Здесь те же карточки на Recharts: полоса и столбики через BarChart,
@@ -87,15 +89,7 @@ const datasets: Record<DataKind, Dataset> = {
     whole: 'всех расходов',
     note: () => '+30 млн ₽ к 2025',
     order: 'desc',
-    parts: [
-      { name: 'Оплата труда', value: 179 },
-      { name: 'ИТ', value: 90 },
-      { name: 'Аренда', value: 50 },
-      { name: 'Маркетинг', value: 48 },
-      { name: 'Обучение', value: 12 },
-      { name: 'Связь', value: 9 },
-      { name: 'Командировки', value: 6 },
-    ],
+    parts: compositionSamples.expenses.items.map(({ name, value }) => ({ name, value })),
   },
   statuses: {
     title: 'Инициативы по статусам',
@@ -200,37 +194,12 @@ const shareText = (P: Prepared, part: SharePart, digits: 0 | 1) => (
 
 /* ---------- Кусочки карточки ---------- */
 function Card({ look, wide, title, children, onClick }: { look: Look; wide: boolean; title: string; children: ReactNode; onClick?: () => void }) {
-  const style = { width: wide ? 510 : 250, height: 250, '--glow': Math.round(look.glow * 26) + '%' } as CSSProperties;
   return (
-    <article className="sv-card" style={style} onClick={onClick}>
-      <header className="sv-head">
-        <h3>{title}</h3>
-        <span className="sv-period">
-          2026
-          <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-            <path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-          </svg>
-        </span>
-      </header>
-      <div className="sv-body" style={wide ? undefined : undefined}>
-        {children}
-      </div>
-    </article>
+    <SharesCardFrame wide={wide} title={title} period="2026" glow={look.glow} onClick={onClick}>
+      {children}
+    </SharesCardFrame>
   );
 }
-const Open = () => (
-  <span className="sv-open" aria-hidden="true">
-    <svg width="14" height="14" viewBox="0 0 16 16">
-      <path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  </span>
-);
-const Big = ({ value, unit, size }: { value: number; unit: string; size: number }) => (
-  <span className="sv-num" style={{ fontSize: size, lineHeight: size + 6 + 'px' }}>
-    {formatNumber(value)}
-    {unit && <small>{unit}</small>}
-  </span>
-);
 /** Число под графиком в 250: крупно и подпись строкой, кнопка справа */
 function Foot({ value, unit, note }: { value: number; unit: string; note: ReactNode }) {
   return (
@@ -288,22 +257,6 @@ export function useActive(def: 'first' | 'none') {
 type Sel = ReturnType<typeof useActive>;
 
 /* ---------- Тонкие капсулы и точки (второй пример дизайнера), цвета SDDS с яркой выбранной ---------- */
-function Dots({ P, parts, active, sel, grid, digits }: { P: Prepared; parts: SharePart[]; active: string | null; sel: Sel; grid: boolean; digits: 0 | 1 }) {
-  return (
-    <div className={'sv-dots' + (grid ? ' grid' : '')} onMouseLeave={() => sel.setHover(null)}>
-      {parts.map((p) => {
-        const on = p.key === active;
-        return (
-          <span key={p.key} className={'sv-dot-item' + (on ? ' on' : '')} onMouseEnter={() => sel.setHover(p.key)} title={p.members?.join(', ')}>
-            <i style={{ background: p.color }} />
-            <span className="sv-clip">{p.name}</span>
-            <b style={on && P.statuses ? { color: statusText[P.toneOf(p.key)] } : undefined}>{formatShare(p.share, digits)}</b>
-          </span>
-        );
-      })}
-    </div>
-  );
-}
 function CapsCard({ look, wide, sel, soft }: { look: Look; wide: boolean; sel: Sel; soft: boolean }) {
   const P = prepare(look);
   const active = sel.pick(P.parts);
@@ -334,7 +287,14 @@ function CapsCard({ look, wide, sel, soft }: { look: Look; wide: boolean; sel: S
           chartTheme={chartThemes[look.theme]}
         />
       </div>
-      <Dots P={P} parts={parts} active={active} sel={sel} grid={!wide && P.statuses} digits={look.digits} />
+      <SharesDots
+        parts={parts}
+        active={active}
+        grid={!wide && P.statuses}
+        digits={look.digits}
+        activeTextColor={P.statuses ? (key) => statusText[P.toneOf(key)] : undefined}
+        onHover={sel.setHover}
+      />
       <span className="sv-corner">
         <Open />
       </span>

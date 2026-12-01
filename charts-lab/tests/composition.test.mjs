@@ -1,11 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { findCategoryIndex, groupCategories, normalizeCategories, otherCategoryKey } from '../lib/core/composition.js';
-import { keepShares, prepareShares, roundShares } from '@chart-lab/charts/shares';
+import { formatShare, keepShares, prepareShares, roundShares } from '@chart-lab/charts/shares';
 
 const row = (name, value, id) => ({ name, value, id });
 const valuesOf = (parts) => parts.map(({ value }) => value);
 const valueTotal = (parts) => valuesOf(parts).reduce((total, value) => total + value, 0);
+
+test('a positive category rounded to zero keeps its meaning at either precision', () => {
+  for (const [digits, label] of [[0, '<1%'], [1, '<0,1%']]) {
+    const [, tiny] = prepareShares([row('A', 9999), row('B', 1)], { digits });
+    assert.equal(formatShare(tiny.share, digits, tiny.value > 0), label);
+  }
+  assert.equal(formatShare(0), '0%');
+});
 
 test('equal labels with distinct ids keep their values and distinct keys', () => {
   const parts = prepareShares([row('A', 20, 'a1'), row('A', 40, 'a2')]);

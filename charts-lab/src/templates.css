@@ -45,8 +45,7 @@
   color: var(--text-secondary, var(--ink));
   font-size: .88rem;
 }
-.template-groups,
-.template-composition-grid {
+.template-groups {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px 12px;
@@ -56,14 +55,11 @@
   min-width: 0;
 }
 .template-composition {
-  grid-column: span 2;
+  grid-column: 1 / -1;
 }
 .template-groups-all,
 .template-groups-plan {
   grid-template-columns: minmax(0, 1fr);
-}
-.template-groups-all .template-composition {
-  grid-column: 1 / -1;
 }
 .template-plan-grid {
   display: flex;
@@ -81,6 +77,15 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(64px, .4fr);
   gap: 12px;
+}
+.template-composition-options {
+  max-width: 400px;
+  margin-bottom: 12px;
+}
+.template-composition-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
 }
 .template-area-example {
   container-type: inline-size;
@@ -350,9 +355,6 @@
   .template-groups {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr);
   }
-  .template-groups-structure {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
-  }
   .template-groups-all {
     grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
   }
@@ -362,17 +364,10 @@
   .template-groups-plan {
     grid-template-columns: minmax(0, 1fr);
   }
-  .template-composition {
-    grid-column: auto;
-  }
 }
 @media (max-width: 639px) {
-  .template-groups,
-  .template-composition-grid {
+  .template-groups {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .template-composition {
-    grid-column: auto;
   }
   .template-plan-detail {
     --detail-gutter: 12px;

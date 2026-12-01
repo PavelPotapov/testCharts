@@ -1,0 +1,60 @@
+import { Suspense } from 'react';
+import type { ThemeName } from '@chart-lab/charts/theme';
+import { PlanTemplateDetails, TemplateRange, TemplateReset, TemplateSegment, TemplateSizePreviews } from '../PlanTemplateDetails';
+import { compositionSamples } from './demo-data';
+import { compositionPartLimit } from './data';
+import { compositionScenarios, compositionSizes, initialCompositionSample, useCompositionSample } from './sample-settings';
+import { compositionViews } from './views';
+
+const precisionOptions = [[0, '45%'], [1, '45,4%']] as const;
+
+function CompositionDetails({ theme, kind }: { theme: ThemeName; kind: keyof typeof compositionViews }) {
+  const { Card } = compositionViews[kind];
+  const { sample: { scenario, digits, maxParts }, setSample } = useCompositionSample();
+  const data = compositionSamples[scenario];
+  return (
+    <PlanTemplateDetails
+      controls={
+        <>
+          <TemplateSegment
+            label="Данные"
+            value={scenario}
+            options={compositionScenarios}
+            onChange={(scenario) => setSample((sample) => ({ ...sample, scenario }))}
+          />
+          <TemplateSegment
+            label="Проценты"
+            value={digits}
+            options={precisionOptions}
+            onChange={(digits) => setSample((sample) => ({ ...sample, digits }))}
+          />
+          <TemplateRange
+            label="Максимум частей с «Прочим»"
+            value={maxParts}
+            min={compositionPartLimit.min}
+            max={compositionPartLimit.max}
+            step={1}
+            format={String}
+            onChange={(maxParts) => setSample((sample) => ({ ...sample, maxParts }))}
+          />
+          <TemplateReset onReset={() => setSample((sample) => ({ ...initialCompositionSample, size: sample.size }))} />
+        </>
+      }
+    >
+      <Suspense fallback={<p role="status">Загрузка графика…</p>}>
+        <TemplateSizePreviews
+          sizes={compositionSizes}
+          render={(size) => <Card key={scenario} data={data} size={size} theme={theme} digits={digits} maxParts={maxParts} />}
+        />
+      </Suspense>
+    </PlanTemplateDetails>
+  );
+}
+
+export function RingDetails({ theme }: { theme: ThemeName }) {
+  return <CompositionDetails theme={theme} kind="ring" />;
+}
+
+export function BarsDetails({ theme }: { theme: ThemeName }) {
+  return <CompositionDetails theme={theme} kind="bars" />;
+}

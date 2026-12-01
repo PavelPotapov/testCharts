@@ -7,6 +7,8 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type KeyboardEvent,
+  type MouseEvent,
 } from 'react';
 import {
   Bar,
@@ -22,7 +24,7 @@ import {
   type RechartsTheme,
   type TooltipContentProps,
 } from 'recharts';
-import { groupCategories, normalizeCategories, roundShares, type CategoryInput } from './core/composition.js';
+import { formatShare, groupCategories, normalizeCategories, roundShares, type CategoryInput } from './core/composition.js';
 import { formatNumber } from './format.js';
 import { animation, type Motion } from './shared.js';
 import { ChartTooltip } from './tooltip.js';
@@ -109,13 +111,7 @@ export function prepareShares(data: ShareInput[], o: ShareOptions = {}): SharePa
   return parts.map((part, i) => ({ ...part, share: shares[i] }));
 }
 
-const shareFormats = [0, 1].map(
-  (d) => new Intl.NumberFormat('ru-RU', { minimumFractionDigits: d, maximumFractionDigits: d })
-);
-/** «45,4%» или «45%»: в одной полосе у всех процентов одинаковое число знаков */
-export function formatShare(share: number, digits: 0 | 1 = 0) {
-  return shareFormats[digits].format(share) + '%';
-}
+export { formatShare };
 
 /**
  * Ширина частей в пикселях: зазоры вычтены, мелкая часть не уже minWidth,
@@ -165,6 +161,7 @@ interface PartLook {
   radius: number;
   rounding: ShareRounding;
   enter: (key: string) => void;
+  pick?: (key: string) => void;
   /** Поле наведения выше и ниже видимой полосы, px */
   hit: number;
   /** Бледнить остальные части при наведении */
@@ -180,10 +177,11 @@ const PartContext = createContext<PartLook>({
   dim: true,
 });
 
-function PartRect({ part, x, y, width, height, fill }: BarShapeProps & { part: number }) {
+function PartRect({ partKey, x, y, width, height, fill }: BarShapeProps & { partKey: string }) {
   const look = useContext(PartContext);
+  const part = look.keys.indexOf(partKey);
   const h = height - look.hit * 2;
-  if (!(width > 0) || !(h > 0)) return null;
+  if (part === -1 || !(width > 0) || !(h > 0)) return null;
   const r = Math.max(0, Math.min(look.radius, width / 2, h / 2));
   const first = part === 0;
   const last = part === look.keys.length - 1;
@@ -191,10 +189,9 @@ function PartRect({ part, x, y, width, height, fill }: BarShapeProps & { part: n
     look.rounding === 'ends'
       ? [first ? r : 0, last ? r : 0, last ? r : 0, first ? r : 0]
       : [r, r, r, r];
-  const key = look.keys[part];
-  const dimmed = look.dim && look.active != null && look.active !== key;
+  const dimmed = look.dim && look.active != null && look.active !== partKey;
   return (
-    <g onMouseEnter={() => look.enter(key)}>
+    <g onMouseEnter={() => look.enter(partKey)} onClick={look.pick && (() => look.pick?.(partKey))}>
       {look.hit > 0 && <rect x={x} y={y} width={width} height={height} fill="transparent" />}
       <Rectangle
         x={x}
@@ -236,6 +233,8 @@ export interface SharesBarProps {
   activeKey?: string | null;
   /** Ключ SharePart или null, когда выбор снят. Исходный id доступен в части. */
   onActiveChange?: (key: string | null) => void;
+  /** Щелчок по сегменту, включая поле hit. */
+  onPartClick?: (key: string) => void;
   /** Подсказка Recharts у курсора: сумма и доля */
   tooltip?: false | { unit?: string; digits?: 0 | 1 };
   motion?: Motion;
@@ -255,6 +254,7 @@ export function SharesBar({
   dim = true,
   activeKey,
   onActiveChange,
+  onPartClick,
   tooltip = false,
   motion,
   chartTheme,
@@ -280,10 +280,10 @@ export function SharesBar({
     });
     return [row];
   }, [widths, gap, n, title, keySignature]);
-  const shapes = useMemo(
-    () => Array.from({ length: n }, (_, i) => (props: BarShapeProps) => <PartRect {...props} part={i} />),
-    [n]
-  );
+  const shapes = useMemo(() => {
+    const keys: string[] = JSON.parse(keySignature);
+    return keys.map((partKey) => (props: BarShapeProps) => <PartRect {...props} partKey={partKey} />);
+  }, [keySignature]);
   const onActiveRef = useRef(onActiveChange);
   onActiveRef.current = onActiveChange;
   const enter = useCallback((key: string) => onActiveRef.current?.(key), []);
@@ -291,9 +291,9 @@ export function SharesBar({
     () => {
       const keys = parts.map((p) => p.key);
       const active = activeKey != null && keys.includes(activeKey) ? activeKey : null;
-      return { active, keys, radius, rounding, enter, hit, dim };
+      return { active, keys, radius, rounding, enter, pick: onPartClick, hit, dim };
     },
-    [activeKey, parts, radius, rounding, enter, hit, dim]
+    [activeKey, parts, radius, rounding, enter, onPartClick, hit, dim]
   );
   const partsRef = useRef(parts);
   partsRef.current = parts;
@@ -423,9 +423,9 @@ export function clipText(text: string, max: number, size = 12) {
   return out.trimEnd() + '…';
 }
 
-const ink = 'var(--text-primary, #13181bf5)';
-const secondary = 'var(--text-secondary, #485056b0)';
-const accentText = 'var(--text-accent, #0b7ecb)';
+const ink = 'var(--text-primary, var(--ink, #13181bf5))';
+const secondary = 'var(--text-secondary, var(--secondary, #485056b0))';
+const accentText = 'var(--text-accent, var(--accent, #0b7ecb))';
 const accentPlate = 'color-mix(in oklch, var(--data-blue, #199AF0) 12%, transparent)';
 
 interface ShareRow {
@@ -461,7 +461,7 @@ interface LabelSlot {
   y?: number | string;
   width?: number | string;
   height?: number | string;
-  index?: number;
+  value?: unknown;
 }
 const num = (v: number | string | undefined) => Number(v ?? 0);
 
@@ -482,10 +482,99 @@ export interface SharesListProps {
   showValues?: boolean;
   digits?: 0 | 1;
   activeKey?: string | null;
+  /** Закреплённая строка для состояния кнопки. */
+  pinnedKey?: string | null;
   /** Ключ SharePart или null, когда выбор снят. Исходный id доступен в части. */
   onActiveChange?: (key: string | null) => void;
+  /** Щелчок по любой точке строки. Название строки также доступно с клавиатуры. */
+  onPartClick?: (key: string) => void;
   motion?: Motion;
   chartTheme?: RechartsTheme;
+}
+
+interface ListLook {
+  byKey: Map<string, { part: SharePart; index: number }>;
+  width: number;
+  nameWidth: number;
+  valueWidth: number;
+  barHeight: number;
+  radius: number;
+  digits: 0 | 1;
+  activeKey: SharesListProps['activeKey'];
+  pinnedKey: SharesListProps['pinnedKey'];
+  colorOf: SharesListProps['colorOf'];
+  onActiveChange: SharesListProps['onActiveChange'];
+  onPartClick: SharesListProps['onPartClick'];
+}
+const ListContext = createContext<ListLook | null>(null);
+
+function ListRect({ payload, x, y, width, height }: BarShapeProps) {
+  const look = useContext(ListContext);
+  const key = (payload as ShareRow | undefined)?.key;
+  // Recharts может дорисовывать прежний набор строк после изменения состава.
+  const item = key === undefined ? undefined : look?.byKey.get(key);
+  if (!look || !item) return null;
+  const { part, index } = item;
+  const w = Math.max(width ?? 0, look.barHeight);
+  const radius = Math.min(look.radius, look.barHeight / 2, w / 2);
+  return (
+    <Rectangle
+      x={x}
+      y={y}
+      width={w}
+      height={height}
+      radius={radius}
+      style={{ fill: look.colorOf?.(part, index) ?? part.color }}
+      onClick={look.onPartClick && ((event) => {
+        event.stopPropagation();
+        look.onPartClick?.(part.key);
+      })}
+    />
+  );
+}
+
+// Стабильный тип компонента сохраняет узел подписи между нажатием и отпусканием мыши.
+function ListLabels(slot: LabelSlot) {
+  const look = useContext(ListContext);
+  const part = typeof slot.value === 'string' ? look?.byKey.get(slot.value)?.part : undefined;
+  if (!look || !part) return null;
+  const { nameWidth, valueWidth, width, digits, activeKey, pinnedKey, onActiveChange, onPartClick } = look;
+  const on = part.key === activeKey;
+  const y = num(slot.y) + num(slot.height) / 2;
+  const share = formatShare(part.share, digits, part.value > 0);
+  const interaction = onPartClick && {
+    role: 'button',
+    tabIndex: 0,
+    'aria-label': `${part.name}, ${share}`,
+    'aria-pressed': pinnedKey === part.key,
+    onFocus: () => onActiveChange?.(part.key),
+    onBlur: () => onActiveChange?.(null),
+    onClick: (event: MouseEvent<SVGTextElement>) => {
+      event.stopPropagation();
+      onPartClick(part.key);
+    },
+    onKeyDown: (event: KeyboardEvent<SVGTextElement>) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        onPartClick(part.key);
+      }
+    },
+  };
+  return (
+    <g>
+      <text {...interaction} x={0} y={y} dy="0.35em" fontSize={12} style={{ fill: on ? ink : secondary, fontWeight: on ? 600 : 400 }}>
+        {clipText(part.name, nameWidth - 4)}
+      </text>
+      <text x={width - valueWidth} y={y} dy="0.35em" textAnchor="end" fontSize={12} style={{ fill: on ? accentText : ink, fontWeight: 600 }}>
+        {share}
+      </text>
+      {valueWidth > 0 && (
+        <text x={width} y={y} dy="0.35em" textAnchor="end" fontSize={12} style={{ fill: secondary }}>
+          {formatNumber(part.value)}
+        </text>
+      )}
+    </g>
+  );
 }
 
 /**
@@ -503,85 +592,58 @@ export function SharesList({
   showValues = false,
   digits = 0,
   activeKey,
+  pinnedKey,
   onActiveChange,
+  onPartClick,
   motion,
   chartTheme,
 }: SharesListProps) {
   const [ref, width] = useWidth();
   const data = useMemo(() => rowsOf(parts), [parts]);
+  const byKey = useMemo(() => new Map(parts.map((part, index) => [part.key, { part, index }])), [parts]);
   const pctW = digits ? 44 : 36;
-  const valW = showValues ? 34 : 0;
+  const valueWidth = showValues ? 34 : 0;
   const height = rowHeight * parts.length;
   const max = Math.max(1, ...parts.map((p) => p.share));
-  const activeIndex = parts.findIndex((p) => p.key === activeKey);
-  const shape = useCallback(
-    (props: BarShapeProps) => {
-      const w = Math.max(props.width ?? 0, barHeight);
-      const r = Math.min(radius, barHeight / 2, w / 2);
-      const part = parts[props.originalDataIndex];
-      const fill = colorOf?.(part, props.originalDataIndex) ?? part.color;
-      return <Rectangle x={props.x} y={props.y} width={w} height={props.height} radius={r} style={{ fill }} />;
-    },
-    [barHeight, radius, parts, colorOf]
-  );
-  const name = (s: LabelSlot) => {
-    const i = s.index ?? 0;
-    const on = i === activeIndex;
-    return (
-      <text x={0} y={num(s.y) + num(s.height) / 2} dy="0.35em" fontSize={12} style={{ fill: on ? ink : secondary, fontWeight: on ? 600 : 400 }}>
-        {clipText(data[i]?.name ?? '', nameWidth - 4)}
-      </text>
-    );
+  const partAt = (event: MouseEvent<HTMLDivElement>) => {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    // Учитываем масштаб карточки: измеряем видимую высоту всего списка.
+    const index = Math.floor((event.clientY - bounds.top) * parts.length / bounds.height);
+    return parts[index]?.key;
   };
-  const share = (s: LabelSlot) => {
-    const i = s.index ?? 0;
-    const on = i === activeIndex;
-    const y = num(s.y) + num(s.height) / 2;
-    return (
-      <g>
-        <text x={width - valW} y={y} dy="0.35em" textAnchor="end" fontSize={12} style={{ fill: on ? accentText : ink, fontWeight: 600 }}>
-          {formatShare(data[i]?.share ?? 0, digits)}
-        </text>
-        {showValues && (
-          <text x={width} y={y} dy="0.35em" textAnchor="end" fontSize={12} style={{ fill: secondary }}>
-            {formatNumber(data[i]?.value ?? 0)}
-          </text>
-        )}
-      </g>
-    );
-  };
+  const look = { byKey, width, nameWidth, valueWidth, barHeight, radius, digits, activeKey, pinnedKey, colorOf, onActiveChange, onPartClick };
   const chart = (
     <div
       ref={ref}
       style={{ width: '100%', height }}
-      onMouseMove={onActiveChange && ((event) => {
-        const bounds = event.currentTarget.getBoundingClientRect();
-        // Строки одной высоты. Фактическая высота учитывает масштаб карточки на дашборде.
-        const index = Math.floor((event.clientY - bounds.top) * parts.length / bounds.height);
-        onActiveChange(parts[index]?.key ?? null);
-      })}
+      onMouseMove={onActiveChange && ((event) => onActiveChange(partAt(event) ?? null))}
       onMouseLeave={onActiveChange && (() => onActiveChange(null))}
+      onClick={onPartClick && ((event) => {
+        const key = partAt(event);
+        if (key !== undefined) onPartClick(key);
+      })}
     >
       {width > 0 && parts.length > 0 && (
-        <BarChart
-          width={width}
-          height={height}
-          data={data}
-          layout="vertical"
-          margin={{ top: 0, bottom: 0, left: nameWidth, right: pctW + valW + 8 }}
-          barSize={barHeight}
-          accessibilityLayer
-          title={title}
-          style={{ overflow: 'visible' }}
-        >
-          <XAxis type="number" hide domain={[0, max]} />
-          <YAxis type="category" dataKey="key" hide />
-          <Tooltip content={NoTip} cursor={false} isAnimationActive={false} />
-          <Bar dataKey="share" shape={shape} legendType="none" {...animation(motion)}>
-            <LabelList dataKey="name" content={name} />
-            <LabelList dataKey="share" content={share} />
-          </Bar>
-        </BarChart>
+        <ListContext.Provider value={look}>
+          <BarChart
+            width={width}
+            height={height}
+            data={data}
+            layout="vertical"
+            margin={{ top: 0, bottom: 0, left: nameWidth, right: pctW + valueWidth + 8 }}
+            barSize={barHeight}
+            accessibilityLayer
+            title={title}
+            style={{ overflow: 'visible' }}
+          >
+            <XAxis type="number" hide domain={[0, max]} />
+            <YAxis type="category" dataKey="key" hide />
+            <Tooltip content={NoTip} cursor={false} isAnimationActive={false} />
+            <Bar dataKey="share" shape={ListRect} legendType="none" {...animation(motion)}>
+              <LabelList dataKey="key" content={ListLabels} />
+            </Bar>
+          </BarChart>
+        </ListContext.Provider>
       )}
     </div>
   );

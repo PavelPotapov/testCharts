@@ -1,15 +1,12 @@
 import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { CardsPreview } from './Cards';
-import { RingCard } from './PieStage';
-import { donutLooks, initialSettings, type Settings } from './catalog';
+import type { Settings } from './catalog';
 import { initialLook as initialLine, variants as lines } from './line/variants';
-import { initialLook as initialShares, variants as shares, VariantCards } from './shares/desk';
-import { settingOptions } from './settingOptions';
 import './line/line.css';
-import './shares/shares.css';
 
 const TemplatePeriodPlan = lazy(() => import('./period-plan/TemplatePeriodPlan'));
 const TemplateArea = lazy(() => import('./area/TemplateArea'));
+const TemplateComposition = lazy(() => import('./composition/TemplateComposition'));
 
 const scenarios = [
   ['#templates', 'Все шаблоны'],
@@ -68,15 +65,12 @@ export default function Templates({
   openPie: () => void;
 }) {
   const lineSelection = useState(0);
-  const ringSelection = useState(0);
-  const sharesSelection = useState(0);
   const scenario = scenarios.find(([href]) => href === hash)?.[0] ?? '#templates';
   const showAll = scenario === '#templates';
   const showStructure = showAll || scenario === '#templates-structure';
   const groupsClass = 'template-groups' + (
     showAll ? ' template-groups-all' :
-    scenario === '#templates-plan' ? ' template-groups-plan' :
-    scenario === '#templates-structure' ? ' template-groups-structure' : ''
+    scenario === '#templates-plan' ? ' template-groups-plan' : ''
   );
 
   const skin = theme === 'dark' ? ' dark' : '';
@@ -127,30 +121,9 @@ export default function Templates({
           {showStructure && (
             <section className="template-composition" aria-labelledby="templates-structure-title">
               <h2 id="templates-structure-title">Состав целого</h2>
-              <div className="template-composition-grid">
-                <Example
-                  title="Кольцо"
-                  choices={settingOptions.donutLook.map(([, label]) => label)}
-                  selection={ringSelection}
-                  preview={(index) => {
-                    const [look] = settingOptions.donutLook[index];
-                    const settings = { ...initialSettings('pie'), ...donutLooks[look].settings, theme };
-                    return <RingCard key={look} width={250} settings={settings} />;
-                  }}
-                  details={<button className="template-text-button" onClick={openPie}>Настройки кольца в лаборатории</button>}
-                />
-                <Example
-                  title="Доли"
-                  choices={shares.map(({ name }) => name)}
-                  selection={sharesSelection}
-                  skin={'sv' + skin}
-                  preview={(index) => {
-                    const variant = shares[index];
-                    return <VariantCards key={variant.key} variant={variant} look={{ ...initialShares, theme }} compact />;
-                  }}
-                  details={<a href="#templates-shares">Размеры и настройки долей</a>}
-                />
-              </div>
+              <Suspense fallback={<p role="status">Загрузка шаблонов состава…</p>}>
+                <TemplateComposition theme={theme} openPie={openPie} />
+              </Suspense>
             </section>
           )}
         </div>
