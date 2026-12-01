@@ -883,8 +883,8 @@ function NumberRow({ look, f, end, compact = false }: { look: FocusLook; f: Focu
   return (
     <div style={{
       display: 'flex', alignItems: 'center', gap: compact ? 10 : 14, marginTop: compact ? 6 : 8,
-      // Месяц, ссылка возврата и план могут занимать три строки по 16 px и межстрочный зазор.
-      minHeight: compact ? 50 : undefined,
+      // Месяц, ссылка возврата и подпись «факта ещё нет» в узком слоте занимают до четырёх строк.
+      minHeight: compact ? 4 * 16 + 2 : undefined,
     }}>
       <Value look={look} f={f} size={compact ? 32 : 40} />
       <div style={{ flex: 1, minWidth: 0, fontSize: 12, lineHeight: '16px' }}>

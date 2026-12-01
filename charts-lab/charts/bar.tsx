@@ -468,14 +468,18 @@ export function BarChart({
     series.map((s) => s.key),
     isStack
   );
-  const scale =
-    mode === 'percent'
+  const targetValue = target?.value ?? 0;
+  // Recharts пересоздаёт SVG-столбцы и их открытые подсказки при смене ссылок на domain и ticks.
+  const scale = useMemo(
+    () => mode === 'percent'
       ? { domain: [0, 1] as [number, number], ticks: [0, 0.25, 0.5, 0.75, 1] }
       : niceScale(
-          Math.min(lo, target ? target.value : 0),
-          Math.max(hi, target ? target.value : 0),
+          Math.min(lo, targetValue),
+          Math.max(hi, targetValue),
           valueTicks ?? 5
-        );
+        ),
+    [mode, lo, hi, targetValue, valueTicks]
+  );
   const ownScale = mode === 'percent' || valueTicks != null || target != null;
   const valueAxis = {
     type: 'number' as const,

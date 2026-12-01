@@ -508,7 +508,6 @@ export function SharesList({
   chartTheme,
 }: SharesListProps) {
   const [ref, width] = useWidth();
-  const hover = useRowHover(parts, onActiveChange);
   const data = useMemo(() => rowsOf(parts), [parts]);
   const pctW = digits ? 44 : 36;
   const valW = showValues ? 34 : 0;
@@ -552,7 +551,17 @@ export function SharesList({
     );
   };
   const chart = (
-    <div ref={ref} style={{ width: '100%', height }}>
+    <div
+      ref={ref}
+      style={{ width: '100%', height }}
+      onMouseMove={onActiveChange && ((event) => {
+        const bounds = event.currentTarget.getBoundingClientRect();
+        // Строки одной высоты. Фактическая высота учитывает масштаб карточки на дашборде.
+        const index = Math.floor((event.clientY - bounds.top) * parts.length / bounds.height);
+        onActiveChange(parts[index]?.key ?? null);
+      })}
+      onMouseLeave={onActiveChange && (() => onActiveChange(null))}
+    >
       {width > 0 && parts.length > 0 && (
         <BarChart
           width={width}
@@ -564,7 +573,6 @@ export function SharesList({
           accessibilityLayer
           title={title}
           style={{ overflow: 'visible' }}
-          {...hover}
         >
           <XAxis type="number" hide domain={[0, max]} />
           <YAxis type="category" dataKey="key" hide />
