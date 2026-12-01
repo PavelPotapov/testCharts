@@ -59,8 +59,12 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  height: 40px;
+  min-height: 40px;
   margin-bottom: 12px;
+}
+.focus-screen.narrow .focus-screen-head {
+  flex-wrap: wrap;
+  row-gap: 8px;
 }
 .focus-screen-head h2 {
   margin: 0;
@@ -120,8 +124,7 @@
   gap: var(--focus-gap);
   grid-auto-flow: row dense;
 }
-/* Окно уже двух колонок: карточки в своём размере, сетка прокручивается вбок внутри своей области,
-   заголовок с кнопками остаётся в окне. Поле 4 снаружи сетки, чтобы рамка фокуса у края не обрезалась */
+/* Отступ сохраняет видимость рамки фокуса внутри прокручиваемой области. */
 .focus-screen.narrow .focus-screen-grid {
   overflow-x: auto;
   margin: -4px;
@@ -151,10 +154,8 @@
   width: var(--focus-cell);
   height: var(--focus-cell);
 }
-/* Пара делит ячейку поровну: 114 и 114 в ячейке 240, 120 и 120 в 250. Промежуток внутри карточки
-   не меньше 4 вместо 6, чтобы заголовок в две строки и точки прогресса влезли в 114.
-   Когда место есть, его делит space-between карточки, и вид тот же, что с промежутком 6 */
 .focus-screen-stack .focus-screen-kpi > article {
   height: calc((var(--focus-cell) - var(--focus-gap)) / 2);
+  /* Две строки заголовка и точки прогресса помещаются в половину ячейки 240 px. */
   gap: 4px !important;
 }

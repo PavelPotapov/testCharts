@@ -1,0 +1,59 @@
+import type { ThemeName } from '@chart-lab/charts/theme';
+import { PlanTemplateDetails, TemplateRange, TemplateReset, TemplateSegment, TemplateSizePreviews } from '../PlanTemplateDetails';
+import { TrendPairCard } from './TrendPairCard';
+import { trendDemoMotionEnabled, trendSamples } from './demo-data';
+import { trendScenarios } from './sample-options';
+import { initialTrendPairSample, trendPairSizes, useTrendSamples } from './sample-settings';
+
+const curveOptions = [
+  ['straight', 'Ломаная'],
+  ['smooth', 'Плавная'],
+] as const;
+
+export default function TrendPairDetails({ theme }: { theme: ThemeName }) {
+  const { sample: { scenario, stroke, curve }, setSample } = useTrendSamples();
+  return (
+    <PlanTemplateDetails
+      controls={
+        <>
+          <TemplateSegment
+            label="Данные"
+            value={scenario}
+            options={trendScenarios}
+            onChange={(scenario) => setSample((sample) => ({ ...sample, scenario }))}
+          />
+          <TemplateSegment
+            label="Линия"
+            value={curve}
+            options={curveOptions}
+            onChange={(curve) => setSample((sample) => ({ ...sample, curve }))}
+          />
+          <TemplateRange
+            label="Толщина линии"
+            value={stroke}
+            min={1.5}
+            max={4}
+            step={0.5}
+            format={(value) => value.toLocaleString('ru-RU') + ' px'}
+            onChange={(stroke) => setSample((sample) => ({ ...sample, stroke }))}
+          />
+          <TemplateReset onReset={() => setSample((sample) => ({ ...initialTrendPairSample, size: sample.size }))} />
+        </>
+      }
+    >
+      <TemplateSizePreviews
+        sizes={trendPairSizes}
+        render={(size) => (
+          <TrendPairCard
+            key={scenario}
+            data={trendSamples[scenario]}
+            size={size}
+            theme={theme}
+            appearance={{ stroke, curve }}
+            motion={trendDemoMotionEnabled()}
+          />
+        )}
+      />
+    </PlanTemplateDetails>
+  );
+}

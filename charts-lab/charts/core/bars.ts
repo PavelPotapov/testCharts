@@ -1,56 +1,71 @@
-// Логика столбцов без React: выбор по категории, прошлый период, верх подсказки.
-// Вынесена отдельно, чтобы её можно было проверить тестами без отрисовки.
+import { monthIndex, shortMonthLabel } from '../format.js';
 
-type Row = Record<string, unknown>;
+import type { Row } from '../shared.js';
 
-/** Номер строки с этой категорией. Нет категории или строки с ней, тогда undefined */
 export function rowOfCategory(
   data: readonly Row[],
   categoryKey: string,
-  category: string | null | undefined
+  category: Row[string] | undefined
 ): number | undefined {
   if (category == null) return undefined;
-  const index = data.findIndex((row) => String(row[categoryKey] ?? '') === category);
+  const index = data.findIndex((row) => row[categoryKey] === category);
   return index >= 0 ? index : undefined;
 }
 
-/** Категория строки по её номеру, чтобы выбор держался за категорию, а не за позицию */
 export function categoryAt(
   data: readonly Row[],
   categoryKey: string,
   index: number
-): string | undefined {
-  const row = data[index];
-  return row == null ? undefined : String(row[categoryKey] ?? '');
+): string | number | undefined {
+  return data[index]?.[categoryKey] ?? undefined;
 }
 
-/**
- * Прошлый период для строки: та, что стоит перед ней в исходном порядке данных,
- * а не в отсортированном. У первого периода прошлого нет, тогда undefined
- */
-export function previousInOrder<T extends Row>(
+function calendarMonth(label: unknown): number {
+  const text = String(label ?? '').trim().toLowerCase().replace(/\.$/, '');
+  const index = monthIndex(text);
+  return index >= 0 && shortMonthLabel(index + 1) === text ? index : -1;
+}
+
+/** Короткие подписи одного года позволяют найти прошлый месяц при любом порядке строк. */
+export function previousMonth<T extends Row>(
   source: readonly T[],
   row: T | undefined,
   categoryKey: string
 ): T | undefined {
-  if (row == null) return undefined;
-  const index = source.findIndex((r) => String(r[categoryKey] ?? '') === String(row[categoryKey] ?? ''));
-  return index > 0 ? source[index - 1] : undefined;
+  if (!row) return undefined;
+  const label = row[categoryKey];
+  const index = rowOfCategory(source, categoryKey, label);
+  if (index == null) return undefined;
+  const month = calendarMonth(label);
+  if (month === 0) return undefined;
+  if (month > 0) return source.find((item) => calendarMonth(item[categoryKey]) === month - 1);
+  // Для произвольных подписей периодов используется исходный порядок.
+  return source[index - 1];
 }
 
-/**
- * Верх категории для подсказки над столбцом, в единицах оси значений.
- * Обычные столбцы: наибольшее значение. Стопка: сумма положительных.
- * Стопка в долях (режим 100%): ось от 0 до 1, верх всегда 1
- */
+export function percentChange(value: unknown, previous: unknown): number | undefined {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return undefined;
+  if (typeof previous !== 'number' || !Number.isFinite(previous) || previous === 0) return undefined;
+  return ((value - previous) / Math.abs(previous)) * 100;
+}
+
+/** Верх категории в единицах оси, включая нормированную до 1 стопку. */
 export function tooltipPeak(values: readonly number[], stack: boolean | 'share' = false): number {
-  const shown = values.filter((v) => Number.isFinite(v));
-  if (stack === 'share') return shown.some((v) => v > 0) ? 1 : 0;
-  if (stack) return shown.filter((v) => v > 0).reduce((a, b) => a + b, 0);
+  const shown = values.filter((value) => Number.isFinite(value));
+  if (stack === 'share') {
+    // Recharts expand нормирует по сумме со знаком. При сумме 0 остаются исходные сегменты.
+    let sum = 0;
+    let peak = 0;
+    for (const value of shown) {
+      sum += value;
+      peak = Math.max(peak, sum);
+    }
+    return sum === 0 ? Math.min(1, peak) : 1;
+  }
+  if (stack) return shown.filter((value) => value > 0).reduce((sum, value) => sum + value, 0);
   return Math.max(0, ...shown);
 }
 
-/** Точка подсказки по вертикали в границах области графика */
 export function clampToPlot(top: number, plot?: { y: number; height: number }): number {
   if (!plot) return top;
   return Math.min(Math.max(top, plot.y), plot.y + plot.height);

@@ -7,8 +7,7 @@ import './focus-screen.css';
 // Сетка как в кадре Pixso: колонки по 240, зазор 12, широкий виджет M в две колонки, L два на два.
 // Для сравнения с гайдом ячейка 250 и зазор 10, тогда карточки лаборатории стоят в своём размере.
 // Колонок столько, сколько влезает по ширине, от двух (широкому виджету нужны две) до четырёх.
-// Если и две не влезают, карточки остаются в своём размере, а сетка прокручивается вбок внутри своей области:
-// заголовок с кнопками и вся страница помещаются в окно.
+// Когда две колонки шире окна, прокручивается только сетка.
 // Экран только раскладывает карточки: данные и вид каждой приходят в списке widgets
 
 export type FocusSlotSize = 's' | 'm' | 'l';
@@ -23,7 +22,7 @@ export type FocusWidget =
   | { key: string; size: FocusSlotSize; card: ReactNode }
   /** Одна карточка с числом на всю ячейку S. */
   | { key: string; kpi: FocusKpi }
-  /** Две компактные карточки с числами одна над другой в одной ячейке S, высота поровну. */
+  /** Две компактные карточки с числами одинаковой высоты в одной ячейке S. */
   | { key: string; kpis: [FocusKpi, FocusKpi] };
 
 export interface FocusScreenProps {
@@ -100,21 +99,18 @@ function Slot({ widget, theme, cell, gap }: { widget: FocusWidget; theme: ThemeN
 export function FocusScreen({ theme, widgets, title = 'В фокусе', cell = 240, tools = true, onAdd, onTune }: FocusScreenProps) {
   const gap = cell === 250 ? 10 : 12;
   const ref = useRef<HTMLElement>(null);
-  const [cols, setCols] = useState(4);
-  // Уже двух колонок: сетка прокручивается вбок в своей области
-  const [narrow, setNarrow] = useState(false);
+  const [width, setWidth] = useState<number>();
+  const cols = width === undefined ? 4 : Math.max(2, Math.min(4, Math.floor((width + gap) / (cell + gap))));
+  const narrow = width !== undefined && width < 2 * cell + gap;
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const update = () => {
-      setCols(Math.max(2, Math.min(4, Math.floor((el.clientWidth + gap) / (cell + gap)))));
-      setNarrow(el.clientWidth < 2 * cell + gap);
-    };
+    const update = () => setWidth(el.clientWidth);
     update();
     const ro = new ResizeObserver(update);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [cell, gap]);
+  }, []);
   const vars = {
     '--focus-cell': cell + 'px',
     '--focus-gap': gap + 'px',
@@ -137,7 +133,12 @@ export function FocusScreen({ theme, widgets, title = 'В фокусе', cell = 
             </span>
           )}
         </div>
-        <div className="focus-screen-grid">
+        <div
+          className="focus-screen-grid"
+          role={narrow ? 'region' : undefined}
+          aria-label={narrow ? 'Сетка виджетов' : undefined}
+          tabIndex={narrow ? 0 : undefined}
+        >
           {widgets.map((w) => (
             <Slot key={w.key} widget={w} theme={theme} cell={cell} gap={gap} />
           ))}

@@ -1,12 +1,20 @@
-import { Suspense } from 'react';
 import { kpiLinearPace } from '@chart-lab/charts/kpi';
 import type { ThemeName } from '@chart-lab/charts/theme';
-import { FocusBeside, FocusCompactBeside, type FocusData, type FocusLook } from '../bars/focus';
-import { initialLook as lineLook, variants as lineVariants } from '../line/variants';
-import { initialLook as areaLook, variants as areaVariants } from '../area/focus';
+import { initialLook as lineLook } from '../line/variant-options';
+import { QuotesCard } from '../line/variants';
+import { ForecastExample } from '../forecast/ForecastExample';
+import { GapAreaCard, PaceAreaCard } from '../area/AreaPlanCard';
+import { areaDemoData } from '../area/demo-data';
+import { areaDemoMotionEnabled } from '../area/focus';
+import { PeriodPlanCard } from '../period-plan/PeriodPlanCard';
+import { months } from '../data/monthly';
+import { demoSales } from '../period-plan/demo-data';
 import { initialLook as sharesLook, useActive, variants as sharesVariants } from '../shares/desk';
-import { RingCard, compareSettings } from '../PieStage';
-import { initialSettings, type DonutLook } from '../catalog';
+import { CompositionRingCard } from '../composition/CompositionRingCard';
+import { CompositionSharesCard } from '../composition/CompositionSharesCard';
+import { compositionSamples } from '../composition/demo-data';
+import { TrendPairCard } from '../trend/TrendPairCard';
+import { trendDemoMotionEnabled, trendSamples } from '../trend/demo-data';
 import { FocusScreen, type FocusCell, type FocusKpi, type FocusWidget } from './FocusScreen';
 import '../line/line.css';
 import '../area/area.css';
@@ -14,11 +22,9 @@ import '../shares/shares.css';
 
 // Демо экрана «В фокусе»: те же виджеты и в том же порядке, что на дашборде со всеми графиками
 // (статичная страница /dashboard/ из PR #3). Данные выдуманные, на 25.11.2026: ноябрь текущий.
-// Карточки линии, области, долей и кольца берутся со страниц лаборатории с их настройками по умолчанию
-// и пока несут свои демо-данные внутри. Карточки с числами и «Фокус» получают данные отсюда
+// Столбцы, области, сравнение рядов, кольца и полосы используют те же карточки и данные, что и в галерее шаблонов.
 
 const RUB = 'млн ₽';
-const months = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 const points = (values: number[]) => values.map((value, i) => ({ label: months[i], value }));
 const pace = kpiLinearPace('2026-01-01', '2026-12-31', new Date('2026-11-25'));
 
@@ -57,64 +63,18 @@ export const demoKpi = {
   vacancies: { accent: 'electric-blue', variant: 'compact', title: 'Закрыто вакансий', subtitle: 'Январь–ноябрь 2026', value: 452, unit: '', plan: 520, expected: pace },
 } satisfies Record<string, FocusKpi>;
 
-/** Продажи по месяцам для «Фокуса»: у декабря факта ещё нет */
-const sales = [38, 46, 42, 58, 54, 71, 68, 83, 76, 89, 84, null];
-const salesPlan = [30, 32, 39, 36, 47, 50, 46, 60, 64, 61, 70, 74];
-export const demoSales: FocusData = {
-  title: 'Продажи',
-  rows: months.map((month, i) => ({ month, actual: sales[i], plan: salesPlan[i] })),
-  current: 'ноя',
-  plan: 70,
-  unit: RUB,
-  year: 2026,
-  better: 'up',
-};
-
-/** Столбцы «Фокус» как на странице столбцов по умолчанию, кнопка рядом с графиком, без таблицы */
-const barsLook = (theme: ThemeName): FocusLook => ({
-  button: 'beside',
-  foot: 'progress',
-  plan: 'above',
-  labels: false,
-  current: 'bold',
-  theme,
-  bandFill: 64,
-  radius: 8,
-  muted: 0.28,
-  glow: 0.35,
-  table: false,
-});
-
-// Вид карточек линии и области как на их страницах по умолчанию
-function Line({ id, theme, wide }: { id: string; theme: ThemeName; wide: boolean }) {
-  const v = lineVariants.find((x) => x.id === id);
-  return v ? <v.Card look={{ ...lineLook, theme }} wide={wide} /> : null;
-}
-function Area({ id, theme, slot }: { id: 'pace' | 'gap'; theme: ThemeName; slot: 's' | 'm' | 'l' }) {
-  const v = areaVariants.find((x) => x.id === id);
-  return v ? <v.Card look={{ ...areaLook, theme }} slot={slot} /> : null;
-}
-function Shares({ id, theme, wide, def }: { id: string; theme: ThemeName; wide: boolean; def?: 'first' | 'none' }) {
-  const v = sharesVariants.find((x) => x.key === id);
-  const sel = useActive(def ?? v?.def ?? 'first');
-  return v ? <>{v.render({ ...sharesLook, theme }, wide, sel)}</> : null;
-}
-// Доли по правилу дизайнера 30.11: по умолчанию ни одна не выбрана, все своими цветами, в центре итог.
-// Навели или нажали: выбранная яркая, остальные своими цветами, но приглушённо (тон soft), а не серым
-
-/** Кольцо: вариант со страницы сравнения кольца, данные и настройки лаборатории по умолчанию. PieChart грузится лениво */
-function Ring({ look, theme, wide }: { look: DonutLook; theme: ThemeName; wide: boolean }) {
-  const settings = compareSettings({ ...initialSettings('pie'), theme }, look);
-  return (
-    <Suspense fallback={null}>
-      <RingCard width={wide ? 510 : 250} settings={{ ...settings, donutTone: 'soft' }} />
-    </Suspense>
-  );
+function Mosaic({ theme }: { theme: ThemeName }) {
+  const variant = sharesVariants.find(({ key }) => key === 'mosaic');
+  const selection = useActive();
+  return variant ? <>{variant.render({ ...sharesLook, theme }, true, selection)}</> : null;
 }
 
 /** Виджеты экрана по порядку: сверху карточки с числами, дальше широкие графики, узкие, большая область */
 export function focusDemoWidgets(theme: ThemeName): FocusWidget[] {
   const k = demoKpi;
+  const expenses = compositionSamples.expenses;
+  const { pace: paceArea, gap: gapArea } = areaDemoData.ok;
+  const areaMotion = areaDemoMotionEnabled();
   return [
     { key: 'kpi-pair', kpis: [k.budgetYear, k.expenses] },
     { key: 'kpi-people', kpi: k.people },
@@ -122,22 +82,20 @@ export function focusDemoWidgets(theme: ThemeName): FocusWidget[] {
     { key: 'kpi-budget', kpi: k.budget },
     { key: 'kpi-dots', kpis: [k.effect, k.vacancies] },
     // «Число справа» 510 на 250 и компактная 250 на 250 с числом под графиком
-    { key: 'focus-m', size: 'm', card: <FocusBeside place="right" look={barsLook(theme)} data={demoSales} /> },
-    { key: 'line-m', size: 'm', card: <Line id="multi-pair" theme={theme} wide /> },
-    { key: 'area-m', size: 'm', card: <Area id="pace" theme={theme} slot="m" /> },
-    { key: 'ring-m', size: 'm', card: <Ring look="caps" theme={theme} wide /> },
-    { key: 'shares-m', size: 'm', card: <Shares id="list" theme={theme} wide /> },
-    { key: 'focus-s', size: 's', card: <FocusCompactBeside place="under" look={barsLook(theme)} data={demoSales} /> },
-    { key: 'line-s', size: 's', card: <Line id="future-dash" theme={theme} wide={false} /> },
-    { key: 'area-s', size: 's', card: <Area id="gap" theme={theme} slot="s" /> },
-    // Маленькое кольцо с итогом в центре: у вида «фокус» всегда выбрана первая доля
-    { key: 'ring-s', size: 's', card: <Ring look="caps" theme={theme} wide={false} /> },
-    // Капсулы «Цвета SDDS, яркая только выбранная», но без выбора по умолчанию: виден итог
-    { key: 'shares-s', size: 's', card: <Shares id="soft" def="none" theme={theme} wide={false} /> },
-    { key: 'area-l', size: 'l', card: <Area id="pace" theme={theme} slot="l" /> },
-    { key: 'shares-m2', size: 'm', card: <Shares id="mosaic" theme={theme} wide /> },
-    { key: 'ring-m2', size: 'm', card: <Ring look="list" theme={theme} wide /> },
-    { key: 'line-s2', size: 's', card: <Line id="num-base" theme={theme} wide={false} /> },
+    { key: 'focus-m', size: 'm', card: <PeriodPlanCard theme={theme} size="m" data={demoSales} /> },
+    { key: 'line-m', size: 'm', card: <TrendPairCard data={trendSamples.balances} size="m" theme={theme} motion={trendDemoMotionEnabled()} /> },
+    { key: 'area-m', size: 'm', card: <PaceAreaCard data={paceArea} theme={theme} size="m" motion={areaMotion} wholeDeviation /> },
+    { key: 'ring-m', size: 'm', card: <CompositionRingCard data={expenses} size="m" theme={theme} /> },
+    { key: 'shares-m', size: 'm', card: <CompositionSharesCard data={expenses} size="m" theme={theme} /> },
+    { key: 'focus-s', size: 's', card: <PeriodPlanCard theme={theme} size="s" data={demoSales} /> },
+    { key: 'line-s', size: 's', card: <ForecastExample look={{ ...lineLook, theme }} size="s" /> },
+    { key: 'area-s', size: 's', card: <GapAreaCard data={gapArea} theme={theme} size="s" motion={areaMotion} /> },
+    { key: 'ring-s', size: 's', card: <CompositionRingCard data={expenses} size="s" theme={theme} /> },
+    { key: 'shares-s', size: 's', card: <CompositionSharesCard data={expenses} size="s" theme={theme} /> },
+    { key: 'area-l', size: 'l', card: <PaceAreaCard data={paceArea} theme={theme} size="l" motion={areaMotion} wholeDeviation /> },
+    { key: 'shares-m2', size: 'm', card: <Mosaic theme={theme} /> },
+    { key: 'ring-m2', size: 'm', card: <CompositionRingCard data={expenses} size="m" theme={theme} layout="list" /> },
+    { key: 'line-s2', size: 's', card: <QuotesCard look={{ ...lineLook, theme }} size="s" /> },
   ];
 }
 

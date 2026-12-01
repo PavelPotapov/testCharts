@@ -3,7 +3,8 @@ import {
   BarChart,
   categoryAt,
   initialFocus,
-  previousInOrder,
+  percentChange,
+  previousMonth,
   rowOfCategory,
   sortRows,
   type BarChartProps,
@@ -36,9 +37,7 @@ export default function BarWithTable({
 }) {
   const firstKey = props.series[0]?.key;
   const data = sortRows(props.data, firstKey, props.sort ?? 'none');
-  // Выбор держится за категорию: при другой сортировке выбранной остаётся та же.
-  // Пропала категория из данных, выбор возвращается к фокусу по умолчанию
-  const [picked, setPicked] = useState<string>();
+  const [picked, setPicked] = useState<string | number>();
   const catKey = props.categoryKey;
   const pickedAt = rowOfCategory(data, catKey, picked);
   useEffect(() => {
@@ -49,20 +48,14 @@ export default function BarWithTable({
     focus === 'none' ? data.length - 1 : initialFocus(data, firstKey, focus);
   const selected = pickedAt ?? fallback;
   const row = data[selected];
-  // Прошлый месяц по календарю, то есть по исходному порядку данных, а не по сортировке
-  const previous = previousInOrder(props.data, row, catKey);
+  const previous = s.barData === 'monthly' ? previousMonth(props.data, row, catKey) : undefined;
   const colors = tone[s.theme];
   const unit = 'млн ₽';
-  const value = (key: string, at: typeof row | undefined = row) =>
-    typeof at?.[key] === 'number' ? (at[key] as number) : undefined;
-  // Нет прошлого значения, нет и сравнения: в таблице прочерк, а не 0%
-  const change = (key: string) => {
-    if (previous == null) return undefined;
-    const now = value(key);
-    const before = value(key, previous);
-    if (now == null || before == null || before === 0) return undefined;
-    return ((now - before) / Math.abs(before)) * 100;
+  const value = (key: string) => {
+    const raw = row?.[key];
+    return typeof raw === 'number' && Number.isFinite(raw) ? raw : undefined;
   };
+  const change = (key: string) => percentChange(row?.[key], previous?.[key]) ?? '—';
 
   type Line = { name: string; value: string; note?: number | string };
   let lines: Line[] = [];
@@ -81,8 +74,8 @@ export default function BarWithTable({
     const plan = value('plan');
     noteTitle = s.barData === 'monthly' ? 'К прошлому месяцу' : '';
     lines = [
-      { name: 'Факт', value: actual == null ? 'нет данных' : number.format(actual) + ' ' + unit, note: change('actual') ?? '—' },
-      { name: 'План', value: plan == null ? 'нет данных' : number.format(plan) + ' ' + unit, note: change('plan') ?? '—' },
+      { name: 'Факт', value: actual == null ? 'нет данных' : number.format(actual) + ' ' + unit, note: change('actual') },
+      { name: 'План', value: plan == null ? 'нет данных' : number.format(plan) + ' ' + unit, note: change('plan') },
     ];
     if (actual != null && plan != null) {
       lines.push({
