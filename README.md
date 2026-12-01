@@ -7,6 +7,28 @@
 - **Nivo**
 - **Ant Design Charts**
 
+## Как дорабатывать шаблоны
+
+[Все шаблоны](https://pavelpotapov.github.io/testCharts/#templates) · [Динамика](https://pavelpotapov.github.io/testCharts/#templates-trend) · [Факт и план](https://pavelpotapov.github.io/testCharts/#templates-plan) · [Состав целого](https://pavelpotapov.github.io/testCharts/#templates-structure) · [Показатели KPI](https://pavelpotapov.github.io/testCharts/#templates-indicators) · [В фокусе](https://pavelpotapov.github.io/testCharts/#templates-focus)
+
+Галерею и разделы собирает [`Templates.tsx`](charts-lab/src/Templates.tsx), маршруты страниц настроек зарегистрированы в [`main.tsx`](charts-lab/src/main.tsx). Правила работы с проектом собраны в [`AGENTS.md`](AGENTS.md).
+
+| Шаблон | Карточка в галерее | Компонент | Демо-данные | Страница настроек |
+| --- | --- | --- | --- | --- |
+| Сравнение двух рядов | [`TemplateTrendPair`](charts-lab/src/trend/TemplateTrendPair.tsx) | [`TrendPairCard`](charts-lab/src/trend/TrendPairCard.tsx) | [`trend/demo-data.ts`](charts-lab/src/trend/demo-data.ts) | [`TrendPairDetails`](charts-lab/src/trend/TrendPairDetails.tsx) |
+| Подписи у концов линий, изменение от начала года, шкала по данным | [`TemplateLineVariants`](charts-lab/src/trend/TemplateLineVariants.tsx) | [`EndsCard`, `QuotesCard`, `RangeCard`](charts-lab/src/line/variants.tsx) | [`line/variant-data.ts`](charts-lab/src/line/variant-data.ts) | [`LineVariantDetails`](charts-lab/src/trend/LineVariantDetails.tsx) |
+| Прогноз пунктиром | [`TemplateLineVariants`](charts-lab/src/trend/TemplateLineVariants.tsx) | [`ForecastCard`](charts-lab/src/forecast/ForecastCard.tsx) через [`ForecastExample`](charts-lab/src/forecast/ForecastExample.tsx) | [`forecast/demo-data.ts`](charts-lab/src/forecast/demo-data.ts), [внешний прогноз](charts-lab/src/forecast/demo-provided.tsx) | [`LineVariantDetails`](charts-lab/src/trend/LineVariantDetails.tsx) |
+| Факт по месяцам и общий план | [`TemplatePeriodPlan`](charts-lab/src/period-plan/TemplatePeriodPlan.tsx) | [`PeriodPlanCard`](charts-lab/src/period-plan/PeriodPlanCard.tsx) | [`period-plan/demo-data.ts`](charts-lab/src/period-plan/demo-data.ts) | [`PeriodPlanDetails`](charts-lab/src/period-plan/PeriodPlanDetails.tsx) |
+| Отклонение от темпа и разрыв с планом | [`TemplateArea`](charts-lab/src/area/TemplateArea.tsx) | [`PaceAreaCard` и `GapAreaCard`](charts-lab/src/area/AreaPlanCard.tsx) | [`area/demo-data.ts`](charts-lab/src/area/demo-data.ts) | [`area/main.tsx`](charts-lab/src/area/main.tsx) |
+| Кольцо и полосы долей | [`TemplateComposition`](charts-lab/src/composition/TemplateComposition.tsx) | [`CompositionRingCard`](charts-lab/src/composition/CompositionRingCard.tsx), [`CompositionSharesCard`](charts-lab/src/composition/CompositionSharesCard.tsx) | [`composition/demo-data.ts`](charts-lab/src/composition/demo-data.ts) | [`CompositionDetails`](charts-lab/src/composition/CompositionDetails.tsx) |
+| Число, изменение, мини-график и выполнение плана | [`TemplateKpis`](charts-lab/src/kpi/TemplateKpis.tsx) | [`KpiCard`](charts-lab/charts/kpi.tsx) через [`KpiPreview`](charts-lab/src/kpi/KpiPreview.tsx) | [`kpi/demo-data.ts`](charts-lab/src/kpi/demo-data.ts) | [`KpiDetails`](charts-lab/src/kpi/KpiDetails.tsx) |
+
+Чтобы добавить пример существующего шаблона, добавьте набор в файл демо-данных и зарегистрируйте его в списке вариантов «Данные», который используют галерея и страница настроек. Общий вид и поведение меняйте в компоненте карточки и его стилях. Настройки, относящиеся только к предпросмотру, добавляйте на странице настроек.
+
+Дашборд «В фокусе» собирает те же компоненты в сетку [`FocusScreen`](charts-lab/src/focus-screen/FocusScreen.tsx). Состав, порядок и параметры виджетов задаёт [`focus-screen/demo.tsx`](charts-lab/src/focus-screen/demo.tsx). Там же лежат собственные данные дашборда для KPI. Мозаика приходит из [вариантов долей](charts-lab/src/shares/desk.tsx) со [своей страницей настроек](charts-lab/src/shares/main.tsx). Кольцо со списком использует `CompositionRingCard` с `layout="list"`.
+
+Начинайте новую задачу с ветки от свежего `main`. Из корня репозитория выполните `git fetch origin` и `git switch -c codex/template-example origin/main`, подставив имя своей ветки. Запустите стенд по [инструкции лаборатории](charts-lab/README.md#локальный-запуск). Проверьте карточку в галерее и на странице настроек во всех доступных размерах и обеих темах. Переключите данные, измените настройки и вернитесь в галерею. Если компонент есть в «В фокусе», проверьте его и там при ячейках 240 и 250 px. Из `charts-lab` выполните `pnpm build`, а при правках расчётов также `pnpm test:model`.
+
 ## Структура проекта
 
 ```
