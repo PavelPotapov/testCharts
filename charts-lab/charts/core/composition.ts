@@ -7,6 +7,17 @@ export interface CategoryInput {
 type Category<T extends CategoryInput> = T & { key: string };
 export type CategoryOrder = 'desc' | 'given';
 
+const shareFormats = [0, 1].map((digits) => new Intl.NumberFormat('ru-RU', {
+  minimumFractionDigits: digits,
+  maximumFractionDigits: digits,
+}));
+
+/** Малая положительная категория может получить ноль при округлении долей до 100%. */
+export function formatShare(share: number, digits: 0 | 1 = 0, positive = false) {
+  if (positive && share === 0) return digits ? '<0,1%' : '<1%';
+  return shareFormats[digits].format(share) + '%';
+}
+
 const keyPrefix = '@chart-lab/category/';
 export const otherCategoryKey = 'other';
 

@@ -52,6 +52,10 @@ export function withUnitText(text: string, unit?: string) {
 // Месяцы по редполитике: сокращения без точки «янв, фев», полностью с большой буквы в заголовке
 const monthShort = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 const monthFull = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+/** Подпись месяца на оси по номеру 1–12. */
+export function shortMonthLabel(month: number) {
+  return monthShort[month - 1] ?? '';
+}
 /** Номер месяца 0-11 по подписи «янв» или «след. янв», иначе -1 */
 export function monthIndex(label: unknown) {
   const word = String(label ?? '').trim().toLowerCase().split(/\s+/).pop() ?? '';

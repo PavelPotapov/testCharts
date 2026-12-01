@@ -249,42 +249,6 @@ body {
   flex: none;
 }
 
-/* Таблица ДС в виде clean: без линий и рамок, шапка на фоне карточки,
-   текст шапки text-secondary 12 px полужирный, строка 32 px, текст 14 px */
-.bars-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin-top: 8px;
-}
-.bars-table th {
-  height: 33px;
-  padding: 0 6px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--secondary);
-  text-align: left;
-  background: var(--card);
-}
-.bars-table td {
-  height: 32px;
-  padding: 0 6px;
-  font-size: 14px;
-}
-.bars-table tbody tr:hover td {
-  background: var(--hover);
-}
-.bars-table .num {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.bars-table .up {
-  color: var(--positive);
-}
-.bars-table .down {
-  color: var(--negative);
-}
-
 /* Новые направления 25.11: легенда в разных местах */
 .bars-head-side {
   display: flex;

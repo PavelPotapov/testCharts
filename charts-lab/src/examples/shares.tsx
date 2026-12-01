@@ -1,33 +1,27 @@
-// Доли одной полосой: пять частей своими цветами, при наведении остальные бледнеют
-import { useState } from 'react';
-import { SharesBar, prepareShares } from '@chart-lab/charts/shares';
-import { chartThemes, type ThemeName } from '@chart-lab/charts/theme';
+// Полосы долей: пять частей своими цветами, наведение или щелчок выделяет долю, остальные бледнеют.
+// Размер: s 250 на 250 одной полосой, m 510 на 250 со списком
+import type { ThemeName } from '@chart-lab/charts/theme';
+import { CompositionSharesCard } from '../composition/CompositionSharesCard';
+import type { CompositionData } from '../composition/data';
 
-const expenses = [
-  { name: 'Оплата труда', value: 179 },
-  { name: 'ИТ', value: 90 },
-  { name: 'Аренда', value: 50 },
-  { name: 'Маркетинг', value: 48 },
-  { name: 'Обучение', value: 12 },
-  { name: 'Связь', value: 9 },
-  { name: 'Командировки', value: 6 },
-];
-// Четыре крупные статьи и «Прочее», проценты в сумме ровно 100
-const parts = prepareShares(expenses, { maxParts: 5 });
+const expenses = {
+  title: 'Расходы по статьям',
+  shortTitle: 'Расходы',
+  period: '2026',
+  unit: 'млн ₽',
+  previousTotal: 364,
+  comparisonLabel: 'к 2025',
+  items: [
+    { id: 'payroll', name: 'Оплата труда', value: 179 },
+    { id: 'it', name: 'ИТ', value: 90 },
+    { id: 'rent', name: 'Аренда', value: 50 },
+    { id: 'marketing', name: 'Маркетинг', value: 48 },
+    { id: 'training', name: 'Обучение', value: 12 },
+    { id: 'telecom', name: 'Связь', value: 9 },
+    { id: 'travel', name: 'Командировки', value: 6 },
+  ],
+} satisfies CompositionData;
 
 export function ExpensesShares({ theme }: { theme: ThemeName }) {
-  const [active, setActive] = useState<string | null>(null);
-  return (
-    <SharesBar
-      title="Расходы по статьям"
-      parts={parts}
-      height={10}
-      gap={3}
-      radius={5}
-      hit={6}
-      activeKey={active}
-      onActiveChange={setActive}
-      chartTheme={chartThemes[theme]}
-    />
-  );
+  return <CompositionSharesCard data={expenses} size="m" theme={theme} />;
 }

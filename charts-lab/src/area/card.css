@@ -1,0 +1,223 @@
+.av-card {
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 250px;
+  height: 250px;
+  padding: 16px;
+  border-radius: 20px;
+  background:
+    radial-gradient(120% 90% at 100% 100%, color-mix(in oklab, var(--area-accent) var(--area-glow), transparent) 0%, transparent 62%),
+    var(--surface-transparent-card);
+  color: var(--text-primary);
+  font-family: var(--plasma-typo-body-font-family, 'SB Sans Text', -apple-system, system-ui, sans-serif);
+  font-size: 14px;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+}
+
+.av-card[data-slot='m'],
+.av-card[data-slot='l'] {
+  width: 510px;
+}
+
+.av-card[data-slot='l'] {
+  height: 510px;
+}
+
+.av-card-head {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.av-card .av-title {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.av-card-year {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface-transparent-secondary);
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.av-card-body {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr) 32px;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'chart chart' '. .' 'readout open';
+  column-gap: 8px;
+  margin-top: 8px;
+}
+
+.av-card-plot {
+  grid-area: chart;
+  min-width: 0;
+  min-height: 0;
+}
+
+.av-card-empty {
+  display: grid;
+  place-items: center;
+  height: 132px;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.av-card[data-slot='m'] .av-card-empty {
+  height: 186px;
+}
+
+.av-card[data-slot='l'] .av-card-empty {
+  height: 322px;
+}
+
+.av-card-readout {
+  grid-area: readout;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--text-secondary);
+}
+
+.av-card-period,
+.av-card-status,
+.av-card-detail,
+.av-card-value > span,
+.av-card-value > small {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.av-card-period,
+.av-card-status {
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.av-card-detail {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.av-card-status [data-tone] {
+  font-weight: 600;
+}
+
+.av-card-status [data-tone='positive'] { color: var(--text-positive); }
+.av-card-status [data-tone='negative'] { color: var(--text-negative); }
+.av-card-status [data-tone='accent'] { color: var(--text-accent); }
+
+.av-card-compact-status {
+  display: none;
+}
+
+.av-card-value {
+  display: flex;
+  align-items: baseline;
+  color: var(--text-primary);
+  font-size: 40px;
+  line-height: 46px;
+  letter-spacing: -0.02em;
+}
+
+.av-card-value > small {
+  flex: 0 1 auto;
+  max-width: 42%;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+.av-card-open {
+  grid-area: open;
+  align-self: end;
+  justify-self: end;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--on-dark-text-primary, #f2f5f8f5);
+  background: var(--area-accent);
+  box-shadow: 0 2px 12px color-mix(in oklab, var(--area-accent) 45%, transparent);
+}
+
+.av-card[data-slot='s'] .av-card-body {
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas: 'chart chart' 'readout open';
+}
+
+.av-card[data-slot='s'] .av-card-plot > * {
+  max-height: 100%;
+}
+
+.av-card[data-slot='s'] .av-card-readout {
+  gap: 0;
+}
+
+.av-card[data-slot='s'] :is(.av-card-period, .av-card-detail, .av-card-status:not(.av-card-compact-status)) {
+  display: none;
+}
+
+.av-card[data-slot='s'] .av-card-value {
+  font-size: 32px;
+  line-height: 38px;
+}
+
+.av-card[data-slot='s'] .av-card-compact-status {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.av-card[data-slot='m'] .av-card-body {
+  grid-template-columns: minmax(0, 1fr) 150px;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: 'chart readout';
+  column-gap: 16px;
+  position: relative;
+}
+
+.av-card[data-slot='m'] .av-card-readout {
+  align-self: center;
+}
+
+.av-card[data-slot='m'] .av-card-open {
+  position: absolute;
+  grid-area: auto;
+  bottom: 0;
+  right: 0;
+}
+
+.av-card :is(.recharts-surface, .recharts-wrapper):focus:not(:focus-visible) {
+  outline: none;
+}

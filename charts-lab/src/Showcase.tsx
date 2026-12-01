@@ -17,25 +17,18 @@ import {
   type Kind,
   type Settings,
 } from './catalog';
-import { CardsPreview } from './Cards';
-import { RingCard } from './PieStage';
-import { initialLook as lineLook, PairCard } from './line/variants';
-import { initialLook as areaLook, variants as areaVariants } from './area/focus';
-import {
-  initialLook as sharesLook,
-  variants as sharesVariants,
-  VariantCards,
-  type Variant,
-} from './shares/desk';
-import {
-  demoFocus,
-  FocusBeside,
-  FocusCompactBeside,
-  type FocusLook,
-} from './bars/focus';
-import './line/line.css';
-import './area/area.css';
-import './shares/shares.css';
+// Карточки и демо-данные те же, что в галерее «Шаблоны»
+import KpiPreview from './kpi/KpiPreview';
+import type { KpiKind, KpiSize } from './kpi/options';
+import { TrendPairCard } from './trend/TrendPairCard';
+import { trendDemoMotionEnabled, trendSamples } from './trend/demo-data';
+import { trendPairView } from './trend/sample-settings';
+import { AreaDemoCard } from './area/focus';
+import { defaultAreaAppearance } from './area/look';
+import { PeriodPlanCard } from './period-plan/PeriodPlanCard';
+import { periodPlanData } from './period-plan/demo-data';
+import { compositionSamples } from './composition/demo-data';
+import { compositionViews } from './composition/views';
 import './showcase.css';
 // Полные примеры для кнопки «Скопировать пример»: настоящие файлы, их проверяет tsc при сборке стенда
 import kpiExample from './examples/kpi.tsx?raw';
@@ -49,7 +42,8 @@ import sharesExample from './examples/shares.tsx?raw';
 // Витрина: сверху карточки дизайн-системы в размерах рабочего стола (ячейка 250, зазор 10,
 // широкая карточка 510 на 250), под каждой строка подключения и полный пример для копирования.
 // Ниже простые графики Recharts с видом по умолчанию и виды, которые ещё ждут своего оформления.
-// Карточки и их демо-данные берутся со страниц шаблонов, витрина их только раскладывает.
+// Карточки и их демо-данные те же, что в галерее «Шаблоны»: S 250 на 250 в узкой ячейке,
+// M 510 на 250 в широкой. Витрина их только раскладывает.
 
 const NB = '\u00a0';
 const cell = 250;
@@ -97,31 +91,6 @@ function Preview({ kind, settings }: { kind: Kind; settings: Settings }) {
 
 /* ---------- Карточки дизайн-системы ---------- */
 
-// Столбцы «Фокус» как на экране «В фокусе»: число рядом с графиком, полоса исполнения плана
-const focusLook = (theme: ThemeName): FocusLook => ({
-  button: 'beside',
-  foot: 'progress',
-  plan: 'above',
-  labels: false,
-  current: 'bold',
-  theme,
-  bandFill: 64,
-  radius: 8,
-  muted: 0.28,
-  glow: 0.35,
-  table: false,
-});
-
-// Доли по правилу дизайнера 30.11: по умолчанию ни одна не выбрана, все своими цветами, крупно итог.
-// Навели или нажали: выбранная яркая, остальные своими цветами приглушённо
-const softShares = sharesVariants.find(({ key }) => key === 'soft')!;
-const sharesNarrow: Variant = { ...softShares, def: 'none' };
-const sharesWide: Variant = {
-  ...sharesNarrow,
-  render: (look, _wide, sel) => softShares.render(look, true, sel),
-};
-const PaceCard = areaVariants.find(({ id }) => id === 'pace')!.Card;
-
 // Каркас карточки простого графика, как в лаборатории (CardStage): отступ 16, скругление 20,
 // полупрозрачная поверхность SDDS с отсветом акцента в углу, шапка 20 px
 const accent = 'var(--data-blue, #199AF0)';
@@ -140,22 +109,24 @@ function Frame({ width, title, children }: { width: number; title: string; child
   );
 }
 
+type Size = 's' | 'm';
+
 interface CardItem {
   key: string;
   /** Для чтения с экрана: что за карточка */
   name: string;
   /** Строка даёт карточку целиком, иначе только график внутри карточки */
   whole?: boolean;
-  /** Строка подключения: все обязательные свойства и главные для вида, данные переменными.
+  /** Строка подключения для показанного размера: все обязательные свойства, данные переменными.
    * Собирается внутри полного примера вместо его вызова */
-  code: string;
+  code: (size: Size) => string;
   /** Полный пример: импорты, данные и вызов, который даёт показанный вид */
   example: string;
   /** Куда ведёт «Настроить»: страница вариантов в оболочке или вид в лаборатории */
   tune: string | Kind;
   /** Во всю ширину сетки, иначе в две ячейки */
   full?: boolean;
-  card: (wide: boolean) => ReactNode;
+  card: (size: Size) => ReactNode;
 }
 
 // Пример в буфер обмена. Без доступа к буферу (страница не по https) через скрытое поле
@@ -200,11 +171,11 @@ function CopyExample({ text, name }: { text: string; name: string }) {
 
 function Item({
   item,
-  wide,
+  size,
   openLab,
 }: {
   item: CardItem;
-  wide: boolean;
+  size: Size;
   openLab: (kind: Kind) => void;
 }) {
   const link = item.tune.startsWith('#');
@@ -214,11 +185,11 @@ function Item({
       role="group"
       aria-label={item.name}
     >
-      {item.card(wide)}
+      {item.card(size)}
       <div className="vitrina-meta">
         <div className="vitrina-actions">
           <span className="vitrina-scope">{item.whole ? 'Карточка целиком' : 'График'}</span>
-          <CopyExample text={item.example} name={item.name} />
+          <CopyExample text={forCopy(item.example)} name={item.name} />
           {link ? (
             <a className="vitrina-tune" href={item.tune} aria-label={'Настроить: ' + item.name}>
               Настроить
@@ -236,7 +207,7 @@ function Item({
         </div>
         <code className="vitrina-code">
           {/* Свойство целиком в одной строке: строка переносится только между свойствами */}
-          {item.code.split(/ (?=[a-zA-Z]+=)/).map((part, i) => (
+          {item.code(size).split(/ (?=[a-zA-Z]+(?:=|\s*\/>))/).map((part, i) => (
             <Fragment key={i}>
               {i > 0 && ' '}
               <span>{part}</span>
@@ -248,15 +219,38 @@ function Item({
   );
 }
 
+// Пример лежит в src/examples и берёт карточку относительным путём. В скопированном тексте путь
+// от папки charts-lab, как в примерах шаблонов: '../trend/TrendPairCard' становится './src/trend/TrendPairCard'
+const forCopy = (source: string) => source.replaceAll("from '../", "from './src/");
+
+// Карточки с числами раскладкой рабочего стола, как на странице «Карточки KPI»:
+// две XS в ячейке S, мини-график и план в S, они же парой XS
+function KpiDesk({ theme }: { theme: ThemeName }) {
+  const tile = (kind: KpiKind, size: KpiSize) => (
+    <KpiPreview kind={kind} size={size} dataset="original" theme={theme} />
+  );
+  return (
+    <div className="vitrina-kpi">
+      <div className="vitrina-kpi-pair" role="group" aria-label="Две карточки XS в ячейке S">
+        {tile('number', 'xs')}
+        {tile('delta', 'xs')}
+      </div>
+      {tile('spark', 's')}
+      {tile('progress', 's')}
+      <div className="vitrina-kpi-pair" role="group" aria-label="Мини-график и план в двух карточках XS">
+        {tile('spark', 'xs')}
+        {tile('progress', 'xs')}
+      </div>
+    </div>
+  );
+}
+
+const RingCard = compositionViews.ring.Card;
+const SharesCard = compositionViews.bars.Card;
+const slot = (size: Size) => ({ width: size === 'm' ? 510 : 250, height: 250 });
+
 function useCards(theme: ThemeName): CardItem[] {
-  // Вид каждой карточки постоянный между отрисовками: новый объект перезапускал бы анимацию
   return useMemo(() => {
-    const skin = theme === 'dark' ? ' dark' : '';
-    const line = { ...lineLook, theme };
-    const area = { ...areaLook, theme };
-    const shares = { ...sharesLook, theme };
-    const bars = focusLook(theme);
-    const ring: Settings = { ...initialSettings('pie'), theme, donutTone: 'soft' };
     const combo: Settings = {
       ...initialSettings('composed'),
       theme,
@@ -268,57 +262,51 @@ function useCards(theme: ThemeName): CardItem[] {
         key: 'kpi',
         name: 'Карточки с числами',
         whole: true,
-        code: '<KpiCard theme={theme} title="Расходы на ИТ" value={52} unit={kpiUnits.rubMln} series={expenses} />',
+        code: () => '<KpiCard theme={theme} title="Расходы на ИТ" value={52} unit={kpiUnits.rubMln} series={expenses} />',
         example: kpiExample,
         tune: '#templates-kpi',
         full: true,
-        card: () => <CardsPreview theme={theme} />,
+        card: () => <KpiDesk theme={theme} />,
       },
       {
         key: 'line',
-        name: 'Линия',
-        code: '<LineChart title="Остатки на счетах" data={balances} categoryKey="day" series={series} tail />',
+        name: trendPairView.title,
+        whole: true,
+        code: (size) => `<TrendPairCard data={balances} size="${size}" theme={theme} />`,
         example: lineExample,
-        tune: '#templates-line',
-        card: (wide) => (
-          <div className={'vitrina-card lv' + skin}>
-            <PairCard look={line} wide={wide} />
-          </div>
+        tune: trendPairView.href,
+        card: (size) => (
+          <TrendPairCard data={trendSamples.balances} size={size} theme={theme} motion={trendDemoMotionEnabled()} />
         ),
       },
       {
         key: 'area',
-        name: 'Область',
-        code: '<AreaChart title="Эффект к плану" data={effect} categoryKey="month" series={series} deviation={deviation} />',
+        name: 'Отклонение от темпа',
+        whole: true,
+        code: (size) => `<PaceAreaCard data={effect} size="${size}" theme={theme} wholeDeviation />`,
         example: areaExample,
         tune: '#templates-area',
-        card: (wide) => (
-          <div className={'vitrina-card av' + skin}>
-            <PaceCard look={area} slot={wide ? 'm' : 's'} />
-          </div>
+        card: (size) => (
+          <AreaDemoCard variant="pace" scenario="ok" size={size} theme={theme} appearance={defaultAreaAppearance} />
         ),
       },
       {
         key: 'bars',
-        name: 'Столбцы «Фокус»',
-        code: '<BarChart title="Продажи" data={sales} categoryKey="month" series={series} focus="last" target={plan} />',
+        name: 'Факт по месяцам и общий план',
+        whole: true,
+        code: (size) => `<PeriodPlanCard data={sales} size="${size}" theme={theme} />`,
         example: barsExample,
-        tune: '#templates-bars',
-        card: (wide) =>
-          wide ? (
-            <FocusBeside place="right" look={bars} data={demoFocus} />
-          ) : (
-            <FocusCompactBeside place="under" look={bars} data={demoFocus} />
-          ),
+        tune: '#templates-period-plan',
+        card: (size) => <PeriodPlanCard data={periodPlanData.sales} size={size} theme={theme} />,
       },
       {
         key: 'combo',
         name: 'Линия и столбцы',
-        code: '<ComposedChart title="Факт и план по месяцам" data={sales} categoryKey="month" series={series} currentIndex={10} />',
+        code: () => '<ComposedChart title="Факт и план по месяцам" data={sales} categoryKey="month" series={series} currentIndex={10} />',
         example: comboExample,
         tune: 'composed',
-        card: (wide) => (
-          <Frame width={wide ? 510 : 250} title={wide ? 'Факт и план по месяцам' : 'Факт и план'}>
+        card: (size) => (
+          <Frame width={slot(size).width} title={size === 'm' ? 'Факт и план по месяцам' : 'Факт и план'}>
             <Suspense fallback={<div style={{ height: 186 }} />}>
               {catalog.composed.render(combo)}
             </Suspense>
@@ -327,26 +315,28 @@ function useCards(theme: ThemeName): CardItem[] {
       },
       {
         key: 'ring',
-        name: 'Кольцо',
-        code: '<PieChart title="Расходы по статьям" data={expenses} layout="caps" tone="soft" unit="млн ₽" />',
+        name: compositionViews.ring.title,
+        whole: true,
+        code: (size) => `<CompositionRingCard data={expenses} size="${size}" theme={theme} />`,
         example: ringExample,
-        tune: 'pie',
-        card: (wide) => (
-          <Suspense fallback={<div style={{ width: wide ? 510 : 250, height: 250 }} />}>
-            <RingCard width={wide ? 510 : 250} settings={ring} />
+        tune: compositionViews.ring.href,
+        card: (size) => (
+          <Suspense fallback={<div style={slot(size)} />}>
+            <RingCard data={compositionSamples.expenses} size={size} theme={theme} />
           </Suspense>
         ),
       },
       {
         key: 'shares',
-        name: 'Доли',
-        code: '<SharesBar title="Расходы по статьям" parts={parts} height={10} gap={3} />',
+        name: compositionViews.bars.title,
+        whole: true,
+        code: (size) => `<CompositionSharesCard data={expenses} size="${size}" theme={theme} />`,
         example: sharesExample,
-        tune: '#templates-shares',
-        card: (wide) => (
-          <div className={'vitrina-card sv' + skin}>
-            <VariantCards variant={wide ? sharesWide : sharesNarrow} look={shares} compact />
-          </div>
+        tune: compositionViews.bars.href,
+        card: (size) => (
+          <Suspense fallback={<div style={slot(size)} />}>
+            <SharesCard data={compositionSamples.expenses} size={size} theme={theme} />
+          </Suspense>
         ),
       },
     ];
@@ -412,6 +402,7 @@ export function Showcase({
   const cards = useCards(theme);
   const [ref, cols] = useColumns();
   const wide = cols > 1;
+  const size: Size = wide ? 'm' : 's';
   const style = {
     '--vitrina-cols': cols,
     '--vitrina-width': cols > 1 ? cols * cell + (cols - 1) * gap + 'px' : '100%',
@@ -426,7 +417,7 @@ export function Showcase({
         <h2 id="vitrina-cards">Карточки для{NB}дашбордов</h2>
         <div className="vitrina-grid">
           {cards.map((item) => (
-            <Item key={item.key} item={item} wide={wide} openLab={openLab} />
+            <Item key={item.key} item={item} size={size} openLab={openLab} />
           ))}
         </div>
       </section>

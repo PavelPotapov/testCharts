@@ -56,10 +56,17 @@
 .vitrina.narrow .vitrina-item {
   grid-column: auto;
 }
-/* Обёртки страниц шаблонов (.lv, .av, .sv) дают карточкам свои переменные, но не фон и высоту страницы */
-.vitrina-card:is(.lv, .av, .sv) {
-  min-height: 0;
-  background: none;
+/* Карточки с числами раскладкой рабочего стола: ячейки 250, две карточки XS 250 на 120 в одной ячейке */
+.vitrina-kpi {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 250px);
+  grid-auto-rows: 250px;
+  gap: 10px;
+}
+.vitrina-kpi-pair {
+  display: grid;
+  grid-template-rows: 120px 120px;
+  gap: 10px;
 }
 .vitrina .recharts-surface:focus:not(:focus-visible),
 .vitrina .recharts-wrapper:focus:not(:focus-visible) {

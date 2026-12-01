@@ -1,29 +1,27 @@
-// Кольцо из капсул с итогом в центре и долями списком. Пять долей: четыре крупные и «Прочее»
-import { PieChart, type Slice } from '@chart-lab/charts/pie';
+// Кольцо с итогом в центре и подписями долей. Пять долей: четыре крупные и «Прочее».
+// Размер: s 250 на 250, m 510 на 250
+import type { ThemeName } from '@chart-lab/charts/theme';
+import { CompositionRingCard } from '../composition/CompositionRingCard';
+import type { CompositionData } from '../composition/data';
 
-const expenses: Slice[] = [
-  { name: 'Оплата труда', value: 179, color: 'var(--data-blue, #199AF0)' },
-  { name: 'ИТ', value: 90, color: 'var(--data-orchid, #C46BFF)' },
-  { name: 'Аренда', value: 50, color: 'var(--data-fuchsia-minor, #F391E2)' },
-  { name: 'Маркетинг', value: 48, color: 'var(--data-spring, #93E006)' },
-  { name: 'Обучение', value: 12, color: 'var(--data-arctic, #00AC7B)' },
-  { name: 'Связь', value: 9, color: 'var(--data-blue-mild, #52BAFF)' },
-  { name: 'Командировки', value: 6, color: 'var(--data-malachite-minor, #00DDE0)' },
-];
+const expenses = {
+  title: 'Расходы по статьям',
+  shortTitle: 'Расходы',
+  period: '2026',
+  unit: 'млн ₽',
+  previousTotal: 364,
+  comparisonLabel: 'к 2025',
+  items: [
+    { id: 'payroll', name: 'Оплата труда', value: 179 },
+    { id: 'it', name: 'ИТ', value: 90 },
+    { id: 'rent', name: 'Аренда', value: 50 },
+    { id: 'marketing', name: 'Маркетинг', value: 48 },
+    { id: 'training', name: 'Обучение', value: 12 },
+    { id: 'telecom', name: 'Связь', value: 9 },
+    { id: 'travel', name: 'Командировки', value: 6 },
+  ],
+} satisfies CompositionData;
 
-// Цвета берутся из CSS-переменных темы SDDS, отдельная тема графику не нужна
-export function ExpensesRing() {
-  return (
-    <PieChart
-      title="Расходы по статьям"
-      data={expenses}
-      layout="caps"
-      tone="soft"
-      unit="млн ₽"
-      cornerRadius={32}
-      period="2026"
-      shareOf="всех расходов"
-      height={186}
-    />
-  );
+export function ExpensesRing({ theme }: { theme: ThemeName }) {
+  return <CompositionRingCard data={expenses} size="m" theme={theme} />;
 }

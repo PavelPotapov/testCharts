@@ -1,0 +1,19 @@
+.forecast-usage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.forecast-usage-code {
+  max-width: 880px;
+  margin: 0;
+  padding: 14px;
+  overflow: auto;
+  border-radius: 12px;
+  background: var(--detail-card);
+  color: var(--detail-ink);
+  font-size: 13px;
+  line-height: 1.5;
+}

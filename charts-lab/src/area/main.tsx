@@ -1,111 +1,72 @@
-import { useEffect, useState } from 'react';
+import { useId } from 'react';
 import type { ThemeName } from '@chart-lab/charts/theme';
-import { AreaDesk, initialLook, nb, type AreaLook } from './focus';
+import { PlanTemplateDetails, TemplateRange, TemplateReset, TemplateSegment, TemplateSizePreviews } from '../PlanTemplateDetails';
+import { initialAreaLook, usePlanTemplateSamples } from '../planTemplateSamples';
+import { areaSizes } from './AreaPlanCard';
+import { areaScenarios } from './demo-data';
+import { AreaDemoCard, areaVariants } from './focus';
 import './area.css';
 
-const storageKey = 'chart-area:variants';
-function load(): AreaLook {
-  try {
-    const text = window.localStorage.getItem(storageKey);
-    return text ? { ...initialLook, ...JSON.parse(text) } : initialLook;
-  } catch {
-    return initialLook;
-  }
-}
+// Неразрывный пробел после коротких слов (правило дизайнера 28.11).
+const nb = (text: string) => text.replace(/(^|[\s(«])([а-яёА-ЯЁ]{1,2})\s/g, '$1$2 ').replace(/(^|[\s(«])([а-яёА-ЯЁ]{1,2})\s/g, '$1$2 ');
 
-function Seg<T extends string>({
-  value,
-  options,
-  onChange,
-  label,
-}: {
-  value: T;
-  options: [T, string][];
-  onChange: (v: T) => void;
-  label: string;
-}) {
-  return (
-    <span className="av-group">
-      <span className="av-label">{label}</span>
-      <span className="av-seg" role="group" aria-label={label}>
-        {options.map(([v, name]) => (
-          <button key={v} aria-pressed={v === value} onClick={() => onChange(v)}>
-            {name}
-          </button>
-        ))}
-      </span>
-    </span>
-  );
-}
+const percent = (value: number) => Math.round(value * 100) + '%';
+const ranges = [
+  { key: 'stroke', label: 'Толщина линии', min: 1, max: 4, step: 0.5, format: (value: number) => String(value).replace('.', ',') + ' px' },
+  { key: 'fill', label: 'Плотность заливки', min: 0.1, max: 1, step: 0.05, format: percent },
+  { key: 'glow', label: 'Отсвет', min: 0, max: 1, step: 0.05, format: percent },
+] as const;
 
 export default function AreaDetails({ theme }: { theme: ThemeName }) {
-  const [savedLook, setLook] = useState<AreaLook>(load);
-  const look = { ...savedLook, theme };
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(storageKey, JSON.stringify(savedLook));
-    } catch {
-      // без хранилища настройки живут до перезагрузки
-    }
-  }, [savedLook]);
-  const set = <K extends keyof Omit<AreaLook, 'theme'>>(key: K, value: AreaLook[K]) =>
-    setLook((prev) => ({ ...prev, [key]: value }));
-  const range = (
-    key: 'stroke' | 'fill' | 'glow',
-    label: string,
-    min: number,
-    max: number,
-    step: number,
-    show: (v: number) => string
-  ) => (
-    <label className="av-range">
-      {label}
-      <input
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={look[key]}
-        onChange={(e) => set(key, Number(e.target.value))}
-      />
-      <output>{show(look[key])}</output>
-    </label>
-  );
-  const percent = (v: number) => Math.round(v * 100) + '%';
+  const { areaLook, setAreaLook } = usePlanTemplateSamples();
+  const headingId = useId();
+  const { data: scenario, ...appearance } = areaLook;
+  const set = <K extends keyof typeof areaLook>(key: K, value: (typeof areaLook)[K]) =>
+    setAreaLook((current) => ({ ...current, [key]: value }));
+  // При смене темы или линии выбор возвращается к текущему месяцу, анимация проигрывается заново.
+  const chartKey = `${theme}-${appearance.curve}`;
+  const intro = scenario === 'support'
+    ? 'Сравните число обработанных обращений с годовым планом и с планом по месяцам.'
+    : 'Сравните накопленный эффект с годовым планом и продажи с планом по месяцам.';
   return (
-    <div className={'template-detail av' + (theme === 'dark' ? ' dark' : '')}>
-      <div className="av-top">
-        <p className="av-lead">
-          {nb('Сравните накопленный эффект с годовым планом и продажи с планом по месяцам.')}
-        </p>
-        <div className="av-controls">
-          <Seg
+    <PlanTemplateDetails
+      intro={nb(intro)}
+      controls={
+        <>
+          <TemplateSegment
             label="Данные"
-            value={look.data}
-            options={[
-              ['ok', 'Успеваем'],
-              ['lag', 'Отстаём'],
-            ]}
-            onChange={(v) => set('data', v)}
+            value={scenario}
+            options={areaScenarios}
+            onChange={(data) => set('data', data)}
           />
-          <Seg
+          <TemplateSegment
             label="Линия"
-            value={look.curve}
+            value={appearance.curve}
             options={[
               ['smooth', 'Плавная'],
               ['straight', 'Ломаная'],
             ]}
             onChange={(v) => set('curve', v)}
           />
-          {range('stroke', 'Толщина линии', 1, 4, 0.5, (v) => String(v).replace('.', ',') + ' px')}
-          {range('fill', 'Плотность заливки', 0.1, 1, 0.05, percent)}
-          {range('glow', 'Отсвет', 0, 1, 0.05, percent)}
-          <button className="av-reset" onClick={() => setLook(initialLook)}>
-            Сбросить
-          </button>
-        </div>
-      </div>
-      <AreaDesk look={look} />
-    </div>
+          {ranges.map(({ key, ...range }) => (
+            <TemplateRange key={key} {...range} value={appearance[key]} onChange={(value) => set(key, value)} />
+          ))}
+          <TemplateReset onReset={() => setAreaLook(initialAreaLook)} />
+        </>
+      }
+    >
+      {areaVariants.map(({ id, name, note }) => (
+        <section key={id} className="template-size-section" aria-labelledby={headingId + id}>
+          <h2 id={headingId + id}>{name}</h2>
+          <p>{nb(note)}</p>
+          <TemplateSizePreviews
+            sizes={areaSizes}
+            render={(size) => (
+              <AreaDemoCard key={chartKey} variant={id} scenario={scenario} size={size} theme={theme} appearance={appearance} />
+            )}
+          />
+        </section>
+      ))}
+    </PlanTemplateDetails>
   );
 }

@@ -15,6 +15,13 @@ import {
   type Kind,
   type Settings,
 } from './catalog';
+import { PlanTemplateSamplesProvider } from './planTemplateSamples';
+import { CompositionSampleProvider } from './composition/sample-settings';
+import { compositionViews } from './composition/views';
+import { kpiKinds, kpiOptions } from './kpi/options';
+import { KpiSamplesProvider } from './kpi/sample-settings';
+import { lineVariantKinds, lineVariantOptions } from './line/variant-options';
+import { TrendSamplesProvider, trendPairView } from './trend/sample-settings';
 
 const NativeEditor = lazy(() => import('./NativeEditor'));
 const Showcase = lazy(() =>
@@ -24,16 +31,45 @@ const Capabilities = lazy(() =>
   import('./Capabilities').then((m) => ({ default: m.Capabilities }))
 );
 const Templates = lazy(() => import('./Templates'));
-// Варианты столбцов открываются с витрины («Настроить» у «Фокуса»), поэтому назад на витрину.
-// Старый адрес bars.html#stacks ведёт на тот же вид с набором «Стопки по времени»
-const BarsDetails = lazy(() => import('./bars/main'));
 const templateDetails = [
-  { hash: '#templates-bars', title: 'Варианты столбцов', back: '#showcase', View: BarsDetails },
-  { hash: '#templates-bars-stacks', title: 'Варианты столбцов', back: '#showcase', View: BarsDetails },
-  { hash: '#templates-line', title: 'Варианты линий', back: '#templates-trend', View: lazy(() => import('./line/main')) },
+  { hash: trendPairView.href, title: trendPairView.title, back: '#templates-trend', View: lazy(() => import('./trend/TrendPairDetails')) },
+  ...lineVariantKinds.map((kind) => ({
+    hash: lineVariantOptions[kind].href,
+    title: lineVariantOptions[kind].name,
+    back: '#templates-trend',
+    View: lazy(() => import('./trend/LineVariantDetails').then(({ default: LineVariantDetails }) => ({
+      default: function LineVariantView({ theme }: { theme: Settings['theme'] }) {
+        return <LineVariantDetails kind={kind} theme={theme} />;
+      },
+    }))),
+  })),
   { hash: '#templates-area', title: 'Варианты областей', back: '#templates-plan', View: lazy(() => import('./area/main')) },
+  { hash: '#templates-period-plan', title: 'Размеры и настройки столбцов', back: '#templates-plan', View: lazy(() => import('./period-plan/PeriodPlanDetails')) },
+  {
+    hash: compositionViews.ring.href,
+    title: compositionViews.ring.detailTitle,
+    back: '#templates-structure',
+    View: lazy(() => import('./composition/CompositionDetails').then(({ RingDetails }) => ({ default: RingDetails }))),
+  },
+  {
+    hash: compositionViews.bars.href,
+    title: compositionViews.bars.detailTitle,
+    back: '#templates-structure',
+    View: lazy(() => import('./composition/CompositionDetails').then(({ BarsDetails }) => ({ default: BarsDetails }))),
+  },
   { hash: '#templates-shares', title: 'Варианты долей', back: '#templates-structure', View: lazy(() => import('./shares/main')) },
+  ...kpiKinds.map((kind) => ({
+    hash: kpiOptions[kind].href,
+    title: kpiOptions[kind].title,
+    back: '#templates-indicators',
+    View: lazy(() => import('./kpi/KpiDetails').then(({ default: KpiDetails }) => ({
+      default: function KpiDetailView({ theme }: { theme: Settings['theme'] }) {
+        return <KpiDetails kind={kind} theme={theme} />;
+      },
+    }))),
+  })),
   { hash: '#templates-kpi', title: 'Карточки KPI', back: '#templates-indicators', View: lazy(() => import('./Cards').then((m) => ({ default: m.Cards }))) },
+  { hash: '#templates-focus', title: 'В фокусе', back: '#templates', View: lazy(() => import('./focus-screen/TemplateFocus')) },
 ] as const;
 import { Controls } from './Controls';
 import { PresetBar } from './PresetBar';
@@ -193,26 +229,24 @@ function Lab() {
   const set = (next: Settings) =>
     setByKind((previous) => ({ ...previous, [kind]: next }));
   const hash = useSyncExternalStore(subscribeToSection, currentHash);
-  const templateHash = hash === '#cards' ? '#templates-kpi' : hash;
+  const templateHash = hash === '#cards' ? '#templates-kpi'
+    : hash === '#templates-line' ? '#templates-trend'
+    : hash;
   const detail = templateDetails.find(({ hash }) => hash === templateHash);
   const inTemplates = templateHash === '#templates' || templateHash.startsWith('#templates-');
   const page = inTemplates ? '#templates' : sections.find((section) => section.hash === hash)?.hash ?? '#showcase';
   useEffect(() => {
     if (detail) window.scrollTo(0, 0);
   }, [detail]);
-  // Страницу вариантов открыли с витрины: «назад» ведёт на витрину, иначе к своим шаблонам
-  const previousHash = useRef(hash);
+  // Страницу настроек открыли с витрины: «назад» ведёт на витрину, иначе к своим шаблонам
+  const previousHash = useRef(templateHash);
   const [fromShowcase, setFromShowcase] = useState(false);
   useEffect(() => {
     const was = previousHash.current;
-    previousHash.current = hash;
-    if (was !== hash && isDetail(hash) && !isDetail(was))
+    previousHash.current = templateHash;
+    if (was !== templateHash && isDetail(templateHash) && !isDetail(was))
       setFromShowcase(was === '' || was === '#showcase');
-  }, [hash]);
-  const back =
-    detail && (fromShowcase || detail.back === '#showcase')
-      ? { href: '#showcase', label: '← К витрине' }
-      : { href: detail?.back ?? '#templates', label: '← К шаблонам' };
+  }, [templateHash]);
   const [tab, setTab] = useState('Пример кода');
   const [repeat, replay] = useState(0);
   const labTab = useRef<HTMLButtonElement>(null);
@@ -338,14 +372,21 @@ function Lab() {
             <Showcase theme={s.theme} openLab={openLab} />
           </Suspense>
         ) : page === '#templates' ? (
-          <Suspense fallback={<p role="status">Загрузка шаблонов…</p>}>
-            {detail ? (
-              <>
-                <a className="template-back" href={back.href}>{back.label}</a>
-                <detail.View theme={s.theme} />
-              </>
-            ) : <Templates theme={s.theme} hash={hash} openPie={() => openLab('pie')} />}
-          </Suspense>
+          <PlanTemplateSamplesProvider>
+            <Suspense fallback={<p role="status">Загрузка шаблонов…</p>}>
+              {detail ? (
+                <>
+                  <a className="template-back" href={fromShowcase ? '#showcase' : detail.back}>
+                    {fromShowcase ? '← К витрине'
+                      : detail.back === '#templates-structure' ? '← К составу целого'
+                      : detail.back === '#templates-indicators' ? '← К показателям KPI'
+                      : '← К шаблонам'}
+                  </a>
+                  <detail.View theme={s.theme} />
+                </>
+              ) : <Templates theme={s.theme} hash={templateHash} />}
+            </Suspense>
+          </PlanTemplateSamplesProvider>
         ) : page === '#lab' ? (
           <>
             <div className="types" aria-label="Вид графика">
@@ -469,4 +510,12 @@ function Lab() {
     </div>
   );
 }
-createRoot(document.getElementById('root')!).render(<Lab />);
+createRoot(document.getElementById('root')!).render(
+  <CompositionSampleProvider>
+    <TrendSamplesProvider>
+      <KpiSamplesProvider>
+        <Lab />
+      </KpiSamplesProvider>
+    </TrendSamplesProvider>
+  </CompositionSampleProvider>
+);

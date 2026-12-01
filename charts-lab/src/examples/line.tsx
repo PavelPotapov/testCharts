@@ -1,42 +1,25 @@
-// Два ряда по дням: после выбранного дня линии серые, наведение выбирает день
-import { useState } from 'react';
-import { LineChart } from '@chart-lab/charts/line';
-import { chartThemes, type ThemeName } from '@chart-lab/charts/theme';
+// Сравнение двух рядов по дням: значение за выбранный день и изменение с первого дня.
+// Наведение выбирает день, щелчок закрепляет. Размер: s 250 на 250, m 510 на 250, l 510 на 510
+import type { ThemeName } from '@chart-lab/charts/theme';
+import { TrendPairCard, type TrendPairData, type TrendPairPoint } from '../trend/TrendPairCard';
 
-const retail = [54, 52.7, 51.8, 51, 51.4, 50.1, 48.8, 48.8, 49.3, 49.9, 50.9, 50.3, 50.5, 50.7, 49.6, 50.1, 51.2, 51.1, 50.4, 49.8, 48.8, 48.4, 49.6, 50.4, 51.1, 49.9, 50.8, 51.9, 53, 52.4, 52.2];
-const business = [47, 46, 46.5, 45.8, 46.7, 47.7, 47, 46.7, 45.6, 44.6, 44, 44.6, 44.8, 44.4, 45.6, 45.7, 46.5, 47.3, 46.7, 47.4, 48.3, 48.9, 48.3, 48.4, 47.5, 48, 48.7, 49, 48.7, 49.1, 49.5];
-const balances = retail.map((value, i) => ({ day: `${i + 1} окт`, retail: value, business: business[i] }));
-const series = [
-  { key: 'retail', label: 'Розница', color: 'var(--data-blue, #199AF0)' },
-  { key: 'business', label: 'Бизнес', color: 'var(--data-orchid, #C46BFF)' },
-];
-const last = balances.length - 1;
+const retail = [54, 52.65, 51.84, 50.96, 51.37, 50.15, 48.81, 48.78, 49.31, 49.88, 50.89, 50.25, 50.52, 50.7, 49.63, 50.13, 51.25, 51.14, 50.43, 49.78, 48.79, 48.37, 49.56, 50.42, 51.08, 49.93, 50.82, 51.92, 52.98, 52.44, 52.23];
+const business = [47, 45.95, 46.47, 45.78, 46.67, 47.73, 46.98, 46.66, 45.63, 44.63, 43.97, 44.62, 44.82, 44.38, 45.56, 45.65, 46.51, 47.29, 46.73, 47.37, 48.33, 48.86, 48.34, 48.42, 47.49, 48.04, 48.72, 48.99, 48.66, 49.1, 49.5];
+
+const balances = {
+  title: 'Остатки на счетах',
+  shortTitle: 'Остатки',
+  period: 'Октябрь',
+  unit: 'млн ₽',
+  series: [{ name: 'Розница' }, { name: 'Бизнес' }],
+  // id периода стабильный и уникальный, первый период база сравнения, последний выбран сразу
+  points: retail.map<TrendPairPoint>((value, i) => ({
+    id: `2026-10-${String(i + 1).padStart(2, '0')}`,
+    label: `${i + 1}\u00a0окт`,
+    values: [value, business[i]],
+  })),
+} satisfies TrendPairData;
 
 export function Balances({ theme }: { theme: ThemeName }) {
-  const [hover, setHover] = useState<number>();
-  const [pinned, setPinned] = useState(last);
-  return (
-    <LineChart
-      title="Остатки на счетах"
-      data={balances}
-      categoryKey="day"
-      series={series}
-      tail
-      selectedIndex={hover ?? pinned}
-      onHover={setHover}
-      onSelect={(_row, i) => setPinned(i)}
-      labelChip
-      tickEvery={7}
-      curve="linear"
-      strokeWidth={2}
-      glow={0.5}
-      lineGlow={false}
-      lastDot={false}
-      grid={false}
-      axes={{ yVisible: false }}
-      tooltip={{ enabled: false }}
-      height={190}
-      chartTheme={chartThemes[theme]}
-    />
-  );
+  return <TrendPairCard data={balances} size="m" theme={theme} />;
 }

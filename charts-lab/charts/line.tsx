@@ -9,6 +9,8 @@ import {
   YAxis,
   matchByDataKey,
   usePlotArea,
+  useChartHeight,
+  DefaultZIndexes,
   useYAxisScale,
   useChartWidth,
   useRechartsTheme,
@@ -71,6 +73,8 @@ export interface LineChartProps
   lastDot?: boolean;
 
   // Вид «Фокус», как у столбцов в карточке. Всё выключено, пока не задано.
+  /** Показывает точку там, где из-за пропусков у значения нет отрезка линии. */
+  isolatedDots?: boolean;
   /** Выбранный период: на нём точка, подпись в плашке. Щелчок по графику вызывает onSelect. */
   selectedIndex?: number;
   onSelect?: (row: Row, index: number) => void;
@@ -183,6 +187,8 @@ interface TickInfo {
   count: number;
   /** Подписи всех периодов: ширина подписи выбранного нужна соседям */
   labels: string[];
+  onTickHover?: (index: number) => void;
+  onTickSelect?: (index: number) => void;
 }
 const TickContext = createContext<TickInfo | null>(null);
 type TickProps = {
@@ -221,7 +227,10 @@ function FocusTick(props: TickProps) {
   const cur = info.current;
   const y = ty + 13;
   const word = (text: string, x: number, anchor: 'middle' | 'start', color: string, bold: boolean) => (
-    <text x={x} y={y} dy="0.35em" textAnchor={anchor} fontSize={fs} fill={color} fontWeight={bold ? 600 : undefined}>
+    <text x={x} y={y} dy="0.35em" textAnchor={anchor} fontSize={fs} fill={color} fontWeight={bold ? 600 : undefined}
+      pointerEvents={info.onTickHover || info.onTickSelect ? 'bounding-box' : undefined}
+      onMouseEnter={info.onTickHover && (() => info.onTickHover?.(index))}
+      onClick={info.onTickSelect && (() => info.onTickSelect?.(index))}>
       {text}
     </text>
   );
@@ -264,6 +273,23 @@ function FocusTick(props: TickProps) {
   return word(text, x, 'middle', isFut ? tertiaryText : isCur ? accentText : secondaryText, isCur);
 }
 const renderFocusTick = (props: TickProps) => <FocusTick {...props} />;
+
+// The plot and its date labels share the same category bands, including when
+// the dashboard scales the widget. Native SVG hit testing handles that scale.
+function PeriodHits({ data: rows, onHover, onSelect }: Pick<LineChartProps, 'data' | 'onHover' | 'onSelect'>) {
+  const plot = usePlotArea();
+  const height = useChartHeight();
+  if (!plot || !height || !rows.length) return null;
+  const band = plot.width / rows.length;
+  return (
+    <g style={{ cursor: 'pointer' }} onMouseLeave={() => onHover?.(undefined)}>
+      {rows.map((row, i) => (
+        <rect key={i} x={plot.x + i * band} y={plot.y} width={band} height={height - plot.y}
+          fill="transparent" onMouseEnter={() => onHover?.(i)} onClick={() => onSelect?.(row, i)} />
+      ))}
+    </g>
+  );
+}
 
 // Подложка выбранного периода, пунктир до него, штриховка будущего.
 // Свой слой по шкалам графика, а не ReferenceArea: те попадают в настройки шкалы,
@@ -495,6 +521,7 @@ export function LineChart({
   axes,
   animationKey,
   lastDot = true,
+  isolatedDots = false,
   selectedIndex,
   onSelect,
   selectedMark = 'dot',
@@ -503,7 +530,7 @@ export function LineChart({
   plainPeriods = false,
   future: futureProp,
   hatch: hatchProp,
-  areaFill = 0,
+  areaFill: requestedAreaFill,
   glow = 0,
   target,
   endLabels = false,
@@ -526,6 +553,7 @@ export function LineChart({
   lineGlow = true,
   ...markers
 }: LineChartProps) {
+  const areaFill = requestedAreaFill ?? (baseline ? 0.08 : 0);
   const styles = useChartStyles(chartTheme);
   const inheritedTheme = useRechartsTheme();
   const theme = chartTheme ?? inheritedTheme;
@@ -577,7 +605,7 @@ export function LineChart({
   };
   // Свои поля данных: продолжение факта прогнозом до плана и уровень плана
   // для подписи. Пересчёт только при смене данных, иначе анимация начнётся заново
-  const rows = useMemo(() => {
+  const rows = useMemo<Row[]>(() => {
     if (futureMode !== 'forecast' || !fact || !hasCurrent) return data;
     return data.map((row, i) => {
       if (i < currentIndex!) return { ...row, [FORECAST]: null };
@@ -589,6 +617,9 @@ export function LineChart({
 
   // Подписи периодов на оси: что выбрано и что текущее, через контекст
   const fontSize = axes?.fontSize ?? 12;
+  const periodHits = focus && !onHighlight && !!(onHover || onSelect);
+  // Квартальная подпись объединяет несколько месяцев. В этой области месяц выбирается по координате.
+  const selectableTicks = periodHits && tickMode !== 'quarters';
   const longest = useMemo(
     () => data.reduce((n, row) => Math.max(n, String(row[categoryKey] ?? '').length), 1),
     [data, categoryKey]
@@ -608,9 +639,11 @@ export function LineChart({
       quarters: tickMode === 'quarters',
       count: data.length,
       labels: data.map((row) => String(row[categoryKey] ?? '')),
+      onTickHover: selectableTicks ? onHover : undefined,
+      onTickSelect: selectableTicks && onSelect ? (i) => onSelect(data[i], i) : undefined,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [selected, hasCurrent, currentIndex, labelChip, accent, ink, styles.bandFill, fontSize, longest, data, categoryKey, tickEvery, tickMode]
+    [selected, hasCurrent, currentIndex, labelChip, accent, ink, styles.bandFill, fontSize, longest, data, categoryKey, tickEvery, tickMode, selectableTicks, onHover, onSelect]
   );
   const plans = useMemo(
     () => data.map((row) => planAt(row)),
@@ -754,8 +787,8 @@ export function LineChart({
       const right = x + Number(p.viewBox?.width ?? 0);
       return (
         <g>
-          <circle cx={x} cy={y} r={3} fill={ink} />
-          <circle cx={right} cy={y} r={3} fill={ink} />
+          <circle cx={x} cy={y} r={3} fill={ink} pointerEvents="none" />
+          <circle cx={right} cy={y} r={3} fill={ink} pointerEvents="none" />
           {endLabel(right, y)}
         </g>
       );
@@ -793,7 +826,7 @@ export function LineChart({
   // Подписи у левого края: большее над своей линией, меньшее под своей. Функции постоянные
   const rangeHighLabel = useCallback(
     (p: { viewBox?: { x?: number; y?: number } }) => (
-      <text x={Number(p.viewBox?.x ?? 0)} y={Number(p.viewBox?.y ?? 0) - 5} fontSize={12} fill={secondaryText}>
+      <text x={Number(p.viewBox?.x ?? 0)} y={Number(p.viewBox?.y ?? 0) - 5} fontSize={12} fill={secondaryText} pointerEvents="none">
         {formatNumber(range?.hi ?? 0)}
       </text>
     ),
@@ -801,7 +834,7 @@ export function LineChart({
   );
   const rangeLowLabel = useCallback(
     (p: { viewBox?: { x?: number; y?: number } }) => (
-      <text x={Number(p.viewBox?.x ?? 0)} y={Number(p.viewBox?.y ?? 0) + 15} fontSize={12} fill={secondaryText}>
+      <text x={Number(p.viewBox?.x ?? 0)} y={Number(p.viewBox?.y ?? 0) + 15} fontSize={12} fill={secondaryText} pointerEvents="none">
         {formatNumber(range?.lo ?? 0)}
       </text>
     ),
@@ -827,8 +860,8 @@ export function LineChart({
         margin={chartMargin}
         aria-label={title}
         style={onSelect ? pointer : undefined}
-        onClick={onSelect ? handleClick : onHover ? handleMove : undefined}
-        onMouseMove={onHover ? handleMove : undefined}
+        onClick={periodHits ? undefined : onSelect ? handleClick : onHover ? handleMove : undefined}
+        onMouseMove={onHover && !periodHits ? handleMove : undefined}
         onMouseLeave={onHover ? handleLeave : onHighlight ? highlightLeave : undefined}
       >
         <defs>
@@ -890,7 +923,7 @@ export function LineChart({
             planStart={planStartLabel && planLine ? plans.find((v) => v != null) : undefined}
             baseline={baseline}
             baseIds={{ line: `${uid}-base-line`, fill: `${uid}-base-fill` }}
-            fillOpacity={Math.max(areaFill, 0.08)}
+            fillOpacity={areaFill}
           />
         )}
         {rangeLines && range && (
@@ -905,7 +938,7 @@ export function LineChart({
           motionEnabled={animate}
           valueKeys={valueKeys}
         />
-        {(areaFill > 0 || baseline) && fact && (
+        {areaFill > 0 && fact && (
           <Area
             dataKey={fact.key}
             type={curve}
@@ -990,16 +1023,36 @@ export function LineChart({
           const last = lastIndexOf(data, s.key);
           const isFact = s === fact;
           let dot: unknown = marks.dot;
-          if (focus && selected != null && drawn) {
-            // В «Фокусе» точка только у выбранного периода; на плане маленькое кольцо
+          if (focus && drawn && (selected != null || isolatedDots)) {
+            const valueAt = (index: number) => rows[index]?.[s.key];
+            const hasValueAt = (index: number) => typeof valueAt(index) === 'number';
+            const singleValue = isolatedDots && connectNulls && rows.findIndex((_, i) => hasValueAt(i)) === last;
             dot = (p: DotProps): ReactNode => {
-              if (p.index !== selected || p.cx == null || p.cy == null) return <g key={p.index} />;
-              // Прогноз: точка на нём, только если у выбранного месяца ещё нет факта
-              if (s.forecast)
-                return factAtSelected ? <g key={p.index} /> : selectedDot(p, s.color ?? accent, undefined);
-              if (!s.dash) return selectedDot(p, (isFact && signColor) || s.color || accent, isFact ? data[selected]?.[s.key] : undefined);
-              if (endCompare) return <g key={p.index} />;
-              return <circle key={p.index} cx={p.cx} cy={p.cy} r={3.5} fill={paper} stroke={s.color} strokeWidth={2} />;
+              const { index, cx, cy } = p;
+              if (index == null || cx == null || cy == null || (isolatedDots && !hasValueAt(index))) return <g key={index} />;
+              if (index === selected) {
+                if (s.forecast)
+                  return factAtSelected ? <g key={index} /> : selectedDot(p, s.color ?? accent, undefined);
+                if (!s.dash) return selectedDot(p, (isFact && signColor) || s.color || accent, isFact ? valueAt(index) : undefined);
+                if (!endCompare)
+                  return <circle key={index} cx={cx} cy={cy} r={3.5} fill={paper} stroke={s.color} strokeWidth={2} />;
+              }
+              const isolated = isolatedDots && (connectNulls ? singleValue : !hasValueAt(index - 1) && !hasValueAt(index + 1));
+              const forecastAnchor = s.forecast && fact && valueAt(index) === rows[index]?.[fact.key];
+              const compared = compare && index === rows.length - 1 && (s === planLine || s === forecastLine);
+              if (!isolated || forecastAnchor || compared) return <g key={index} />;
+              return (
+                <circle
+                  key={index}
+                  cx={cx}
+                  cy={cy}
+                  r={3}
+                  fill={s.forecast ? paper : s.color}
+                  stroke={s.forecast ? s.color : undefined}
+                  strokeWidth={s.forecast ? 1.5 : undefined}
+                  pointerEvents="none"
+                />
+              );
             };
           } else if (focus) {
             dot = false;
@@ -1033,7 +1086,7 @@ export function LineChart({
               // Вид значка задан явно: иначе Recharts выводит его из dot, и смена точки
               // после анимации меняла бы настройки графика и запускала анимацию заново
               legendType="line"
-              label={s === planLine && end != null ? planEndLabel : valueLabels}
+              label={s === planLine && end != null ? planEndLabel : valueLabels && { pointerEvents: 'none' }}
               strokeWidth={width}
               strokeDasharray={s.dash}
               filter={glowLine ? `url(#${uid}-glow-${lineIndex})` : undefined}
@@ -1101,6 +1154,11 @@ export function LineChart({
                   : undefined
               }
             />
+          </ZIndexLayer>
+        )}
+        {periodHits && (
+          <ZIndexLayer zIndex={DefaultZIndexes.label + (selectableTicks ? -1 : 1)}>
+            <PeriodHits data={data} onHover={onHover} onSelect={onSelect} />
           </ZIndexLayer>
         )}
       </Chart>

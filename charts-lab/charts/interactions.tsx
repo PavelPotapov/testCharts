@@ -110,7 +110,7 @@ export function InteractiveTooltip({
   categoryKey?: string;
   fallbackColor?: string;
   defaultUnit?: string;
-  /** У стопок подсказка над всей стопкой: верх считается суммой значений. 'share' стопка в долях (режим 100%), верх 1 */
+  /** Верх стопки в сумме значений или в долях для режима 100%. */
   stackTop?: boolean | 'share';
   /** Ключи рядов: по ним подсказка над значением находит верх категории */
   valueKeys?: string[];
@@ -227,16 +227,14 @@ function TooltipAbove({
   const shown = row
     ? valueKeys.map((key) => row[key]).filter((v): v is number => typeof v === 'number' && Number.isFinite(v))
     : [];
-  const peak = tooltipPeak(shown, stackTop);
-  const raw = shown.length && scale ? Number(scale(peak)) : undefined;
-  // Подсказка не уходит за область графика, даже если шкала оси не совпала с данными
-  const top = raw != null && Number.isFinite(raw) ? clampToPlot(raw, plot) : undefined;
+  const rawTop = shown.length && scale ? Number(scale(tooltipPeak(shown, stackTop))) : undefined;
+  const top = rawTop != null && Number.isFinite(rawTop) ? clampToPlot(rawTop, plot) : undefined;
   return (
     <Tooltip
       cursor={cursor}
       shared={shared}
       trigger={options?.trigger}
-      position={coordinate && top != null && Number.isFinite(top) ? { x: coordinate.x, y: top } : undefined}
+      position={coordinate && top != null ? { x: coordinate.x, y: top } : undefined}
       isAnimationActive={false}
       allowEscapeViewBox={{ x: true, y: true }}
       wrapperStyle={{ zIndex: 20, pointerEvents: 'none' }}

@@ -1,74 +1,21 @@
 import { useState, type ReactNode } from 'react';
-import { KpiCard, kpiLinearPace, kpiUnits, type KpiCardProps, type KpiNoChart } from '@chart-lab/charts/kpi';
+import { KpiCard, type KpiCardProps, type KpiNoChart } from '@chart-lab/charts/kpi';
 import type { ThemeName } from '@chart-lab/charts/theme';
 import styles from '@sddsjs/sdds_finai/css/sdds_finai_default.module.css';
 import betaStyles from '@sddsjs/sdds_finai/css/sdds_finai_beta_core.module.css';
+import { originalKpiDemos, type KpiDemo } from './kpi/demo-data';
+import { kpiKinds, type KpiKind } from './kpi/options';
 import './cards.css';
 
-type Kind = 'number' | 'delta' | 'spark' | 'progress';
 type View = 'desk' | 'kinds';
-type Demo = Omit<KpiCardProps, 'theme' | 'variant'>;
 type CardVariant = NonNullable<KpiCardProps['variant']>;
 
-const RUB = kpiUnits.rubMln;
-const months = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя'];
-const expenses = [61, 60, 62, 59, 58, 57, 56, 57, 55, 55, 52];
-// Демо считает темп на фиксированную дату, чтобы картинка не менялась день ото дня
-const demoToday = new Date('2026-11-25');
-
-// Цвета по решению 25.11: родственные показатели в одном семействе (оба «эффекта» синие,
-// люди фиолетовые), расходы по смыслу (падают зелёным, растут красным). Жёлтый в графиках
-// это план, зелёный, красный и оранжевый это статусы, поэтому как цвет карточки их не берём
-const demos: Record<Kind, Demo> = {
-  number: {
-    title: 'Плановая численность',
-    subtitle: 'на 01.01.2027',
-    value: 1318,
-    unit: 'ПШЕ',
-    note: '14 подразделений',
-    accent: 'orchid',
-    period: 'Месяц',
-  },
-  delta: {
-    title: 'Финансовый эффект',
-    subtitle: 'Заявка, план 2026',
-    value: 740,
-    unit: RUB,
-    compare: { base: 650, label: 'к БП 2026' },
-    better: 'up',
-    accent: 'blue',
-    period: 'Месяц',
-  },
-  spark: {
-    title: 'Расходы на ИТ',
-    subtitle: 'Ноябрь 2026',
-    value: 52,
-    unit: RUB,
-    compare: { base: 55, label: 'к октябрю' },
-    better: 'down',
-    series: months.map((label, i) => ({ label, value: expenses[i] })),
-    accent: 'malachite',
-    toneColor: true,
-    period: 'Месяц',
-  },
-  progress: {
-    title: 'Подтверждённый эффект',
-    subtitle: 'Заявка, план 2026',
-    value: 650,
-    unit: RUB,
-    plan: 700,
-    expected: kpiLinearPace('2026-01-01', '2026-12-31', demoToday),
-    accent: 'electric-blue',
-    period: 'Месяц',
-  },
-};
-const kindLabels: Record<Kind, string> = {
+const kindLabels: Record<KpiKind, string> = {
   number: 'Число',
   delta: 'Число и разница',
   spark: 'Число и спарклайн',
   progress: 'Число и полоска плана',
 };
-const kindOrder: Kind[] = ['number', 'delta', 'spark', 'progress'];
 const fmtPct = (n: number) => Math.round(n * 100) + '%';
 
 // Сколько данных пришло. Мало: ряд за два последних месяца и план без темпа.
@@ -80,7 +27,7 @@ const dataLabels: Record<DataMode, string> = {
   number: 'Только число',
   none: 'Нет данных',
 };
-function withData(d: Demo, mode: DataMode): Demo {
+function withData(d: KpiDemo, mode: DataMode): KpiDemo {
   if (mode === 'few') return { ...d, series: d.series?.slice(-2), expected: undefined };
   if (mode === 'number')
     return { ...d, series: undefined, compare: undefined, better: undefined, plan: undefined, expected: undefined };
@@ -94,25 +41,21 @@ const noChartLabels: Record<KpiNoChart, string> = {
   delta: 'Изменение крупно',
 };
 
-function KpiDesk({ card }: { card: (kind: Kind, variant: CardVariant) => ReactNode }) {
+function KpiDesk({ card }: { card: (kind: KpiKind, variant: CardVariant) => ReactNode }) {
   return (
     <div className="kpi-desk">
-      <div className="kpi-stack" role="group" aria-label="Две компактные карточки в одной ячейке">
+      <div className="kpi-stack" role="group" aria-label="Две карточки XS в ячейке S">
         {card('number', 'compact')}
         {card('delta', 'compact')}
       </div>
       {card('spark', 'trend')}
       {card('progress', 'trend')}
-      <div className="kpi-stack" role="group" aria-label="Компактные спарклайн и план в одной ячейке">
+      <div className="kpi-stack" role="group" aria-label="Мини-график и план в двух карточках XS">
         {card('spark', 'compact')}
         {card('progress', 'compact')}
       </div>
     </div>
   );
-}
-
-export function CardsPreview({ theme }: { theme: ThemeName }) {
-  return <KpiDesk card={(kind, variant) => <KpiCard {...demos[kind]} theme={theme} variant={variant} />} />;
 }
 
 export function Cards({ theme }: { theme: ThemeName }) {
@@ -128,10 +71,10 @@ export function Cards({ theme }: { theme: ThemeName }) {
   const [data, setData] = useState<DataMode>('full');
   const [noChart, setNoChart] = useState<KpiNoChart>('plain');
 
-  const card = (kind: Kind, variant: CardVariant) => (
+  const card = (kind: KpiKind, variant: CardVariant) => (
     <KpiCard
       key={kind + variant + run}
-      {...withData(demos[kind], data)}
+      {...withData(originalKpiDemos[kind], data)}
       theme={theme}
       variant={variant}
       noChart={noChart}
@@ -186,7 +129,7 @@ export function Cards({ theme }: { theme: ThemeName }) {
   return (
     <section className="kpi-page">
       <p className="kpi-hint">
-        Компактная карточка высотой 120 px занимает половину ячейки, крупная — всю ячейку 250 × 250 px. Выберите набор данных, чтобы сравнить число, разницу, спарклайн и исполнение плана.
+        XS занимает половину ячейки S по высоте. Две карточки 250 × 120 px с зазором 10 px помещаются в ячейку 250 × 250 px.
       </p>
       <div className="kpi-controls">
         <div className="kpi-seg" role="group" aria-label="Показ">
@@ -263,9 +206,9 @@ export function Cards({ theme }: { theme: ThemeName }) {
         {view === 'desk' ? <KpiDesk card={card} /> : (
           (['compact', 'trend'] as const).map((variant) => (
             <div key={variant} className="kpi-group">
-              <h3>{variant === 'compact' ? 'Компактная, половина ячейки' : 'Крупный тренд'}</h3>
+              <h3>{variant === 'compact' ? 'XS · 250 × 120 px' : 'S · 250 × 250 px'}</h3>
               <div className="kpi-grid">
-                {kindOrder.map((kind) => (
+                {kpiKinds.map((kind) => (
                   <figure key={kind} className="kpi-cell">
                     <figcaption>{kindLabels[kind]}</figcaption>
                     {card(kind, variant)}

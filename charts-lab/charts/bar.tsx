@@ -14,7 +14,6 @@ import {
 } from 'recharts';
 import { formatNumber } from './format.js';
 import { categoryAt, rowOfCategory } from './core/bars.js';
-export { categoryAt, previousInOrder, rowOfCategory } from './core/bars.js';
 import { InteractiveTooltip } from './interactions.js';
 import {
   accentText,
@@ -32,6 +31,7 @@ import {
 } from './shared.js';
 import type { CartesianProps, HatchStyle, Row } from './shared.js';
 export type { HatchStyle } from './shared.js';
+export { categoryAt, percentChange, previousMonth, rowOfCategory } from './core/bars.js';
 
 // Раскладка рядов в категории: рядом, позади (первый ряд поверх второго),
 // накопление и 100%.
@@ -60,6 +60,8 @@ export interface BarTarget {
 
 /** Подсказка над столбцом по атому Tooltip дизайн-системы. */
 export interface BarTooltipAbove {
+  /** Optional tooltip anchored to the actual SVG bar, e.g. the host design system's tooltip. */
+  renderTarget?: (target: ReactElement, row: Row, seriesKey: string) => ReactElement;
   /** Заголовок по подписи категории. По умолчанию месяц полностью с большой буквы («ноя» в «Ноябрь»), остальное как есть */
   label?: (category: string) => string;
   /** Единица значений */
@@ -261,19 +263,13 @@ export function BarChart({
   // Текущий период только у категорий по порядку: у сортированного рейтинга его нет
   const currentIndex = sort === 'none' ? currentOf(data, currentProp) : undefined;
   const futureHatch = future === 'hatch' && currentIndex != null && currentIndex < data.length - 1;
-  // Выбор щелчком держится за категорию, а не за позицию: если строки придут
-  // в другом порядке, выбранной останется та же категория. Пропала категория из данных,
-  // выбор сбрасывается к фокусу по умолчанию
-  const [picked, pick] = useState<string | null>(null);
+  const [picked, pick] = useState<string | number>();
   const pickedAt = rowOfCategory(data, categoryKey, picked);
   useEffect(() => {
-    if (picked != null && pickedAt == null) pick(null);
+    if (picked != null && pickedAt == null) pick(undefined);
   }, [picked, pickedAt]);
   const fallback = initialFocus(data, series[0]?.key, focus);
-  const selected =
-    focus === 'none' ? -1 : selectedIndex ?? pickedAt ?? fallback;
-  const selectedCategory =
-    selected >= 0 ? String(data[selected]?.[categoryKey] ?? '') : undefined;
+  const selected = focus === 'none' ? -1 : selectedIndex ?? pickedAt ?? fallback;
   const muted = styles.referenceStroke;
   const decoration = cartesianDecoration(styles, axes, horizontal, !horizontal);
   const hasNegativeValues = data.some((row) =>
@@ -333,8 +329,9 @@ export function BarChart({
 
   const shapeFor =
     (key: string, color: string, front: boolean) => (props: BarShapeProps) => {
-      const { x, y, width, height, index } = props;
-      if (!width || !height) return <g />;
+      const { x, y, width, height, originalDataIndex: index } = props;
+      // Минимальная высота даёт место для выбора нуля, а пропуск остаётся пустым.
+      if (!width || !height || (minPointSize != null && data[index]?.[key] == null)) return <g />;
       const raw = props.value;
       const value = Array.isArray(raw) ? raw[1] - raw[0] : raw;
       const isMuted = muteOthers && selected >= 0 && index !== selected;
@@ -395,7 +392,7 @@ export function BarChart({
       const look = paint(key, color, isMuted, kind);
       const inset = look.stroke ? 0.75 : 0;
       const glowing = selectedGlow > 0 && index === selected && !isMuted;
-      return (
+      const rectangle = (
         <Rectangle
           filter={glowing ? `url(#${uid}-${key}-glow)` : undefined}
           x={left + inset}
@@ -407,6 +404,9 @@ export function BarChart({
           style={{ cursor: focus !== 'none' ? 'pointer' : undefined }}
         />
       );
+      return tooltipAbove?.renderTarget && tooltip?.enabled !== false
+        ? tooltipAbove.renderTarget(<g>{rectangle}</g>, data[index], key)
+        : rectangle;
     };
 
   // В режиме «позади» первый ряд рисуется поверх второго.
@@ -426,7 +426,7 @@ export function BarChart({
       onClick={
         focus !== 'none'
           ? (_entry: unknown, index: number) => {
-              pick(categoryAt(data, categoryKey, index) ?? null);
+              pick(categoryAt(data, categoryKey, index));
               onSelect?.(data[index], index);
             }
           : undefined
@@ -470,14 +470,18 @@ export function BarChart({
     series.map((s) => s.key),
     isStack
   );
-  const scale =
-    mode === 'percent'
+  const targetValue = target?.value ?? 0;
+  // Recharts пересоздаёт SVG-столбцы и их открытые подсказки при смене ссылок на domain и ticks.
+  const scale = useMemo(
+    () => mode === 'percent'
       ? { domain: [0, 1] as [number, number], ticks: [0, 0.25, 0.5, 0.75, 1] }
       : niceScale(
-          Math.min(lo, target ? target.value : 0),
-          Math.max(hi, target ? target.value : 0),
+          Math.min(lo, targetValue),
+          Math.max(hi, targetValue),
           valueTicks ?? 5
-        );
+        ),
+    [mode, lo, hi, targetValue, valueTicks]
+  );
   const ownScale = mode === 'percent' || valueTicks != null || target != null;
   const valueAxis = {
     type: 'number' as const,
@@ -548,7 +552,7 @@ export function BarChart({
     const isFuture = currentIndex != null && tickIndex > currentIndex;
     const text = String(props.payload?.value ?? '');
     const fontSize = axes?.fontSize ?? 12;
-    const active = !!labelChip && text === selectedCategory;
+    const active = !!labelChip && selected >= 0 && props.payload?.value === data[selected]?.[categoryKey];
     // Подложку у выбранной подписи больше не рисуем, только жирный голубой текст
     const chip = false;
     const width = text.length * fontSize * 0.6 + 14;
@@ -831,6 +835,7 @@ export function BarChart({
 
   const chartMargin = {
     ...margin,
+    ...(target && !horizontal && { left: Math.max(margin.left, 4) }),
     ...(labelChip && !horizontal && { bottom: 10 }),
     ...(currentMark === 'label' && !horizontal && { bottom: 22 }),
     ...(currentMark === 'line' && !horizontal && { top: 30 }),
@@ -842,10 +847,8 @@ export function BarChart({
   };
   chartTop.current = chartMargin.top;
 
-  // Подсказка атомом Tooltip над столбцом: у вертикальных столбцов по умолчанию,
-  // если положение не задано. В режиме 100% по умолчанию у курсора, а если над
-  // столбцом попросили явно, она встаёт над стопкой: верх стопки в долях равен 1.
-  // У горизонтальных столбцов «над» нет, там подсказка у курсора
+  // В режиме 100% подсказка у курсора по умолчанию. Явное положение «над»
+  // привязывает её к верху стопки вертикальных столбцов.
   const askedAbove = tooltip?.position === 'above';
   const above =
     !horizontal &&
@@ -962,7 +965,7 @@ export function BarChart({
         )}
         <InteractiveTooltip
           shared={tooltipShared}
-          options={tipOptions}
+          options={tooltipAbove?.renderTarget ? { ...tipOptions, enabled: false } : tipOptions}
           motionEnabled={motion?.enabled !== false}
           cursor={tipCursor}
           valueKeys={tipKeys}
