@@ -58,6 +58,8 @@ export interface BarTarget {
 
 /** Подсказка над столбцом по атому Tooltip дизайн-системы. */
 export interface BarTooltipAbove {
+  /** Optional tooltip anchored to the actual SVG bar, e.g. the host design system's tooltip. */
+  renderTarget?: (target: ReactElement, row: Row, seriesKey: string) => ReactElement;
   /** Заголовок по подписи категории. По умолчанию месяц полностью с большой буквы («ноя» в «Ноябрь»), остальное как есть */
   label?: (category: string) => string;
   /** Единица значений */
@@ -326,7 +328,7 @@ export function BarChart({
 
   const shapeFor =
     (key: string, color: string, front: boolean) => (props: BarShapeProps) => {
-      const { x, y, width, height, index } = props;
+      const { x, y, width, height, originalDataIndex: index } = props;
       if (!width || !height) return <g />;
       const raw = props.value;
       const value = Array.isArray(raw) ? raw[1] - raw[0] : raw;
@@ -388,7 +390,7 @@ export function BarChart({
       const look = paint(key, color, isMuted, kind);
       const inset = look.stroke ? 0.75 : 0;
       const glowing = selectedGlow > 0 && index === selected && !isMuted;
-      return (
+      const rectangle = (
         <Rectangle
           filter={glowing ? `url(#${uid}-${key}-glow)` : undefined}
           x={left + inset}
@@ -400,6 +402,9 @@ export function BarChart({
           style={{ cursor: focus !== 'none' ? 'pointer' : undefined }}
         />
       );
+      return tooltipAbove?.renderTarget && tooltip?.enabled !== false
+        ? tooltipAbove.renderTarget(<g>{rectangle}</g>, data[index], key)
+        : rectangle;
     };
 
   // В режиме «позади» первый ряд рисуется поверх второго.
@@ -463,14 +468,18 @@ export function BarChart({
     series.map((s) => s.key),
     isStack
   );
-  const scale =
-    mode === 'percent'
+  const targetValue = target?.value ?? 0;
+  // Recharts пересоздаёт SVG-столбцы и их открытые подсказки при смене ссылок на domain и ticks.
+  const scale = useMemo(
+    () => mode === 'percent'
       ? { domain: [0, 1] as [number, number], ticks: [0, 0.25, 0.5, 0.75, 1] }
       : niceScale(
-          Math.min(lo, target ? target.value : 0),
-          Math.max(hi, target ? target.value : 0),
+          Math.min(lo, targetValue),
+          Math.max(hi, targetValue),
           valueTicks ?? 5
-        );
+        ),
+    [mode, lo, hi, targetValue, valueTicks]
+  );
   const ownScale = mode === 'percent' || valueTicks != null || target != null;
   const valueAxis = {
     type: 'number' as const,
@@ -824,6 +833,7 @@ export function BarChart({
 
   const chartMargin = {
     ...margin,
+    ...(target && !horizontal && { left: Math.max(margin.left, 4) }),
     ...(labelChip && !horizontal && { bottom: 10 }),
     ...(currentMark === 'label' && !horizontal && { bottom: 22 }),
     ...(currentMark === 'line' && !horizontal && { top: 30 }),
@@ -951,7 +961,7 @@ export function BarChart({
         )}
         <InteractiveTooltip
           shared={tooltipShared}
-          options={tipOptions}
+          options={tooltipAbove?.renderTarget ? { ...tipOptions, enabled: false } : tipOptions}
           motionEnabled={motion?.enabled !== false}
           cursor={tipCursor}
           valueKeys={tipKeys}

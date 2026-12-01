@@ -9,6 +9,8 @@ import {
   YAxis,
   matchByDataKey,
   usePlotArea,
+  useChartHeight,
+  DefaultZIndexes,
   useYAxisScale,
   useChartWidth,
   useRechartsTheme,
@@ -264,6 +266,23 @@ function FocusTick(props: TickProps) {
   return word(text, x, 'middle', isFut ? tertiaryText : isCur ? accentText : secondaryText, isCur);
 }
 const renderFocusTick = (props: TickProps) => <FocusTick {...props} />;
+
+// The plot and its date labels share the same category bands, including when
+// the dashboard scales the widget. Native SVG hit testing handles that scale.
+function PeriodHits({ data: rows, onHover, onSelect }: Pick<LineChartProps, 'data' | 'onHover' | 'onSelect'>) {
+  const plot = usePlotArea();
+  const height = useChartHeight();
+  if (!plot || !height || !rows.length) return null;
+  const band = plot.width / rows.length;
+  return (
+    <g style={{ cursor: 'pointer' }} onMouseLeave={() => onHover?.(undefined)}>
+      {rows.map((row, i) => (
+        <rect key={i} x={plot.x + i * band} y={plot.y} width={band} height={height - plot.y}
+          fill="transparent" onMouseEnter={() => onHover?.(i)} onClick={() => onSelect?.(row, i)} />
+      ))}
+    </g>
+  );
+}
 
 // Подложка выбранного периода, пунктир до него, штриховка будущего.
 // Свой слой по шкалам графика, а не ReferenceArea: те попадают в настройки шкалы,
@@ -701,6 +720,7 @@ export function LineChart({
     if (Number.isInteger(i) && selectRef.current.data[i]) selectRef.current.onHover?.(i);
   }, []);
   const handleLeave = useCallback(() => selectRef.current.onHover?.(undefined), []);
+  const periodHits = focus && !onHighlight && !!(onHover || onSelect);
   const handleClick = useCallback((state: { activeTooltipIndex?: unknown; activeIndex?: unknown }) => {
     const { data: rowsNow, onSelect: select } = selectRef.current;
     const i = Number(state?.activeTooltipIndex ?? state?.activeIndex);
@@ -827,8 +847,8 @@ export function LineChart({
         margin={chartMargin}
         aria-label={title}
         style={onSelect ? pointer : undefined}
-        onClick={onSelect ? handleClick : onHover ? handleMove : undefined}
-        onMouseMove={onHover ? handleMove : undefined}
+        onClick={periodHits ? undefined : onSelect ? handleClick : onHover ? handleMove : undefined}
+        onMouseMove={onHover && !periodHits ? handleMove : undefined}
         onMouseLeave={onHover ? handleLeave : onHighlight ? highlightLeave : undefined}
       >
         <defs>
@@ -1101,6 +1121,11 @@ export function LineChart({
                   : undefined
               }
             />
+          </ZIndexLayer>
+        )}
+        {periodHits && (
+          <ZIndexLayer zIndex={DefaultZIndexes.label + 1}>
+            <PeriodHits data={data} onHover={onHover} onSelect={onSelect} />
           </ZIndexLayer>
         )}
       </Chart>

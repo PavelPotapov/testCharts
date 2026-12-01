@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   SharesBar,
   SharesColumns,
@@ -178,7 +178,7 @@ interface Prepared {
   partUnit: string;
   toneOf: (key: string) => Tone;
 }
-function prepare(look: Look): Prepared {
+function prepare(look: Pick<Look, 'data' | 'digits' | 'parts'>): Prepared {
   const d = datasets[look.data];
   const statuses = look.data === 'statuses';
   const parts = prepareShares(d.parts, { maxParts: statuses ? 9 : look.parts, order: d.order, digits: look.digits });
@@ -344,7 +344,8 @@ function CapsCard({ look, wide, sel, soft }: { look: Look; wide: boolean; sel: S
 
 /* ---------- Список с полосами ---------- */
 function ListCard({ look, wide, sel }: { look: Look; wide: boolean; sel: Sel }) {
-  const P = prepare(look);
+  const { data, digits, parts: limit } = look;
+  const P = useMemo(() => prepare({ data, digits, parts: limit }), [data, digits, limit]);
   const active = sel.pick(P.parts);
   const parts = paint(P.parts, look.palette, active);
   const avail = wide ? 186 : 186 - 62;
@@ -353,7 +354,8 @@ function ListCard({ look, wide, sel }: { look: Look; wide: boolean; sel: Sel }) 
   const list = (
     <SharesList
       key={look.data + P.parts.length}
-      parts={parts}
+      parts={P.parts}
+      colorOf={(_part, i) => parts[i].color}
       title={P.d.title}
       rowHeight={rowHeight}
       barHeight={barHeight}
