@@ -23,6 +23,28 @@
   background: var(--header);
   box-shadow: inset 0 0 0 1px var(--accent);
 }
+.template-focus-entry {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 24px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--surface);
+  text-decoration: none;
+}
+.template-focus-entry:hover {
+  border-color: var(--accent);
+}
+.template-focus-entry strong {
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 3px;
+}
+.template-focus-entry span {
+  color: var(--text-secondary, var(--ink));
+  font-size: .88rem;
+}
 .template-groups,
 .template-composition-grid {
   display: grid;
@@ -140,6 +162,27 @@
 .template-detail :is(.lv-cards, .av-cards, .sv-cards) {
   overflow-x: auto;
   padding-bottom: 4px;
+}
+.template-focus {
+  padding-bottom: 40px;
+}
+.template-focus-cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: .88rem;
+}
+.template-focus-cell select {
+  max-width: 100%;
+}
+.template-focus-preview {
+  overflow-x: auto;
+  padding: 4px;
+}
+.template-focus-preview .focus-screen {
+  min-width: calc(2 * var(--focus-cell) + var(--focus-gap));
 }
 @media (min-width: 1200px) {
   .template-groups {
