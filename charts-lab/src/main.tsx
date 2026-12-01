@@ -15,6 +15,7 @@ import {
   type Kind,
   type Settings,
 } from './catalog';
+import { PlanTemplateSamplesProvider } from './planTemplateSamples';
 
 const NativeEditor = lazy(() => import('./NativeEditor'));
 const Showcase = lazy(() =>
@@ -27,6 +28,7 @@ const Templates = lazy(() => import('./Templates'));
 const templateDetails = [
   { hash: '#templates-line', title: 'Варианты линий', back: '#templates-trend', View: lazy(() => import('./line/main')) },
   { hash: '#templates-area', title: 'Варианты областей', back: '#templates-plan', View: lazy(() => import('./area/main')) },
+  { hash: '#templates-period-plan', title: 'Размеры и настройки столбцов', back: '#templates-plan', View: lazy(() => import('./period-plan/PeriodPlanDetails')) },
   { hash: '#templates-shares', title: 'Варианты долей', back: '#templates-structure', View: lazy(() => import('./shares/main')) },
   { hash: '#templates-kpi', title: 'Карточки KPI', back: '#templates-indicators', View: lazy(() => import('./Cards').then((m) => ({ default: m.Cards }))) },
   { hash: '#templates-focus', title: 'В фокусе', back: '#templates', View: lazy(() => import('./focus-screen/TemplateFocus')) },
@@ -313,14 +315,16 @@ function Lab() {
             <Showcase theme={s.theme} openLab={openLab} />
           </Suspense>
         ) : page === '#templates' ? (
-          <Suspense fallback={<p role="status">Загрузка шаблонов…</p>}>
-            {detail ? (
-              <>
-                <a className="template-back" href={detail.back}>← К шаблонам</a>
-                <detail.View theme={s.theme} />
-              </>
-            ) : <Templates theme={s.theme} hash={hash} openPie={() => openLab('pie')} />}
-          </Suspense>
+          <PlanTemplateSamplesProvider>
+            <Suspense fallback={<p role="status">Загрузка шаблонов…</p>}>
+              {detail ? (
+                <>
+                  <a className="template-back" href={detail.back}>← К шаблонам</a>
+                  <detail.View theme={s.theme} />
+                </>
+              ) : <Templates theme={s.theme} hash={hash} openPie={() => openLab('pie')} />}
+            </Suspense>
+          </PlanTemplateSamplesProvider>
         ) : page === '#lab' ? (
           <>
             <div className="types" aria-label="Вид графика">

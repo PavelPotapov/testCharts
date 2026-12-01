@@ -1,8 +1,10 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import type { CurveType } from 'recharts';
 import { AreaChart } from '@chart-lab/charts/area';
-import { chartColors, chartThemes, type ThemeName } from '@chart-lab/charts/theme';
+import { chartColors, chartThemes } from '@chart-lab/charts/theme';
 import { formatNumber, formatSigned } from '@chart-lab/charts/format';
+import type { AreaLook } from './look';
+export { initialLook, type AreaLook } from './look';
 
 // Два варианта области, отмеченные дизайнером 29.11 на эскизах (Графики/Варианты 28.11/Область.js):
 // отклонение от темпа и разрыв с планом по месяцам. Каркас карточки как у столбцов «Фокус»,
@@ -10,23 +12,10 @@ import { formatNumber, formatSigned } from '@chart-lab/charts/format';
 // полужирная, чип периода, круглая кнопка. В 510 на 250 число и подписи справа по центру
 // высоты, кнопка в правом нижнем углу (правило дизайнера 29.11 для вытянутых виджетов)
 
-export interface AreaLook {
-  theme: ThemeName;
-  data: 'ok' | 'lag';
-  curve: 'smooth' | 'straight';
-  stroke: number;
-  fill: number;
-  glow: number;
-}
-
-export const initialLook: AreaLook = {
-  theme: 'light',
-  data: 'ok',
-  curve: 'smooth',
-  stroke: 2,
-  fill: 0.5,
-  glow: 0.35,
-};
+export const areaScenarios: [AreaLook['data'], string][] = [
+  ['ok', 'Успеваем'],
+  ['lag', 'Отстаём'],
+];
 
 // ?motion=0 в адресе: без анимации, чтобы проверить готовый вид в скрытом окне браузера
 const motionOff = new URLSearchParams(window.location.search).get('motion') === '0';

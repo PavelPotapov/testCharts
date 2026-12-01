@@ -65,17 +65,36 @@
 .template-groups-all .template-composition {
   grid-column: 1 / -1;
 }
-.template-plan-grid,
-.template-plan-options {
-  display: grid;
+.template-plan-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
   gap: 12px;
 }
-.template-plan-grid {
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
+.template-plan-grid > .template-example {
+  flex: 1 1 276px;
+}
+.template-plan-grid > .template-example:is([data-size='m'], [data-size='l']) {
+  flex-basis: 536px;
 }
 .template-plan-options {
+  display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(64px, .4fr);
+  gap: 12px;
+}
+.template-area-example {
+  container-type: inline-size;
+}
+.template-area-options {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(64px, .45fr);
+}
+@container (max-width: 360px) {
+  .template-area-options {
+    grid-template-columns: minmax(0, 1fr) minmax(64px, .4fr);
+  }
+  .template-area-options > :first-child {
+    grid-column: 1 / -1;
+  }
 }
 .template-gallery h2 {
   font-size: 1.13rem;
@@ -126,6 +145,41 @@
 .template-plan-sample {
   grid-template-columns: minmax(0, 1fr);
   font-family: var(--plasma-typo-body-font-family, 'SB Sans Text', -apple-system, system-ui, sans-serif);
+}
+.template-period-plan-detail {
+  padding-bottom: 40px;
+}
+.template-period-plan-detail .template-plan-options {
+  max-width: 32rem;
+}
+.template-plan-appearance {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding-block: 4px;
+  font-size: .88rem;
+}
+.template-plan-range,
+.template-plan-checkbox {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.template-plan-range input {
+  width: 100px;
+  accent-color: var(--accent);
+}
+.template-plan-range output {
+  min-width: 2.5rem;
+  font-variant-numeric: tabular-nums;
+}
+.template-plan-reset {
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--header);
 }
 .template-actions,
 .template-back,
@@ -213,16 +267,14 @@
   .template-groups-all {
     grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
   }
+  .template-groups-all:has(.template-plan-grid > [data-size='m'] + :is([data-size='m'], [data-size='l'])) {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .template-groups-plan {
     grid-template-columns: minmax(0, 1fr);
   }
   .template-composition {
     grid-column: auto;
-  }
-}
-@media (min-width: 900px) {
-  .template-plan-grid {
-    grid-template-columns: minmax(0, 2fr) minmax(276px, 1fr);
   }
 }
 @media (max-width: 639px) {

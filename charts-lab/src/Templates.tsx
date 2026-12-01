@@ -3,14 +3,13 @@ import { CardsPreview } from './Cards';
 import { RingCard } from './PieStage';
 import { donutLooks, initialSettings, type Settings } from './catalog';
 import { initialLook as initialLine, variants as lines } from './line/variants';
-import { initialLook as initialArea, variants as areas } from './area/focus';
 import { initialLook as initialShares, variants as shares, VariantCards } from './shares/desk';
 import { settingOptions } from './settingOptions';
 import './line/line.css';
-import './area/area.css';
 import './shares/shares.css';
 
 const TemplatePeriodPlan = lazy(() => import('./period-plan/TemplatePeriodPlan'));
+const TemplateArea = lazy(() => import('./area/TemplateArea'));
 
 const scenarios = [
   ['#templates', 'Все шаблоны'],
@@ -69,7 +68,6 @@ export default function Templates({
   openPie: () => void;
 }) {
   const lineSelection = useState(0);
-  const areaSelection = useState(0);
   const ringSelection = useState(0);
   const sharesSelection = useState(0);
   const scenario = scenarios.find(([href]) => href === hash)?.[0] ?? '#templates';
@@ -118,19 +116,11 @@ export default function Templates({
               <h2 id="templates-plan-title">Факт и план</h2>
               <div className="template-plan-grid">
                 <Suspense fallback={<p role="status">Загрузка столбцов…</p>}>
-                  <TemplatePeriodPlan theme={theme} />
+                  <TemplatePeriodPlan theme={theme} gallery />
                 </Suspense>
-                <Example
-                  title="Области"
-                  choices={areas.map(({ name }) => name)}
-                  selection={areaSelection}
-                  skin={'av' + skin}
-                  preview={(index) => {
-                    const { id, Card } = areas[index];
-                    return <Card key={id} look={{ ...initialArea, theme }} slot="s" />;
-                  }}
-                  details={<a href="#templates-area">Размеры и настройки областей</a>}
-                />
+                <Suspense fallback={<p role="status">Загрузка областей…</p>}>
+                  <TemplateArea theme={theme} />
+                </Suspense>
               </div>
             </section>
           )}

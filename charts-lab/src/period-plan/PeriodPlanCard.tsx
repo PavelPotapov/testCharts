@@ -1,5 +1,6 @@
 import type { ThemeName } from '@chart-lab/charts/theme';
 import { FocusBeside, FocusCompactBeside, type FocusData, type FocusLook } from '../bars/focus';
+import { initialPeriodPlanAppearance, type PeriodPlanAppearance } from './appearance';
 
 export type PeriodPlanData = FocusData & Required<Pick<FocusData, 'current' | 'plan' | 'unit'>>;
 export type PeriodPlanSize = 's' | 'm';
@@ -8,21 +9,28 @@ export function PeriodPlanCard({
   data,
   size,
   theme,
+  appearance: {
+    bandFill = initialPeriodPlanAppearance.bandFill,
+    radius = initialPeriodPlanAppearance.radius,
+    muted = initialPeriodPlanAppearance.muted,
+    labels = initialPeriodPlanAppearance.labels,
+  } = {},
 }: {
   data: PeriodPlanData;
   size: PeriodPlanSize;
   theme: ThemeName;
+  appearance?: Partial<PeriodPlanAppearance>;
 }) {
   const look: FocusLook = {
     button: 'beside',
     foot: 'progress',
     plan: 'above',
-    labels: false,
+    labels,
     current: 'bold',
     theme,
-    bandFill: 64,
-    radius: 8,
-    muted: 0.28,
+    bandFill,
+    radius,
+    muted,
     glow: 0.35,
     table: false,
   };

@@ -1,17 +1,7 @@
-import { useEffect, useState } from 'react';
 import type { ThemeName } from '@chart-lab/charts/theme';
-import { AreaDesk, initialLook, nb, type AreaLook } from './focus';
+import { usePlanTemplateSamples } from '../planTemplateSamples';
+import { areaScenarios, AreaDesk, initialLook, nb, type AreaLook } from './focus';
 import './area.css';
-
-const storageKey = 'chart-area:variants';
-function load(): AreaLook {
-  try {
-    const text = window.localStorage.getItem(storageKey);
-    return text ? { ...initialLook, ...JSON.parse(text) } : initialLook;
-  } catch {
-    return initialLook;
-  }
-}
 
 function Seg<T extends string>({
   value,
@@ -39,15 +29,8 @@ function Seg<T extends string>({
 }
 
 export default function AreaDetails({ theme }: { theme: ThemeName }) {
-  const [savedLook, setLook] = useState<AreaLook>(load);
-  const look = { ...savedLook, theme };
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(storageKey, JSON.stringify(savedLook));
-    } catch {
-      // без хранилища настройки живут до перезагрузки
-    }
-  }, [savedLook]);
+  const { areaLook, setAreaLook: setLook } = usePlanTemplateSamples();
+  const look = { ...areaLook, theme };
   const set = <K extends keyof Omit<AreaLook, 'theme'>>(key: K, value: AreaLook[K]) =>
     setLook((prev) => ({ ...prev, [key]: value }));
   const range = (
@@ -82,11 +65,8 @@ export default function AreaDetails({ theme }: { theme: ThemeName }) {
           <Seg
             label="Данные"
             value={look.data}
-            options={[
-              ['ok', 'Успеваем'],
-              ['lag', 'Отстаём'],
-            ]}
-            onChange={(v) => set('data', v)}
+            options={areaScenarios}
+            onChange={(data) => set('data', data)}
           />
           <Seg
             label="Линия"
