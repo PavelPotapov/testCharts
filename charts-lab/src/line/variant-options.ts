@@ -8,7 +8,11 @@ export const lineVariantOptions = {
     href: '#templates-line-ends',
     settings: 'Размеры и настройки подписей',
     intro: 'Наведите на линию или её подпись, чтобы выделить ряд. Щелчок закрепляет выбор.',
-    datasets: { original: 'Продажи по каналам', alternate: 'Платежи по каналам' },
+    datasets: {
+      original: 'Продажи по каналам',
+      alternate: 'Платежи по каналам',
+      external: 'Обращения по неделям',
+    },
   },
   forecast: {
     id: 'future-dash',
@@ -41,15 +45,17 @@ export const lineVariantKinds = Object.keys(lineVariantOptions) as LineVariantKi
 const lineDatasetIds = ['original', 'alternate'] as const;
 export const lineVariantSizes = ['s', 'm', 'l'] as const;
 export type LineDatasetId = (typeof lineDatasetIds)[number];
-export type LineSampleDatasetId = keyof typeof lineVariantOptions.forecast.datasets;
+export type EndLabelsDatasetId = keyof typeof lineVariantOptions.ends.datasets;
+export type ForecastDatasetId = keyof typeof lineVariantOptions.forecast.datasets;
+export type LineSampleDatasetId = EndLabelsDatasetId | ForecastDatasetId;
 export type LineCardSize = (typeof lineVariantSizes)[number];
 
 export function getLineDatasetOptions(kind: LineVariantKind): (readonly [LineSampleDatasetId, string])[] {
   const { datasets } = lineVariantOptions[kind];
   const options = lineDatasetIds.map((id) => [id, datasets[id]] as const);
-  return kind === 'forecast'
-    ? [...options, ['provided', lineVariantOptions.forecast.datasets.provided]]
-    : options;
+  if (kind === 'ends') return [...options, ['external', lineVariantOptions.ends.datasets.external]];
+  if (kind === 'forecast') return [...options, ['provided', lineVariantOptions.forecast.datasets.provided]];
+  return options;
 }
 
 export interface LineLook extends LineCardAppearance {

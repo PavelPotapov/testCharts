@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { LineCardSize, LineLook, LineSampleDatasetId } from '../line/variant-options';
+import type { ForecastDatasetId, LineCardSize, LineLook } from '../line/variant-options';
 import { trendDemoMotionEnabled } from '../trend/demo-data';
 import { getForecastDemoData } from './demo-data';
 import { ForecastCard } from './ForecastCard';
@@ -8,7 +8,7 @@ const motion = trendDemoMotionEnabled();
 
 export function ForecastExample({ look, dataset = 'original', size = 's' }: {
   look: LineLook;
-  dataset?: LineSampleDatasetId;
+  dataset?: ForecastDatasetId;
   size?: LineCardSize;
 }) {
   const { theme, now, ...appearance } = look;

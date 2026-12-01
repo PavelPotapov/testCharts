@@ -1,4 +1,5 @@
 import type { ThemeName } from '@chart-lab/charts/theme';
+import { EndLabelsUsage } from '../ends/demo-usage';
 import { ForecastUsage } from '../forecast/demo-usage';
 import { getLineDatasetOptions, lineVariantOptions, lineVariantSizes, type LineVariantKind } from '../line/variant-options';
 import { PlanTemplateDetails, TemplateRange, TemplateReset, TemplateSegment, TemplateSizePreviews } from '../PlanTemplateDetails';
@@ -43,12 +44,14 @@ export default function LineVariantDetails({ kind, theme }: { kind: LineVariantK
             options={curveOptions}
             onChange={(curve) => setLook('curve', curve)}
           />
-          <TemplateSegment
-            label="Когда месяцы не помещаются"
-            value={look.ticks}
-            options={tickOptions}
-            onChange={(ticks) => setLook('ticks', ticks)}
-          />
+          {dataset !== 'external' && (
+            <TemplateSegment
+              label="Когда месяцы не помещаются"
+              value={look.ticks}
+              options={tickOptions}
+              onChange={(ticks) => setLook('ticks', ticks)}
+            />
+          )}
           <TemplateRange
             label="Толщина линии"
             value={look.stroke}
@@ -90,6 +93,7 @@ export default function LineVariantDetails({ kind, theme }: { kind: LineVariantK
           render={(size) => <LineVariantPreview kind={kind} look={{ ...look, theme }} dataset={dataset} size={size} />}
         />
       </section>
+      {kind === 'ends' && <EndLabelsUsage />}
       {kind === 'forecast' && <ForecastUsage />}
     </PlanTemplateDetails>
   );
