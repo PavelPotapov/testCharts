@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { formatNumber, formatSigned, monthIndex, periodTitle, shortMonthLabel } from '@chart-lab/charts/format';
+import { exactPeriodTitle, formatNumber, formatSigned } from '@chart-lab/charts/format';
 import { LineChart, type LineChartProps } from '@chart-lab/charts/line';
 import type { ThemeName } from '@chart-lab/charts/theme';
 import { lineCardChartProps, type LineCardAppearance } from '../line/appearance';
@@ -100,7 +100,7 @@ export function EndLabelsCard({ data, size = 's', theme, appearance, motion }: E
   const hasReadings = rows.some((row) => series.some(({ key }) => row[key] !== null));
   const chartProps = lineCardChartProps(theme, appearance, motion);
   const period = data.periods[currentIndex];
-  const currentLabel = period === shortMonthLabel(monthIndex(period) + 1) ? periodTitle(period) : period;
+  const currentLabel = exactPeriodTitle(period ?? '');
   const who = selected?.label ?? data.totalLabel ?? 'Итого';
   const readoutLabel = currentLabel ? `${currentLabel}, ${who}` : who;
   const num = value === null ? '—' : formatNumber(value);

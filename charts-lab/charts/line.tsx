@@ -31,7 +31,7 @@ import {
   useChartStyles,
 } from './shared.js';
 import type { CartesianProps, HatchStyle, Row, Series } from './shared.js';
-import { formatAxisTick, formatNumber, shortMonthLabel } from './format.js';
+import { exactPeriodTitle, formatAxisTick, formatNumber, shortMonthLabel } from './format.js';
 
 import {
   markerProps,
@@ -167,6 +167,8 @@ function lastIndexOf(data: Row[], key: string) {
 }
 
 const FORECAST = '__forecast';
+const endPeriodIndex = Symbol('endPeriodIndex');
+const endPeriodOf = (row: Row & { [endPeriodIndex]: number }) => row[endPeriodIndex];
 const pointer = { cursor: 'pointer' };
 
 type DotProps = { cx?: number; cy?: number; index?: number; value?: unknown };
@@ -213,7 +215,7 @@ function FocusTick(props: TickProps) {
   if (!info) return null;
   const tx = Number(props.x ?? 0);
   const ty = Number(props.y ?? 0);
-  const index = Number(props.index ?? props.payload?.index ?? 0);
+  const index = Number((info.endSeries ? props.payload?.value : undefined) ?? props.index ?? props.payload?.index ?? 0);
   const band = 2 * Number(props.payload?.offset ?? 0);
   const fs = info.fontSize;
   // С ровным шагом запас между подписями больше: первая сдвинута от края и ближе ко второй.
@@ -292,7 +294,7 @@ const renderFocusTick = (props: TickProps) => <FocusTick {...props} />;
 
 // The plot and its date labels share the same category bands, including when
 // the dashboard scales the widget. Native SVG hit testing handles that scale.
-function PeriodHits({ data: rows, onHover, onSelect }: Pick<LineChartProps, 'data' | 'onHover' | 'onSelect'>) {
+function PeriodHits({ data: rows, onHover, onSelect, reverse }: Pick<LineChartProps, 'data' | 'onHover' | 'onSelect'> & { reverse?: boolean }) {
   const plot = usePlotArea();
   const height = useChartHeight();
   if (!plot || !height || !rows.length) return null;
@@ -300,7 +302,7 @@ function PeriodHits({ data: rows, onHover, onSelect }: Pick<LineChartProps, 'dat
   return (
     <g style={{ cursor: 'pointer' }} onMouseLeave={() => onHover?.(undefined)}>
       {rows.map((row, i) => (
-        <rect key={i} x={plot.x + i * band} y={plot.y} width={band} height={height - plot.y}
+        <rect key={i} x={plot.x + (reverse ? rows.length - 1 - i : i) * band} y={plot.y} width={band} height={height - plot.y}
           fill="transparent" onMouseEnter={() => onHover?.(i)} onClick={() => onSelect?.(row, i)} />
       ))}
     </g>
@@ -704,20 +706,32 @@ export function LineChart({
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, futureMode, currentIndex, fact?.key, planLine?.key, target?.value]);
+  // Recharts размещает категории по уникальному ключу. Даже одинаковые подписи
+  // периодов должны занимать разные места, поэтому для подписей рядов ключом служит индекс.
+  const chartRows = useMemo(() => seriesLabels
+    ? rows.map((row, index) => ({ ...row, [endPeriodIndex]: index }))
+    : rows, [rows, seriesLabels]);
 
   // Подписи периодов на оси: что выбрано и что текущее, через контекст
   const fontSize = axes?.fontSize ?? 12;
   const periodHits = focus && !onHighlight && !!(onHover || onSelect);
   // Квартальная подпись объединяет несколько месяцев. В этой области месяц выбирается по координате.
-  const selectableTicks = periodHits && tickMode !== 'quarters';
   const longest = useMemo(
     () => data.reduce((n, row) => Math.max(n, String(row[categoryKey] ?? '').length), 1),
     [data, categoryKey]
   );
   const periodLabels = useMemo(() => data.map((row) => String(row[categoryKey] ?? '')), [data, categoryKey]);
+  const chartTooltip = seriesLabels && tooltip?.enabled !== false ? {
+    ...tooltip,
+    title: (index: string) => {
+      const label = periodLabels[Number(index)] ?? '';
+      return label ? (tooltip?.title ?? exactPeriodTitle)(label) : '';
+    },
+  } : tooltip;
   const quarterTicks = tickMode === 'quarters' && (!seriesLabels || (
     !axes?.reverseX && periodLabels.length <= 12 && periodLabels.every((label, index) => label === shortMonthLabel(index + 1))
   ));
+  const selectableTicks = periodHits && !quarterTicks;
   const tickInfo = useMemo<TickInfo>(
     () => ({
       selected,
@@ -970,7 +984,7 @@ export function LineChart({
       <TickContext.Provider value={tickInfo}>
       <PeriodAxis data={data} categoryKey={categoryKey} current={hasCurrent ? currentIndex : undefined} fontSize={fontSize} band={false} ink={ink}>
       <Chart
-        data={rows}
+        data={chartRows}
         margin={chartMargin}
         aria-label={title}
         style={onSelect ? pointer : undefined}
@@ -1008,9 +1022,8 @@ export function LineChart({
         {grid && <SoftGrid styles={styles} axes={axes} count={data.length} band={focus} />}
         <XAxis
           {...decoration.x}
-          dataKey={categoryKey}
+          dataKey={seriesLabels ? endPeriodOf : categoryKey}
           {...(focus && { scale: 'band' as const, tick: renderFocusTick, interval: 0 as const })}
-          {...(seriesLabels && { allowDuplicatedCategory: true })}
           {...(!focus && hasCurrent && { tick: renderPeriodTick, interval: 0 as const })}
         />
         {/* Шкала по данным: у линии значение читается по положению точки,
@@ -1049,7 +1062,7 @@ export function LineChart({
         )}
         <InteractiveTooltip
           cursor={{ fill: 'none', strokeDasharray: '3 3' }}
-          options={tooltip}
+          options={chartTooltip}
           motionEnabled={animate}
           valueKeys={valueKeys}
         />
@@ -1265,7 +1278,7 @@ export function LineChart({
         )}
         {periodHits && (
           <ZIndexLayer zIndex={DefaultZIndexes.label + (selectableTicks ? -1 : 1)}>
-            <PeriodHits data={data} onHover={onHover} onSelect={onSelect} />
+            <PeriodHits data={data} reverse={axes?.reverseX} onHover={onHover} onSelect={onSelect} />
           </ZIndexLayer>
         )}
       </Chart>
