@@ -1,7 +1,6 @@
 import { createContext, useCallback, useContext, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Area,
-  CartesianGrid,
   ComposedChart,
   Line,
   LineChart as Engine,
@@ -19,11 +18,17 @@ import {
 import {
   cartesianDecoration,
   Frame,
+  FutureClip,
+  HatchPattern,
+  hatchDefault,
+  PeriodAxis,
+  renderPeriodTick,
+  SoftGrid,
   animation,
   margin,
   useChartStyles,
 } from './shared.js';
-import type { CartesianProps, Row, Series } from './shared.js';
+import type { CartesianProps, HatchStyle, Row, Series } from './shared.js';
 import { formatNumber } from './format.js';
 
 import {
@@ -45,20 +50,8 @@ export interface LineBaseline {
   down: string;
 }
 
-/** Штриховка будущих периодов: шаг и толщина штриха в px, насыщенность штриха и подложки 0-1. */
-export interface LineHatch {
-  gap?: number;
-  width?: number;
-  opacity?: number;
-  background?: number;
-}
-// Как у столбцов: «мягкая широкая» без контура, выбор дизайнера 25.11
-const hatchDefault: Required<LineHatch> = {
-  gap: 7,
-  width: 2.6,
-  opacity: 0.3,
-  background: 0.04,
-};
+/** Штриховка будущих периодов: шаг и толщина штриха в px, насыщенность штриха и подложки 0-1. Общая, charts/shared.tsx */
+export type LineHatch = HatchStyle;
 
 /** Как отмечен выбранный период: точка с пунктиром до оси, подложка столбца, плашка со значением. */
 export type LineSelectedMark = 'dot' | 'band' | 'pin';
@@ -84,8 +77,14 @@ export interface LineChartProps
   selectedMark?: LineSelectedMark;
   /** Подпись выбранного периода на оси в цветной плашке */
   labelChip?: boolean;
-  /** Текущий период: подпись жирная, будущие бледнее */
+  /** Текущий период: подпись жирная, будущие бледнее. Включает вид «Фокус», как и раньше.
+      С plainPeriods график остаётся простым и только отмечает текущий период */
   currentIndex?: number;
+  /** Простой график с текущим периодом: подпись месяца жирным голубым, будущее штриховкой
+      под линиями, без вида «Фокус». По умолчанию нет */
+  plainPeriods?: boolean;
+  /** Будущее после текущего периода. По умолчанию у простого графика (plainPeriods) штриховка
+      под линиями, в «Фокусе» никак. hatch в «Фокусе» столбец штриховкой до плана */
   future?: LineFuture;
   hatch?: LineHatch;
   /** Заливка под линией факта, насыщенность сверху 0-1, книзу в прозрачность */
@@ -109,7 +108,7 @@ export interface LineChartProps
   radius?: number;
 
   // Выбранные дизайнером 29.11 варианты (страница вариантов 28.11), всё выключено, пока не задано
-  /** Когда месяцы не помещаются: кварталы или через равный шаг. По умолчанию шаг */
+  /** Когда месяцы не помещаются: кварталы или через равный шаг. По умолчанию кварталы, правило дизайнера 30.11 для всех графиков по месяцам */
   tickMode?: LineTickMode;
   /** Запас шкалы снизу и сверху в долях размаха данных, в «Фокусе». По умолчанию 0,08 и 0,08 */
   valuePad?: [number, number];
@@ -250,7 +249,7 @@ function FocusTick(props: TickProps) {
     const end = Math.min(index + 2, info.count - 1);
     const isCur = cur != null && cur >= index && cur <= end;
     const isFut = cur != null && index > cur;
-    return word(`${q + 1} кв.`, mine, 'start', isFut ? tertiaryText : isCur ? info.ink : secondaryText, isCur);
+    return word(`${q + 1} кв.`, mine, 'start', isFut ? tertiaryText : isCur ? accentText : secondaryText, isCur);
   }
 
   // Через равный шаг от начала. Подписи у выбранного уступают ему место
@@ -261,7 +260,8 @@ function FocusTick(props: TickProps) {
   if (sel != null && Math.abs(x - selX) < selHalf + half + 4) return <g />;
   const isCur = cur != null && index === cur;
   const isFut = cur != null && index > cur;
-  return word(text, x, 'middle', isFut ? tertiaryText : isCur ? info.ink : secondaryText, isCur);
+  // Текущий жирным голубым, как выбранный (решение дизайнера 30.11)
+  return word(text, x, 'middle', isFut ? tertiaryText : isCur ? accentText : secondaryText, isCur);
 }
 const renderFocusTick = (props: TickProps) => <FocusTick {...props} />;
 
@@ -500,7 +500,8 @@ export function LineChart({
   selectedMark = 'dot',
   labelChip = false,
   currentIndex,
-  future = 'none',
+  plainPeriods = false,
+  future: futureProp,
   hatch: hatchProp,
   areaFill = 0,
   glow = 0,
@@ -512,7 +513,7 @@ export function LineChart({
   tickEvery,
   bandFill = 0.6,
   radius = 8,
-  tickMode = 'skip',
+  tickMode = 'quarters',
   valuePad,
   planStartLabel = false,
   endCompare = false,
@@ -547,6 +548,8 @@ export function LineChart({
     color: s.color ?? theme?.graphicalItems?.[index]?.stroke,
   }));
   const fact = lines.find((s) => !s.dash && !s.forecast) ?? lines[0];
+  // Ключи рядов для подсказки над точкой
+  const valueKeys = useMemo(() => series.map((s) => s.key), [series]);
   const planLine = lines.find((s) => s.dash && !s.forecast);
   const forecastLine = lines.find((s) => s.forecast);
   const accent = fact?.color ?? styles.text;
@@ -558,9 +561,14 @@ export function LineChart({
       ? selectedIndex
       : undefined;
   const hasCurrent = currentIndex != null && currentIndex >= 0 && currentIndex < data.length;
-  // «Фокус»: периоды полосами, как у столбцов, точки в серединах полос
-  const focus = selected != null || hasCurrent;
-  const futureMode = hasCurrent && currentIndex! < data.length - 1 ? future : 'none';
+  // «Фокус»: периоды полосами, как у столбцов, точки в серединах полос. Его включает
+  // выбранный или текущий период, как раньше. С plainPeriods текущий период только отмечается
+  const focus = selected != null || (hasCurrent && !plainPeriods);
+  const future = futureProp ?? (focus ? 'none' : 'hatch');
+  const hasFuture = hasCurrent && currentIndex! < data.length - 1;
+  const futureMode = focus && hasFuture ? future : 'none';
+  // Простой график: будущее штриховкой под линиями, текущий месяц жирным на оси
+  const plainFuture = !focus && hasFuture && future !== 'none';
 
   // План на каждом периоде: из пунктирного ряда или постоянный
   const planAt = (row: Row) => {
@@ -730,7 +738,7 @@ export function LineChart({
   const valueDomain = useMemo(() => (focus ? [low, high] : ['auto', 'auto']), [focus, low, high]);
   const hatchLook = { ...hatchDefault, ...hatchProp };
   // Заливку под линией рисует Area, её LineChart не показывает, поэтому в «Фокусе» ComposedChart
-  const Chart = focus || areaFill > 0 ? ComposedChart : Engine;
+  const Chart = focus || areaFill > 0 || plainFuture ? ComposedChart : Engine;
   // Подписи плана за концом линии и у постоянного плана
   const end = endLabels && planLine && lastPlan >= 0 ? lastPlan : undefined;
   const planEndLabel = useCallback(
@@ -813,6 +821,7 @@ export function LineChart({
       }))}
     >
       <TickContext.Provider value={tickInfo}>
+      <PeriodAxis data={data} categoryKey={categoryKey} current={hasCurrent ? currentIndex : undefined} fontSize={fontSize} band={false} ink={ink}>
       <Chart
         data={rows}
         margin={chartMargin}
@@ -824,11 +833,12 @@ export function LineChart({
       >
         <defs>
           {(futureMode === 'hatch' || futureMode === 'zone') && (
-            <pattern id={`${uid}-hatch`} patternUnits="userSpaceOnUse" width={hatchLook.gap} height={hatchLook.gap} patternTransform="rotate(45)">
-              <rect width={hatchLook.gap} height={hatchLook.gap} fill={accent} fillOpacity={hatchLook.background} />
-              <rect width={hatchLook.width} height={hatchLook.gap} fill={accent} fillOpacity={hatchLook.opacity} />
-            </pattern>
+            <HatchPattern id={`${uid}-hatch`} color={accent ?? ink} look={hatchLook} />
           )}
+          {plainFuture &&
+            lines.map((s, i) => (
+              <HatchPattern key={s.key} id={`${uid}-hatch-${i}`} color={s.color ?? ink} look={hatchLook} />
+            ))}
           {areaFill > 0 && (
             <linearGradient id={`${uid}-fill`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" stopColor={accent} stopOpacity={Math.min(1, areaFill)} />
@@ -848,11 +858,12 @@ export function LineChart({
             </>
           )}
         </defs>
-        {grid && <CartesianGrid {...decoration.grid} />}
+        {grid && <SoftGrid styles={styles} axes={axes} count={data.length} band={focus} />}
         <XAxis
           {...decoration.x}
           dataKey={categoryKey}
           {...(focus && { scale: 'band' as const, tick: renderFocusTick, interval: 0 as const })}
+          {...(!focus && hasCurrent && { tick: renderPeriodTick, interval: 0 as const })}
         />
         {/* Шкала по данным: у линии значение читается по положению точки,
             ноль на шкале не обязателен. Ширину и формат чисел даёт общая ось */}
@@ -892,6 +903,7 @@ export function LineChart({
           cursor={{ fill: 'none', strokeDasharray: '3 3' }}
           options={tooltip}
           motionEnabled={animate}
+          valueKeys={valueKeys}
         />
         {(areaFill > 0 || baseline) && fact && (
           <Area
@@ -910,6 +922,25 @@ export function LineChart({
             {...lineMotion}
           />
         )}
+        {plainFuture && <FutureClip id={uid} count={data.length} current={currentIndex} band={false} />}
+        {plainFuture &&
+          lines.map((s, i) => (
+            <Area
+              key={s.key + '-future'}
+              dataKey={s.key}
+              type={curve}
+              stroke="none"
+              fill={`url(#${uid}-hatch-${i})`}
+              fillOpacity={1}
+              className={`${uid}-future`}
+              activeDot={false}
+              dot={false}
+              tooltipType="none"
+              legendType="none"
+              connectNulls={connectNulls}
+              {...lineMotion}
+            />
+          ))}
         {target && (
           <ReferenceLine
             y={target.value}
@@ -1073,6 +1104,7 @@ export function LineChart({
           </ZIndexLayer>
         )}
       </Chart>
+      </PeriodAxis>
       </TickContext.Provider>
     </Frame>
   );

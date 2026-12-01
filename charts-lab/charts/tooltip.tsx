@@ -1,12 +1,34 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useRechartsTheme, type TooltipContentProps } from 'recharts';
 import { formatNumber, formatSigned } from './format.js';
-import { tableTokens } from './theme.js';
+import { periodTitle } from './format.js';
 
 export interface TooltipOptions {
   unit: string;
   compare?: [actualKey: string, planKey: string];
+  /** Заголовок по подписи категории. По умолчанию месяц полностью с большой буквы («ноя» в «Ноябрь»), остальное как есть */
+  title?: (category: string) => string;
 }
+
+// Атом Tooltip дизайн-системы, размер M (решение дизайнера 30.11: подсказка только этим атомом).
+// Инверсная поверхность (тёмная в светлой теме, светлая в тёмной), отступы 11 и 14,
+// высота от 40, скругление 10, шрифт Body S 14/18, тень атома, хвостик 20 на 8
+export const tooltipAtom = {
+  surface: 'var(--inverse-surface-solid-card-brightness, #111C22)',
+  text: 'var(--inverse-text-primary, #F2F5F8F5)',
+  secondary: 'var(--inverse-text-secondary, #D5DFE69E)',
+  style: {
+    boxSizing: 'border-box',
+    minHeight: 40,
+    padding: '11px 14px',
+    borderRadius: 10,
+    fontSize: 14,
+    lineHeight: '18px',
+    letterSpacing: '-0.02em',
+    boxShadow: '0 4px 12px rgb(0 0 0 / 16%), 0 1px 4px rgb(0 0 0 / 8%)',
+  } satisfies CSSProperties,
+};
+
 // Числа по редполитике ДС, правила в format.ts. Единица ряда бывает
 // не строкой (ReactNode у Recharts), поэтому склейка здесь своя.
 const withUnit = (text: string, unit?: ReactNode) =>
@@ -17,10 +39,25 @@ const withUnit = (text: string, unit?: ReactNode) =>
   ) : (
     <>
       {text}
-      {'\u00a0'}
+      {' '}
       {unit}
     </>
   );
+
+/** Хвостик атома снизу по центру, смотрит на точку или столбец */
+function Tail({ color }: { color: string }) {
+  return (
+    <svg
+      width={20}
+      height={8}
+      viewBox="0 11.83 20 8"
+      aria-hidden="true"
+      style={{ display: 'block', margin: '-0.5px auto 0' }}
+    >
+      <path d="m0.17,11.83l20,0c-5.52,0 -10,3.59 -10,8c0,-4.41 -4.48,-8 -10,-8z" fill={color} />
+    </svg>
+  );
+}
 
 export function ChartTooltip({
   active,
@@ -30,10 +67,13 @@ export function ChartTooltip({
   options,
   categoryKey,
   fallbackColor,
+  tail = false,
 }: TooltipContentProps & {
   options?: TooltipOptions;
   categoryKey?: string;
   fallbackColor?: string;
+  /** Хвостик снизу: у подсказки над точкой или столбцом */
+  tail?: boolean;
 }) {
   const theme = useRechartsTheme();
   const items = payload.filter(
@@ -44,28 +84,36 @@ export function ChartTooltip({
     items.find((item) => item.dataKey === key)?.value;
   const actual = options?.compare && valueOf(options.compare[0]);
   const plan = options?.compare && valueOf(options.compare[1]);
-  return (
+  // Тема может задать свой фон и цвет (настройка лаборатории «Фон карточки подсказки»)
+  const look: CSSProperties = {
+    background: tooltipAtom.surface,
+    color: tooltipAtom.text,
+    ...tooltipAtom.style,
+    ...theme?.tooltip?.contentStyle,
+    // С хвостиком тень общая на рамку и хвостик, её даёт обёртка
+    ...(tail && { boxShadow: 'none' }),
+  };
+  const title =
+    label == null || label === ''
+      ? ''
+      : options?.title
+      ? options.title(String(label))
+      : periodTitle(label);
+  // Один ряд под заголовком: только число, как в атоме. Без заголовка (у секторов, воронки
+  // и дерева Recharts его не передаёт) и у нескольких рядов: точка цвета, название, число
+  const single = items.length === 1 && !options?.compare && title !== '';
+  const box = (
     <div
       className="chart-tooltip"
       role={accessibilityLayer ? 'status' : undefined}
       aria-atomic={accessibilityLayer || undefined}
       style={{
-        borderRadius: 10,
-        padding: '10px 13px',
-        minWidth: 130,
         maxWidth: 'min(280px, 75vw)',
         pointerEvents: 'none',
-        fontSize: 14,
-        lineHeight: 1.45,
-        boxShadow: '0 4px 16px rgb(0 0 0 / 15%)',
-        background: tableTokens.dark.bgHeader,
-        color: tableTokens.dark.textDark,
-        ...theme?.tooltip?.contentStyle,
+        ...look,
       }}
     >
-      {label != null && label !== '' && (
-        <strong style={{ display: 'block', marginBottom: 5 }}>{label}</strong>
-      )}
+      {title && <div style={{ fontWeight: 600 }}>{title}</div>}
       {items.map((item, index) => {
         const row = item.payload;
         const color =
@@ -77,57 +125,66 @@ export function ChartTooltip({
           'currentColor';
         const name = (categoryKey && row?.[categoryKey]) ?? item.name;
         const value = Array.isArray(item.value)
-          ? item.value.join(' – ')
+          ? item.value.join('–')
           : typeof item.value === 'number'
           ? formatNumber(item.value)
           : item.value;
         // Единица ряда важнее общей: у процента на второй оси своя единица.
         const unit = item.unit || options?.unit;
+        const key = item.graphicalItemId + '-' + String(item.dataKey) + '-' + index;
+        if (single)
+          return (
+            <div key={key} style={{ fontVariantNumeric: 'tabular-nums' }}>
+              {withUnit(String(value), unit)}
+            </div>
+          );
         return (
           <div
-            key={
-              item.graphicalItemId + '-' + String(item.dataKey) + '-' + index
-            }
+            key={key}
             style={{
               display: 'grid',
-              gridTemplateColumns: '9px 1fr auto',
+              gridTemplateColumns: '8px 1fr auto',
               gap: 8,
               alignItems: 'center',
-              padding: '2px 0',
             }}
           >
             <span
               className="chart-tooltip-dot"
               aria-hidden="true"
-              style={{
-                width: 9,
-                height: 9,
-                borderRadius: '50%',
-                background: color,
-                boxShadow: '0 0 0 1px rgb(255 255 255 / 30%)',
-              }}
+              style={{ width: 8, height: 8, borderRadius: '50%', background: color }}
             />
-            <span>{name ?? item.dataKey?.toString()}</span>
-            <strong style={{ fontVariantNumeric: 'tabular-nums' }}>
+            <span style={{ color: tooltipAtom.secondary }}>
+              {name ?? item.dataKey?.toString()}
+            </span>
+            <span style={{ fontVariantNumeric: 'tabular-nums' }}>
               {withUnit(String(value), unit)}
-            </strong>
+            </span>
           </div>
         );
       })}
       {options?.compare && (
         <div
           style={{
-            marginTop: 6,
-            borderTop: '1px solid rgb(255 255 255 / 25%)',
-            paddingTop: 5,
+            display: 'flex',
+            justifyContent: 'space-between',
+            gap: 12,
           }}
         >
-          Отклонение от плана ·{' '}
-          {typeof actual === 'number' && typeof plan === 'number'
-            ? withUnit(formatSigned(actual - plan), options.unit)
-            : 'нет данных'}
+          <span style={{ color: tooltipAtom.secondary }}>Отклонение от плана</span>
+          <span style={{ fontVariantNumeric: 'tabular-nums' }}>
+            {typeof actual === 'number' && typeof plan === 'number'
+              ? withUnit(formatSigned(actual - plan), options.unit)
+              : 'нет данных'}
+          </span>
         </div>
       )}
+    </div>
+  );
+  if (!tail) return box;
+  return (
+    <div style={{ filter: 'drop-shadow(0 4px 6px rgb(0 0 0 / 16%)) drop-shadow(0 1px 2px rgb(0 0 0 / 8%))' }}>
+      {box}
+      <Tail color={String(look.background ?? tooltipAtom.surface)} />
     </div>
   );
 }

@@ -9,7 +9,6 @@ import {
 import {
   Area,
   AreaChart as Engine,
-  CartesianGrid,
   ComposedChart,
   Line,
   XAxis,
@@ -25,12 +24,21 @@ import {
 } from './interactions.js';
 import {
   cartesianDecoration,
+  currentOf,
   Frame,
+  FutureClip,
+  HatchPattern,
+  periodLabelStyle,
+  periodLayout,
+  hatchDefault,
+  PeriodAxis,
+  renderPeriodTick,
+  SoftGrid,
   animation,
   margin,
   useChartStyles,
 } from './shared.js';
-import type { CartesianProps, Row } from './shared.js';
+import type { CartesianProps, HatchStyle, Row } from './shared.js';
 
 /** Отклонение от нуля: один ряд, выше нуля цветом positive, ниже negative, ноль пунктиром с подписью. */
 export interface AreaDeviation {
@@ -72,8 +80,12 @@ export interface AreaChartProps extends CartesianProps, MarkerOptions {
   onSelect?: (index: number) => void;
   /** Наведение: номер периода под курсором, undefined, когда курсор ушёл */
   onHover?: (index: number | undefined) => void;
-  /** Текущий период: подпись жирная, будущие бледнее */
+  /** Текущий период: подпись жирная, будущие бледнее, заливка будущего штриховкой */
   currentIndex?: number;
+  /** Будущее после текущего периода: заливка мягкой штриховкой (по умолчанию) или как прошлое */
+  future?: 'hatch' | 'none';
+  /** Вид штриховки будущего */
+  hatch?: HatchStyle;
 }
 
 export function AreaChart(props: AreaChartProps) {
@@ -106,12 +118,20 @@ function PlainArea({
   selectedIndex: _selectedIndex,
   onSelect: _onSelect,
   onHover: _onHover,
-  currentIndex: _currentIndex,
+  currentIndex,
+  future = 'hatch',
+  hatch,
   ...markers
 }: AreaChartProps) {
   const gradientId = useId();
+  const uid = gradientId.replace(/:/g, '');
   const styles = useChartStyles(chartTheme);
   const decoration = cartesianDecoration(styles, axes);
+  const current = currentOf(data, currentIndex);
+  // Заливка до текущего периода как обычно, после него штриховкой цветом ряда
+  const plainFuture = future === 'hatch' && current != null && current < data.length - 1;
+  const hatchLook = { ...hatchDefault, ...hatch };
+  const valueKeys = useMemo(() => series.map((s) => s.key), [series]);
   return (
     <Frame
       legendPosition={legendPosition}
@@ -126,15 +146,30 @@ function PlainArea({
       height={height}
       chartTheme={chartTheme}
     >
+      <PeriodAxis data={data} categoryKey={categoryKey} current={current} fontSize={axes?.fontSize} band={false} ink={styles.text}>
       <Engine data={data} margin={margin}>
-        {grid && <CartesianGrid {...decoration.grid} />}
-        <XAxis {...decoration.x} dataKey={categoryKey} />
+        {grid && <SoftGrid styles={styles} axes={axes} count={data.length} band={false} />}
+        <XAxis
+          {...decoration.x}
+          dataKey={categoryKey}
+          {...(current != null && { tick: renderPeriodTick, interval: 0 as const })}
+        />
         <YAxis {...decoration.y} />
         <InteractiveTooltip
           options={tooltip}
           motionEnabled={motion?.enabled !== false}
           cursor={{ fill: 'none', strokeDasharray: '3 3' }}
+          valueKeys={valueKeys}
+          stackTop={stacked}
         />
+        {plainFuture && (
+          <defs>
+            {series.map((s, i) => (
+              <HatchPattern key={s.key} id={`${uid}-hatch-${i}`} color={s.strokeColor ?? s.color} look={hatchLook} />
+            ))}
+          </defs>
+        )}
+        {plainFuture && <FutureClip id={uid} count={data.length} current={current} band={false} />}
         {gradient && (
           <defs>
             {series.map((s, i) => (
@@ -168,10 +203,33 @@ function PlainArea({
             strokeDasharray={s.dash}
             fillOpacity={opacity}
             stackId={stacked ? 'total' : undefined}
+            className={plainFuture ? `${uid}-past` : undefined}
             {...animation(motion)}
           />
         ))}
+        {/* Копия заливки после текущего периода штриховкой, без линии и подсказки */}
+        {plainFuture &&
+          series.map((s, i) => (
+            <Area
+              key={s.key + '-future'}
+              dataKey={s.key}
+              type={curve}
+              stroke="none"
+              fill={`url(#${uid}-hatch-${i})`}
+              fillOpacity={1}
+              baseValue={baseValue}
+              connectNulls={connectNulls}
+              stackId={stacked ? 'future' : undefined}
+              className={`${uid}-future`}
+              activeDot={false}
+              dot={false}
+              tooltipType="none"
+              legendType="none"
+              {...animation(motion)}
+            />
+          ))}
       </Engine>
+      </PeriodAxis>
     </Frame>
   );
 }
@@ -192,9 +250,7 @@ interface TickInfo {
   labels: string[];
   selected?: number;
   current?: number;
-  accent: string;
   ink: string;
-  chipFill: string;
 }
 const TickContext = createContext<TickInfo | null>(null);
 type TickProps = {
@@ -203,37 +259,30 @@ type TickProps = {
   index?: number;
   payload?: { value?: unknown; index?: number };
 };
-// Подписи месяцев: выбранный в плашке цвета акцента, текущий жирный, будущие бледнее.
-// Если полоса месяца уже 34 px, подписи через одну, соседние с выбранным прячутся
+// Подписи месяцев общей раскладкой (charts/shared.tsx): выбранный и текущий жирным голубым
+// без подложки, будущие бледнее. Если месяцы не помещаются, кварталы, выбранный месяц
+// (он же месяц под курсором) встаёт вместо подписи своего квартала
 function FocusTick(props: TickProps) {
   const info = useContext(TickContext);
   const plot = usePlotArea();
   if (!info || !plot) return null;
   const index = Math.floor(Number(props.payload?.value ?? 0));
-  const band = plot.width / info.labels.length;
-  const every = band >= 34 ? 1 : 2;
-  const on = index === info.selected;
-  if (!on && (index % every !== 0 || (info.selected != null && Math.abs(index - info.selected) < every)))
-    return <g />;
-  const x = Math.min(plot.x + plot.width - 17, Math.max(plot.x + 17, Number(props.x ?? 0)));
+  const layout = periodLayout({
+    labels: info.labels,
+    spacing: plot.width / Math.max(1, info.labels.length),
+    current: info.current,
+    selected: info.selected,
+  });
+  const label = layout.get(index);
+  if (!label) return <g />;
+  const half = (label.text.length * 12 * 0.62) / 2;
+  const x = Math.min(plot.x + plot.width - half, Math.max(plot.x + half, Number(props.x ?? 0)));
   const y = Number(props.y ?? 0);
-  const isCurrent = index === info.current;
-  const isFuture = info.current != null && index > info.current;
+  const look = periodLabelStyle(label, info.ink);
   return (
-    <g>
-      {on && <rect x={x - 17} y={y} width={34} height={18} rx={8} fill={info.chipFill} />}
-      <text
-        x={x}
-        y={y + 13}
-        textAnchor="middle"
-        fontSize={12}
-        fill={on ? info.accent : info.ink}
-        fillOpacity={on || isCurrent ? 1 : isFuture ? 0.4 : 0.62}
-        fontWeight={on || isCurrent ? 600 : 400}
-      >
-        {info.labels[index] ?? ''}
-      </text>
-    </g>
+    <text x={x} y={y + 13} textAnchor="middle" fontSize={12} {...look} fillOpacity={look.fillOpacity ?? 0.62}>
+      {label.text}
+    </text>
   );
 }
 const renderFocusTick = (props: TickProps) => <FocusTick {...props} />;
@@ -412,6 +461,9 @@ function FocusArea({
   height,
   motion,
   chartTheme,
+  // В «Фокусе» сетки по умолчанию нет. В большой карточке её включают свойством grid
+  grid = false,
+  axes,
   strokeWidth = 2,
   curve = 'monotone',
   opacity = 0.5,
@@ -475,11 +527,9 @@ function FocusArea({
       labels,
       selected,
       current,
-      accent: `var(--text-accent, ${accent})`,
       ink,
-      chipFill: styles.bandFill,
     }),
-    [labels, selected, current, accent, ink, styles.bandFill]
+    [labels, selected, current, ink]
   );
 
   const ref = useRef({ onSelect, onHover });
@@ -522,6 +572,8 @@ function FocusArea({
             tick={renderFocusTick}
           />
           <YAxis hide domain={domain} />
+          {/* Сетка только по свойству grid: бледная, по кварталам, в графике шире 360 px */}
+          {grid && <SoftGrid styles={styles} axes={axes} count={n} band />}
           <Paint {...layer} />
           <Back {...layer} />
           {mode === 'deviation' ? (

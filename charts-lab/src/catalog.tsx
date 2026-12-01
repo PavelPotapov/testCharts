@@ -3,13 +3,17 @@ import {
   chartColors,
   chartThemes,
   dataPaint,
+  planToneDefault,
+  type PlanTone,
   type ThemeName,
 } from '@chart-lab/charts/theme';
 import { channelPalette, type Channel } from './palette';
 import { PieStage } from './PieStage';
+import { CardStage, type CardKind } from './CardStage';
 import type { LineChartProps } from '@chart-lab/charts/line';
 import type { AreaChartProps } from '@chart-lab/charts/area';
-import type { BarChartProps } from '@chart-lab/charts/bar';
+import type { BarChartProps, BarFill } from '@chart-lab/charts/bar';
+import { BarDemo, type BarData } from './BarDemo';
 import type { PieChartProps } from '@chart-lab/charts/pie';
 import type { RadarChartProps } from '@chart-lab/charts/radar';
 import type { ScatterChartProps } from '@chart-lab/charts/scatter';
@@ -38,8 +42,19 @@ export const defaults = {
   axisFont: 12,
   xAngle: 0,
   gridPattern: '3 5',
-  gridDirection: 'auto' as 'auto' | 'both' | 'horizontal' | 'vertical',
+  gridDirection: 'auto' as 'auto' | 'both' | 'horizontal' | 'vertical' | 'soft',
   gridWidth: 1,
+  // Простые графики: сетка бледная, по кварталам, только в широком графике
+  gridOpacity: 0.3,
+  gridEvery: 3,
+  gridMinWidth: 360,
+  // Текущий месяц в демо-данных: у будущих месяцев факта нет. Пусто без отметки
+  currentMonth: 'ноя',
+  planTone: planToneDefault as PlanTone,
+  // Простые графики во всю ширину, как раньше, или в карточках рабочего стола 250 и 510 px
+  cardWidth: 'lab' as 'lab' | '250' | '510' | 'both',
+  // Цвет плана: все варианты рядом
+  planCompare: false,
   valueLabels: false,
   gradient: false,
   areaBase: 'zero' as 'zero' | 'dataMin' | 'dataMax',
@@ -137,6 +152,21 @@ export const defaults = {
   donutLayout: 'caps' as Exclude<NonNullable<PieChartProps['layout']>, 'legend'>,
   donutThick: 16,
   donutSpacing: 4,
+  // Столбцы
+  barMode: 'grouped' as NonNullable<BarChartProps['mode']>,
+  barFill: 0,
+  frontWidth: 0.56,
+  planFill: 'solid' as BarFill,
+  corners: 'end' as NonNullable<BarChartProps['corners']>,
+  segmentGap: 0,
+  barSort: 'none' as NonNullable<BarChartProps['sort']>,
+  barFocus: 'none' as NonNullable<BarChartProps['focus']>,
+  muteOthers: true,
+  mutedOpacity: 0.28,
+  labelChip: false,
+  targetValue: 0,
+  barData: 'monthly' as BarData,
+  barTable: false,
 };
 export type Settings = typeof defaults;
 export function themeOverrides(s: Settings) {
@@ -161,30 +191,18 @@ export function themeOverrides(s: Settings) {
     ...(s.gridStroke && { grid: { ...base.grid, stroke: s.gridStroke } }),
   };
 }
-const months = [
-  'Янв',
-  'Фев',
-  'Мар',
-  'Апр',
-  'Май',
-  'Июн',
-  'Июл',
-  'Авг',
-  'Сен',
-  'Окт',
-  'Ноя',
-  'Дек',
-];
+// Месяцы с маленькой, как в редполитике: «янв, фев» (решение дизайнера 28.11)
+const months = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 const sales = [38, 46, 42, 58, 54, 71, 68, 83, 76, 89, 84, 98];
 const plan = [30, 32, 39, 36, 47, 50, 46, 60, 64, 61, 70, 74];
-const monthly = months.map((month, i) => ({
+export const monthly = months.map((month, i) => ({
   month,
   actual: sales[i],
   plan: plan[i],
 }));
 const linePoints = [
   ...monthly,
-  { month: 'След. янв', actual: 94, plan: 82 },
+  { month: 'след. янв', actual: 94, plan: 82 },
 ].map((row, index) => ({ id: index + 1, ...row }));
 const periods = <T,>(rows: T[]) => ({
   initial: rows.slice(0, 12),
@@ -194,7 +212,7 @@ const lineData = {
   full: periods(linePoints),
   gap: periods(
     linePoints.map((row) =>
-      row.month === 'Июн' ? { ...row, actual: null } : row
+      row.month === 'июн' ? { ...row, actual: null } : row
     )
   ),
 };
@@ -202,6 +220,40 @@ const mixedBars = monthly.map((row, index) => ({
   ...row,
   actual: [38, -16, 42, 58, -14, 0, 68, -33, 76, -29, 84, 98][index],
   plan: [30, 32, -39, 36, -27, 13, 46, 60, 64, -21, 0, 74][index],
+}));
+// Рейтинг регионов (выдуманные данные): факт и план, млн ₽
+export const ratingBars = [
+  ['Центральный регион', 98, 90],
+  ['Северо-Западный регион', 84, 80],
+  ['Черноземный регион', 76, 78],
+  ['Приволжский регион', 71, 66],
+  ['Уральский регион', 69, 64],
+  ['Южный регион', 64, 70],
+  ['Сибирский регион', 58, 60],
+  ['Северо-Кавказский регион', 55, 52],
+  ['Байкальский регион', 41, 45],
+  ['Дальневосточный регион', 37, 35],
+].map(([unit, actual, plan]) => ({ unit, actual, plan }));
+// Структура расходов по кварталам, млн ₽
+export const structureParts = [
+  { key: 'payroll', label: 'Оплата труда', token: 'data-blue' },
+  { key: 'it', label: 'ИТ', token: 'data-orchid' },
+  { key: 'rent', label: 'Аренда', token: 'data-arctic' },
+  { key: 'marketing', label: 'Маркетинг', token: 'data-yellow' },
+  { key: 'other', label: 'Прочее', token: 'data-gray' },
+] as const;
+export const structureBars = [
+  ['I кв.', 42, 18, 12, 9, 6],
+  ['II кв.', 44, 21, 12, 14, 7],
+  ['III кв.', 45, 24, 13, 8, 5],
+  ['IV кв.', 48, 27, 13, 17, 9],
+].map(([quarter, payroll, it, rent, marketing, other]) => ({
+  quarter,
+  payroll,
+  it,
+  rent,
+  marketing,
+  other,
 }));
 const segments: Channel[] = ['Поиск', 'Партнёры', 'Рассылки', 'Прямые'];
 export const stages = ['Визиты', 'Заявки', 'Проверки', 'Сделки'];
@@ -230,8 +282,30 @@ const motion = (s: Settings) => ({
   delay: s.delay,
   easing: s.easing,
 });
+// Демо-данные до текущего месяца: у будущих месяцев факта нет, план есть.
+// Текущий месяц приходит в график свойством currentIndex. Ряды постоянные
+// для одного набора и месяца: новые данные перезапускали бы анимацию
+type MonthRow = { month: string; actual: number | null; plan: number };
+const untilCache = new Map<object, Map<string, { rows: MonthRow[]; current?: number }>>();
+export function untilCurrent<T extends MonthRow>(rows: T[], month: string) {
+  let byMonth = untilCache.get(rows);
+  if (!byMonth) untilCache.set(rows, (byMonth = new Map()));
+  let hit = byMonth.get(month);
+  if (!hit) {
+    const at = month ? rows.findIndex((row) => row.month === month) : -1;
+    hit =
+      at < 0
+        ? { rows }
+        : {
+            rows: rows.map((row, i) => (i > at ? { ...row, actual: null } : row)),
+            current: at,
+          };
+    byMonth.set(month, hit);
+  }
+  return hit as { rows: T[]; current?: number };
+}
 const series = (s: Settings) => {
-  const colors = chartColors(s.theme, true);
+  const colors = chartColors(s.theme, true, s.planTone);
   return [
     { key: 'actual', label: 'Факт', color: s.color || colors.actual },
     {
@@ -273,6 +347,9 @@ const axisSettings = (s: Settings) => ({
   gridPattern: s.gridPattern,
   gridDirection: s.gridDirection,
   gridWidth: s.gridWidth,
+  gridOpacity: s.gridOpacity,
+  gridEvery: s.gridEvery,
+  gridMinWidth: s.gridMinWidth,
 });
 
 const base = (s: Settings, title: string, unit = '', comparison = false) => ({
@@ -297,14 +374,65 @@ const base = (s: Settings, title: string, unit = '', comparison = false) => ({
         : undefined,
   },
 });
-const cart = (s: Settings) => ({
-  ...base(s, 'Динамика продаж', 'млн ₽', true),
-  axes: axisSettings(s),
-  data: monthly,
-  categoryKey: 'month',
-  series: series(s),
-  grid: s.grid,
-});
+function barProps(s: Settings): BarChartProps {
+  const structure = s.barData === 'structure';
+  const rating = s.barData === 'rating';
+  const planFact = series(s);
+  const months = untilCurrent(s.barMixed ? mixedBars : monthly, s.currentMonth);
+  return {
+    ...cart(s),
+    ...(structure && { title: 'Структура расходов' }),
+    ...(rating && { title: 'Исполнение по подразделениям' }),
+    data: structure ? structureBars : rating ? ratingBars : months.rows,
+    currentIndex: structure || rating ? undefined : months.current,
+    categoryKey: structure ? 'quarter' : rating ? 'unit' : 'month',
+    series: structure
+      ? structureParts.map((part, i) => ({
+          key: part.key,
+          label: part.label,
+          color:
+            [s.color, s.secondary, s.extraColor1, s.extraColor2][i] ||
+            dataPaint(s.theme, part.token),
+        }))
+      : planFact.map(({ strokeColor: _stroke, dash: _dash, ...row }) => row),
+    // Прежняя настройка «Накопление» складывает столбцы, как раньше
+    mode: s.barMode === 'grouped' && s.stacked ? 'stacked' : s.barMode,
+    barGap: s.barGap,
+    minPointSize: s.minSize,
+    track: s.barTrack,
+    valueLabels: s.valueLabels,
+    tooltipShared: s.sharedTip,
+    barSize: s.barSize,
+    bandFill: s.barFill,
+    radius: s.radius,
+    corners: s.corners,
+    horizontal: s.horizontal,
+    frontWidth: s.frontWidth,
+    fills: { plan: s.planFill },
+    segmentGap: s.segmentGap,
+    sort: s.barSort,
+    focus: s.barFocus,
+    muteOthers: s.muteOthers,
+    mutedOpacity: s.mutedOpacity,
+    labelChip: s.labelChip,
+    target: s.targetValue > 0 ? { value: s.targetValue, label: 'План' } : undefined,
+  };
+}
+const cart = (s: Settings) => {
+  const months = untilCurrent(monthly, s.currentMonth);
+  return {
+    ...base(s, 'Динамика продаж', 'млн ₽', true),
+    axes: axisSettings(s),
+    data: months.rows,
+    currentIndex: months.current,
+    categoryKey: 'month',
+    series: series(s),
+    grid: s.grid,
+  };
+};
+// Линия и область: свой период (январь-декабрь или со сдвигом) и пропуск в июне
+const lineRows = (s: Settings) =>
+  untilCurrent(lineData[s.lineMissing ? 'gap' : 'full'][s.period], s.currentMonth);
 
 function example<P extends { title: string; data: object[] }>(
   name: string,
@@ -473,7 +601,9 @@ export const catalog = {
     async () => (await import('@chart-lab/charts/line')).LineChart,
     (s) => ({
       ...cart(s),
-      data: lineData[s.lineMissing ? 'gap' : 'full'][s.period],
+      data: lineRows(s).rows,
+      currentIndex: lineRows(s).current,
+      plainPeriods: true,
       series: [
         {
           key: 'actual',
@@ -488,9 +618,7 @@ export const catalog = {
           key: 'plan',
           label: 'План',
           dash: s.dash || undefined,
-          color:
-            s.secondary ||
-            (!s.showActual ? chartColors(s.theme, true).planStroke : undefined),
+          color: s.secondary || chartColors(s.theme, true, s.planTone).planStroke,
         },
       ].filter((row) => (row.key === 'actual' ? s.showActual : s.showPlan)),
       ...markerSettings(s),
@@ -512,7 +640,8 @@ export const catalog = {
     (s) => ({
       ...cart(s),
       ...markerSettings(s),
-      data: lineData[s.lineMissing ? 'gap' : 'full'][s.period],
+      data: lineRows(s).rows,
+      currentIndex: lineRows(s).current,
       connectNulls: s.connectNulls,
       gradient: s.gradient,
       baseValue: s.areaBase === 'zero' ? 0 : s.areaBase,
@@ -529,19 +658,7 @@ export const catalog = {
     'Продажи по месяцам · млн ₽',
     'Bar',
     async () => (await import('@chart-lab/charts/bar')).BarChart,
-    (s) => ({
-      ...cart(s),
-      barGap: s.barGap,
-      minPointSize: s.minSize,
-      track: s.barTrack,
-      valueLabels: s.valueLabels,
-      tooltipShared: s.sharedTip,
-      data: s.barMixed ? mixedBars : monthly,
-      barSize: s.barSize,
-      radius: s.radius,
-      horizontal: s.horizontal,
-      stacked: s.stacked,
-    })
+    barProps
   ),
   pie: {
     ...example<PieChartProps>(
@@ -684,11 +801,28 @@ export const catalog = {
     })
   ),
 };
+// Простые графики в карточках рабочего стола 250 и 510 px, во всю ширину как раньше
+const plainRender = {
+  line: catalog.line.render,
+  area: catalog.area.render,
+  bar: (s: Settings) => <BarDemo settings={s} props={barProps(s)} />,
+  composed: catalog.composed.render,
+};
+for (const kind of Object.keys(plainRender) as CardKind[])
+  catalog[kind].render = (s: Settings) => (
+    <CardStage kind={kind} settings={s} plain={plainRender[kind]} />
+  );
 export type Kind = keyof typeof catalog;
 export const kinds = Object.keys(catalog) as Kind[];
 
 export function initialSettings(kind: Kind): Settings {
   const result = { ...defaults };
+  // Вид простых графиков (решения дизайнера 30.11): сетка тонкими сплошными линиями
+  // в обе стороны, редкая и бледная, только в широкой карточке
+  if (['line', 'area', 'bar', 'composed'].includes(kind)) {
+    result.gridPattern = '';
+    result.gridDirection = 'soft';
+  }
   // Линия: точка только на последнем значении, как у спарклайна карточки
   if (kind === 'line') result.dots = false;
   if (kind !== 'line') {
@@ -715,5 +849,8 @@ export function initialSettings(kind: Kind): Settings {
     result.legendPosition = 'hidden';
   }
   if (kind === 'funnel') result.fontSize = 12;
+  // Столбцы шириной в долях категории: в карточке 250 px столбцы не слипаются
+  // Подсказка над столбцом, атом Tooltip с хвостиком вниз (решение дизайнера 30.11)
+  if (kind === 'bar') result.tooltipPosition = 'above';
   return result;
 }

@@ -11,6 +11,56 @@ import { PaintRow } from './PaintRow';
 import { chartThemes } from '@chart-lab/charts/theme';
 import { sddsSource, tableSource } from './palette';
 
+// Три направления вида столбцов по примерам дизайнера 24.11
+const barDirections: [string, Partial<Settings>][] = [
+  [
+    'Фокус',
+    {
+      showPlan: false,
+      barFocus: 'last',
+      labelChip: true,
+      targetValue: 70,
+      yVisible: false,
+      grid: false,
+      corners: 'all',
+      barFill: 70,
+      radius: 8,
+      legendPosition: 'hidden',
+      barTable: true,
+    },
+  ],
+  [
+    'План позади',
+    {
+      barMode: 'overlap',
+      planFill: 'hatch',
+      barFocus: 'last',
+      muteOthers: false,
+      labelChip: true,
+      barFill: 62,
+      frontWidth: 0.56,
+      radius: 8,
+      legendPosition: 'top',
+      barTable: true,
+    },
+  ],
+  [
+    'Рядом',
+    {
+      barMode: 'grouped',
+      planFill: 'light',
+      barFocus: 'last',
+      muteOthers: false,
+      labelChip: true,
+      barFill: 64,
+      barGap: 3,
+      radius: 8,
+      legendPosition: 'top',
+      barTable: true,
+    },
+  ],
+];
+
 type Props = {
   kind: Kind;
   settings: Settings;
@@ -119,15 +169,18 @@ export function Controls({ kind, settings: s, onChange }: Props) {
   // высоты карточки, проценты радиусов и зазор в градусах там не действуют,
   // вместо них толщина и зазор в пикселях.
   const cardPie = kind === 'pie';
+  // Простые графики: свой вид по умолчанию, карточки 250 и 510 px, текущий месяц
+  const simple = ['line', 'area', 'bar', 'composed'].includes(kind);
   return (
     <aside className="panel controls">
       <header>
         <h2>Параметры</h2>
+        {/* Вид по умолчанию это вид дизайн-системы: все настройки как при первом открытии */}
         <button
           className="text"
           onClick={() => onChange({ ...initialSettings(kind), theme: s.theme })}
         >
-          Сбросить
+          Вернуть вид по умолчанию
         </button>
       </header>
       {kind === 'pie' && !emptyPie && (
@@ -159,6 +212,34 @@ export function Controls({ kind, settings: s, onChange }: Props) {
           {select('donutLayout', 'Раскладка', settingOptions.donutLayout)}
           {range('donutThick', 'Толщина кольца', 6, 32, ' px')}
           {range('donutSpacing', 'Зазор между долями', 0, 12, ' px')}
+        </fieldset>
+      )}
+      {simple && (
+        <fieldset>
+          <legend>Карточка</legend>
+          {select('cardWidth', 'Ширина', settingOptions.cardWidth)}
+          {select('currentMonth', 'Текущий месяц', settingOptions.currentMonth)}
+          {select('planTone', 'Цвет плана', settingOptions.planTone)}
+          {toggle('planCompare', 'Все цвета плана рядом')}
+        </fieldset>
+      )}
+      {kind === 'bar' && (
+        <fieldset>
+          <legend>Направление</legend>
+          <div className="series-filters">
+            {barDirections.map(([name, preset]) => (
+              <button
+                key={name}
+                type="button"
+                className="text"
+                onClick={() =>
+                  onChange({ ...initialSettings(kind), ...preset, theme: s.theme })
+                }
+              >
+                {name}
+              </button>
+            ))}
+          </div>
         </fieldset>
       )}
       <fieldset>
@@ -194,11 +275,23 @@ export function Controls({ kind, settings: s, onChange }: Props) {
         )}
         {['area', 'radar', 'scatter'].includes(kind) &&
           range('opacity', 'Плотность заливки', 0, 1, '', 0.05)}
-        {['bar', 'area'].includes(kind) && toggle('stacked', 'Накопление')}
+        {['bar', 'area'].includes(kind) &&
+          (kind === 'area' || s.barMode === 'grouped') &&
+          toggle('stacked', 'Накопление')}
         {kind === 'bar' && (
           <>
-            {range('barSize', 'Ширина столбца', 4, 32, ' px')}
-            {range('radius', 'Скругление', 0, 12, ' px')}
+            {select('barMode', 'Раскладка', settingOptions.barMode)}
+            {range('barFill', 'Ширина в категории, 0 = в px', 0, 90, '%', 2)}
+            {s.barFill === 0 &&
+              range('barSize', 'Ширина столбца', 4, 48, ' px')}
+            {s.barMode === 'overlap' &&
+              range('frontWidth', 'Ширина первого ряда', 0.3, 1, '', 0.02)}
+            {['stacked', 'percent'].includes(s.barMode) &&
+              range('segmentGap', 'Зазор между частями', 0, 6, ' px')}
+            {range('radius', 'Скругление', 0, 16, ' px')}
+            {select('corners', 'Скруглять', settingOptions.corners)}
+            {s.barData !== 'structure' &&
+              select('planFill', 'Заливка «План»', settingOptions.planFill)}
             {toggle('horizontal', 'Горизонтально')}
           </>
         )}
@@ -234,9 +327,12 @@ export function Controls({ kind, settings: s, onChange }: Props) {
           toggle('valueLabels', 'Подписи значений')}
         {kind === 'bar' && (
           <>
-            {!s.stacked && range('barGap', 'Зазор внутри группы', 0, 24, ' px')}
-            {!s.stacked && range('minSize', 'Минимальная длина', 0, 12, ' px')}
+            {s.barMode === 'grouped' &&
+              range('barGap', 'Зазор внутри группы', 0, 24, ' px')}
+            {range('minSize', 'Минимальная длина', 0, 12, ' px')}
             {toggle('barTrack', 'Фон столбцов')}
+            {s.barMode !== 'percent' &&
+              range('targetValue', 'Линия плана, 0 = нет', 0, 120, '', 5)}
           </>
         )}
         {kind === 'composed' &&
@@ -350,6 +446,20 @@ export function Controls({ kind, settings: s, onChange }: Props) {
               <>
                 {range('dotRadius', 'Радиус точки', 1, 8, ' px')}
                 {toggle('hollowDots', 'Полые точки')}
+              </>
+            )}
+          </fieldset>
+        )}
+        {kind === 'bar' && (
+          <fieldset>
+            <legend>Выделение</legend>
+            {select('barFocus', 'Выделенный столбец', settingOptions.barFocus)}
+            {s.barFocus !== 'none' && (
+              <>
+                {toggle('muteOthers', 'Приглушать остальные')}
+                {s.muteOthers &&
+                  range('mutedOpacity', 'Насыщенность остальных', 0.08, 0.6, '', 0.02)}
+                {toggle('labelChip', 'Подпись выбранного жирным голубым')}
               </>
             )}
           </fieldset>
@@ -513,7 +623,14 @@ export function Controls({ kind, settings: s, onChange }: Props) {
                 toggle('connectNulls', 'Соединить через пропуск')}
             </>
           )}
-          {kind === 'bar' && toggle('barMixed', 'Смешанные знаки')}
+          {kind === 'bar' && (
+            <>
+              {select('barData', 'Данные', settingOptions.barData)}
+              {s.barData === 'monthly' && toggle('barMixed', 'Смешанные знаки')}
+              {select('barSort', 'Порядок', settingOptions.barSort)}
+              {toggle('barTable', 'Таблица под графиком')}
+            </>
+          )}
           {kind === 'pie' && toggle('pieEmpty', 'Все доли равны нулю')}
         </fieldset>
       )}
@@ -543,6 +660,14 @@ export function Controls({ kind, settings: s, onChange }: Props) {
               )}
               {select('gridPattern', 'Штрих сетки', settingOptions.gridPattern)}
               {range('gridWidth', 'Толщина сетки', 1, 4, ' px')}
+              {simple && (
+                <>
+                  {range('gridOpacity', 'Насыщенность сетки', 0.05, 1, '', 0.05)}
+                  {s.gridDirection === 'soft' &&
+                    range('gridEvery', 'Вертикальные линии через, мес.', 1, 6)}
+                  {range('gridMinWidth', 'Сетка в графике шире, px', 0, 600, '', 10)}
+                </>
+              )}
             </>
           )}
         </fieldset>
