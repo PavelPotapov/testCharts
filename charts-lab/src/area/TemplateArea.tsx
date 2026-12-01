@@ -1,12 +1,13 @@
 import type { ThemeName } from '@chart-lab/charts/theme';
 import { usePlanTemplateSamples } from '../planTemplateSamples';
-import { areaScenarios, variants } from './focus';
+import { areaSizes } from './AreaPlanCard';
+import { areaScenarios } from './demo-data';
+import { AreaDemoCard, areaVariants } from './focus';
 import './area.css';
 
 export default function TemplateArea({ theme }: { theme: ThemeName }) {
   const { area, setArea, areaLook, setAreaLook } = usePlanTemplateSamples();
-  const { id, Card, slots } = variants.find(({ id }) => id === area.variant) ?? variants[0];
-  const look = { ...areaLook, theme };
+  const { data: scenario, ...appearance } = areaLook;
   return (
     <div className="template-example template-area-example" data-size={area.size}>
       <h3>Области</h3>
@@ -15,20 +16,20 @@ export default function TemplateArea({ theme }: { theme: ThemeName }) {
           <span>Вариант</span>
           <select
             aria-label="Области — вариант"
-            value={id}
+            value={area.variant}
             onChange={(event) => {
-              const next = variants.find(({ id }) => id === event.target.value);
-              if (next) setArea({ ...area, variant: next.id });
+              const next = areaVariants.find(({ id }) => id === event.target.value);
+              if (next) setArea((current) => ({ ...current, variant: next.id }));
             }}
           >
-            {variants.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+            {areaVariants.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
           </select>
         </label>
         <label className="template-variant">
           <span>Данные</span>
           <select
             aria-label="Области — данные"
-            value={look.data}
+            value={scenario}
             onChange={(event) => {
               const data = areaScenarios.find(([id]) => id === event.target.value)?.[0];
               if (data) setAreaLook((current) => ({ ...current, data }));
@@ -43,11 +44,11 @@ export default function TemplateArea({ theme }: { theme: ThemeName }) {
             aria-label="Области — размер"
             value={area.size}
             onChange={(event) => {
-              const size = slots.find((slot) => slot === event.target.value);
-              if (size) setArea({ ...area, size });
+              const size = areaSizes.find((size) => size === event.target.value);
+              if (size) setArea((current) => ({ ...current, size }));
             }}
           >
-            {slots.map((size) => <option key={size} value={size}>{size.toUpperCase()}</option>)}
+            {areaSizes.map((size) => <option key={size} value={size}>{size.toUpperCase()}</option>)}
           </select>
         </label>
       </div>
@@ -57,7 +58,7 @@ export default function TemplateArea({ theme }: { theme: ThemeName }) {
         aria-label="График с областями"
         tabIndex={0}
       >
-        <Card key={id} look={look} slot={area.size} />
+        <AreaDemoCard variant={area.variant} scenario={scenario} size={area.size} theme={theme} appearance={appearance} />
       </div>
       <div className="template-actions">
         <a href="#templates-area">Размеры и настройки областей</a>

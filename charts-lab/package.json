@@ -68,7 +68,7 @@
     "dev": "pnpm run build:lib && vite --host 127.0.0.1",
     "build": "pnpm run build:lib && tsc -p tsconfig.json && vite build",
     "measure": "pnpm run build:lib && node scripts/measure.mjs",
-    "test:model": "pnpm run build:lib && node --test tests/composition.test.mjs"
+    "test:model": "pnpm run build:lib && node --test tests/*.test.mjs"
   },
   "dependencies": {
     "react-is": "18.3.1",

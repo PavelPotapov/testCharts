@@ -1,14 +1,10 @@
-import type { ThemeName } from '@chart-lab/charts/theme';
-
-export interface AreaLook {
-  theme: ThemeName;
-  data: 'ok' | 'lag';
+export interface AreaAppearance {
   curve: 'smooth' | 'straight';
   stroke: number;
   fill: number;
   glow: number;
 }
 
-export const initialLook: AreaLook = {
-  theme: 'light', data: 'ok', curve: 'smooth', stroke: 2, fill: 0.5, glow: 0.35,
+export const defaultAreaAppearance: AreaAppearance = {
+  curve: 'smooth', stroke: 2, fill: 0.5, glow: 0.35,
 };

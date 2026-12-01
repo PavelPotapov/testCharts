@@ -78,8 +78,10 @@ export interface AreaChartProps extends CartesianProps, MarkerOptions {
   gap?: AreaGap;
   /** Выбранный период: отметка на графике, подпись на оси в плашке */
   selectedIndex?: number;
-  /** Щелчок по периоду. Периоды без значения не выбираются */
+  /** Щелчок по периоду. По умолчанию доступны только периоды со значением. */
   onSelect?: (index: number) => void;
+  /** Позволяет карточке показать статус месяца, за который ещё нет данных. */
+  selectMissingPeriods?: boolean;
   /** Наведение: номер периода под курсором, undefined, когда курсор ушёл */
   onHover?: (index: number | undefined) => void;
   /** Текущий период: подпись жирная, будущие бледнее, заливка будущего штриховкой */
@@ -306,6 +308,7 @@ interface LayerProps {
   hover: (i: number | undefined) => void;
   select: (i: number) => void;
   interactive: boolean;
+  selectMissingPeriods: boolean;
 }
 // Где по ширине стоит значение месяца, в долях полосы от левого края графика
 const at = (mode: LayerProps['mode'], i: number) => (mode === 'deviation' ? i + 1 : i + 0.5);
@@ -348,8 +351,9 @@ function Paint(p: LayerProps) {
     if (d == null) return;
     const s = d >= 0 ? 1 : -1;
     if (side != null && s !== side) {
-      const prev = diff[i - 1]!;
-      const t = prev / (prev - d);
+      const prev = diff[i - 1];
+      // После разрыва цвет меняется в начале нового отрезка.
+      const t = prev == null ? 1 : prev / (prev - d);
       const x = at('gap', i - 1 + t) / n;
       stops.push({ at: x, color: side > 0 ? pos : neg }, { at: x, color: s > 0 ? pos : neg });
     }
@@ -432,7 +436,7 @@ function Front(p: LayerProps) {
       {p.interactive && (
         <g onMouseLeave={() => p.hover(undefined)}>
           {p.values.map((value, i) =>
-            value == null ? null : (
+            value == null && !p.selectMissingPeriods ? null : (
               <rect
                 key={i}
                 className="area-focus-hit"
@@ -475,6 +479,7 @@ function FocusArea({
   onSelect,
   onHover,
   currentIndex,
+  selectMissingPeriods = false,
 }: AreaChartProps) {
   const styles = useChartStyles(chartTheme);
   const uid = useId().replace(/:/g, '');
@@ -521,7 +526,8 @@ function FocusArea({
     return [lo - pad * 1.6, hi + pad];
   }, [mode, values, plans]);
 
-  const selected = selectedIndex != null && values[selectedIndex] != null ? selectedIndex : undefined;
+  const selected = selectedIndex != null && selectedIndex >= 0 && selectedIndex < n
+    && (selectMissingPeriods || values[selectedIndex] != null) ? selectedIndex : undefined;
   const current = currentIndex != null && currentIndex >= 0 && currentIndex < n ? currentIndex : undefined;
 
   const tickInfo = useMemo<TickInfo>(
@@ -554,6 +560,7 @@ function FocusArea({
     hover,
     select,
     interactive: !!(onSelect || onHover),
+    selectMissingPeriods,
   };
   const motionProps = animation(motion);
 

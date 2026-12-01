@@ -1,9 +1,10 @@
 import { useId } from 'react';
 import type { ThemeName } from '@chart-lab/charts/theme';
 import { PlanTemplateDetails, TemplateRange, TemplateReset, TemplateSegment, TemplateSizePreviews } from '../PlanTemplateDetails';
-import { usePlanTemplateSamples } from '../planTemplateSamples';
-import { areaScenarios, variants } from './focus';
-import { initialLook, type AreaLook } from './look';
+import { initialAreaLook, usePlanTemplateSamples } from '../planTemplateSamples';
+import { areaSizes } from './AreaPlanCard';
+import { areaScenarios } from './demo-data';
+import { AreaDemoCard, areaVariants } from './focus';
 import './area.css';
 
 // Неразрывный пробел после коротких слов (правило дизайнера 28.11).
@@ -17,27 +18,30 @@ const ranges = [
 ] as const;
 
 export default function AreaDetails({ theme }: { theme: ThemeName }) {
-  const { areaLook, setAreaLook: setLook } = usePlanTemplateSamples();
+  const { areaLook, setAreaLook } = usePlanTemplateSamples();
   const headingId = useId();
-  const look = { ...areaLook, theme };
-  const set = <K extends keyof Omit<AreaLook, 'theme'>>(key: K, value: AreaLook[K]) =>
-    setLook((prev) => ({ ...prev, [key]: value }));
+  const { data: scenario, ...appearance } = areaLook;
+  const set = <K extends keyof typeof areaLook>(key: K, value: (typeof areaLook)[K]) =>
+    setAreaLook((current) => ({ ...current, [key]: value }));
   // При смене темы или линии выбор возвращается к текущему месяцу, анимация проигрывается заново.
-  const chartKey = `${look.theme}-${look.curve}`;
+  const chartKey = `${theme}-${appearance.curve}`;
+  const intro = scenario === 'support'
+    ? 'Сравните число обработанных обращений с годовым планом и с планом по месяцам.'
+    : 'Сравните накопленный эффект с годовым планом и продажи с планом по месяцам.';
   return (
     <PlanTemplateDetails
-      intro={nb('Сравните накопленный эффект с годовым планом и продажи с планом по месяцам.')}
+      intro={nb(intro)}
       controls={
         <>
           <TemplateSegment
             label="Данные"
-            value={look.data}
+            value={scenario}
             options={areaScenarios}
             onChange={(data) => set('data', data)}
           />
           <TemplateSegment
             label="Линия"
-            value={look.curve}
+            value={appearance.curve}
             options={[
               ['smooth', 'Плавная'],
               ['straight', 'Ломаная'],
@@ -45,19 +49,21 @@ export default function AreaDetails({ theme }: { theme: ThemeName }) {
             onChange={(v) => set('curve', v)}
           />
           {ranges.map(({ key, ...range }) => (
-            <TemplateRange key={key} {...range} value={look[key]} onChange={(value) => set(key, value)} />
+            <TemplateRange key={key} {...range} value={appearance[key]} onChange={(value) => set(key, value)} />
           ))}
-          <TemplateReset onReset={() => setLook(initialLook)} />
+          <TemplateReset onReset={() => setAreaLook(initialAreaLook)} />
         </>
       }
     >
-      {variants.map(({ id, name, note, slots, Card }) => (
+      {areaVariants.map(({ id, name, note }) => (
         <section key={id} className="template-size-section" aria-labelledby={headingId + id}>
           <h2 id={headingId + id}>{name}</h2>
           <p>{nb(note)}</p>
           <TemplateSizePreviews
-            sizes={slots}
-            render={(slot) => <Card key={chartKey} look={look} slot={slot} />}
+            sizes={areaSizes}
+            render={(size) => (
+              <AreaDemoCard key={chartKey} variant={id} scenario={scenario} size={size} theme={theme} appearance={appearance} />
+            )}
           />
         </section>
       ))}

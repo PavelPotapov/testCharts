@@ -1,15 +1,15 @@
 import { createContext, useContext, useEffect, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
-import type { variants } from './area/focus';
-import { initialLook, type AreaLook } from './area/look';
+import type { AreaSize } from './area/AreaPlanCard';
+import { areaScenarios, type AreaScenario } from './area/demo-data';
+import type { AreaVariant } from './area/focus';
+import { defaultAreaAppearance, type AreaAppearance } from './area/look';
 import { initialPeriodPlanAppearance, type PeriodPlanAppearance } from './period-plan/appearance';
 import type { PeriodPlanSize } from './period-plan/PeriodPlanCard';
 import type { periodPlanScenarios } from './period-plan/demo-data';
 
-type AreaVariant = (typeof variants)[number];
-type AreaSample = {
-  variant: AreaVariant['id'];
-  size: AreaVariant['slots'][number];
-};
+type AreaSample = { variant: AreaVariant; size: AreaSize };
+type AreaLook = AreaAppearance & { data: AreaScenario };
+export const initialAreaLook: AreaLook = { ...defaultAreaAppearance, data: 'ok' };
 type PeriodPlanSample = { scenario: (typeof periodPlanScenarios)[number][0]; size: PeriodPlanSize };
 
 const PlanTemplateSamples = createContext<{
@@ -44,7 +44,9 @@ function useSavedLook<T extends object>(key: string, defaults: T) {
 export function PlanTemplateSamplesProvider({ children }: { children: ReactNode }) {
   const [area, setArea] = useState<AreaSample>({ variant: 'pace', size: 's' });
   const [periodPlan, setPeriodPlan] = useState<PeriodPlanSample>({ scenario: 'sales', size: 's' });
-  const [areaLook, setAreaLook] = useSavedLook('chart-area:variants', initialLook);
+  const [storedAreaLook, setAreaLook] = useSavedLook('chart-area:variants', initialAreaLook);
+  const areaScenario = areaScenarios.find(([id]) => id === storedAreaLook.data)?.[0] ?? initialAreaLook.data;
+  const areaLook = { ...storedAreaLook, data: areaScenario };
   const [appearance, setAppearance] = useSavedLook('chart-period-plan:appearance', initialPeriodPlanAppearance);
   return (
     <PlanTemplateSamples.Provider value={{ area, setArea, periodPlan, setPeriodPlan, areaLook, setAreaLook, appearance, setAppearance }}>
