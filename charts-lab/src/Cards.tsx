@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useState, type ReactNode } from 'react';
 import { KpiCard, kpiLinearPace, kpiUnits, type KpiCardProps, type KpiNoChart } from '@chart-lab/charts/kpi';
 import type { ThemeName } from '@chart-lab/charts/theme';
 import styles from '@sddsjs/sdds_finai/css/sdds_finai_default.module.css';
@@ -8,6 +8,7 @@ import './cards.css';
 type Kind = 'number' | 'delta' | 'spark' | 'progress';
 type View = 'desk' | 'kinds';
 type Demo = Omit<KpiCardProps, 'theme' | 'variant'>;
+type CardVariant = NonNullable<KpiCardProps['variant']>;
 
 const RUB = kpiUnits.rubMln;
 const months = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя'];
@@ -93,7 +94,28 @@ const noChartLabels: Record<KpiNoChart, string> = {
   delta: 'Изменение крупно',
 };
 
-export function Cards() {
+function KpiDesk({ card }: { card: (kind: Kind, variant: CardVariant) => ReactNode }) {
+  return (
+    <div className="kpi-desk">
+      <div className="kpi-stack" role="group" aria-label="Две компактные карточки в одной ячейке">
+        {card('number', 'compact')}
+        {card('delta', 'compact')}
+      </div>
+      {card('spark', 'trend')}
+      {card('progress', 'trend')}
+      <div className="kpi-stack" role="group" aria-label="Компактные спарклайн и план в одной ячейке">
+        {card('spark', 'compact')}
+        {card('progress', 'compact')}
+      </div>
+    </div>
+  );
+}
+
+export function CardsPreview({ theme }: { theme: ThemeName }) {
+  return <KpiDesk card={(kind, variant) => <KpiCard {...demos[kind]} theme={theme} variant={variant} />} />;
+}
+
+export function Cards({ theme }: { theme: ThemeName }) {
   const [view, setView] = useState<View>('desk');
   const [radius, setRadius] = useState(20);
   const [glow, setGlow] = useState(0.35);
@@ -106,7 +128,7 @@ export function Cards() {
   const [data, setData] = useState<DataMode>('full');
   const [noChart, setNoChart] = useState<KpiNoChart>('plain');
 
-  const card = (theme: ThemeName, kind: Kind, variant: 'compact' | 'trend') => (
+  const card = (kind: Kind, variant: CardVariant) => (
     <KpiCard
       key={kind + variant + run}
       {...withData(demos[kind], data)}
@@ -134,7 +156,7 @@ export function Cards() {
     "import { KpiCard, kpiLinearPace, kpiUnits } from '@chart-lab/charts/kpi';",
     '',
     '<KpiCard',
-    '  theme="light"',
+    `  theme="${theme}"`,
     '  variant="trend"',
     '  title="Расходы на ИТ"',
     '  subtitle="Ноябрь 2026"',
@@ -150,7 +172,7 @@ export function Cards() {
     '/>',
     '',
     '<KpiCard',
-    '  theme="light"',
+    `  theme="${theme}"`,
     '  variant="compact"',
     '  title="Подтверждённый эффект"',
     '  value={650}',
@@ -164,7 +186,7 @@ export function Cards() {
   return (
     <section className="kpi-page">
       <p className="kpi-hint">
-        Компактная (полслота, 120 px) и крупный тренд (слот 250 на 250), вид «Свечение». Внутри карточки решают данные: plan даёт полоску плана с отметкой темпа, series спарклайн (от трёх точек), compare разницу, без них просто число. «Данные» показывают карточки, когда данных мало или нет совсем, «Крупная без графика» три варианта крупной карточки, у которой нечего рисовать
+        Компактная карточка высотой 120 px занимает половину ячейки, крупная — всю ячейку 250 × 250 px. Выберите набор данных, чтобы сравнить число, разницу, спарклайн и исполнение плана.
       </p>
       <div className="kpi-controls">
         <div className="kpi-seg" role="group" aria-label="Показ">
@@ -237,44 +259,22 @@ export function Cards() {
           </button>
         </div>
       </div>
-      <div className={'kpi-themes kpi-themes-' + view}>
-        {(['light', 'dark'] as const).map((theme) => (
-          <div
-            key={theme}
-            className={'kpi-stage ' + (tokens === 'beta' ? betaStyles : styles)[theme]}
-            style={{ '--kpi-radius': radius + 'px' } as CSSProperties}
-          >
-            <h3>{theme === 'light' ? 'Светлая тема' : 'Тёмная тема'}</h3>
-            {view === 'desk' ? (
-              <div className="kpi-desk">
-                <div className="kpi-stack">
-                  {card(theme, 'number', 'compact')}
-                  {card(theme, 'delta', 'compact')}
-                </div>
-                {card(theme, 'spark', 'trend')}
-                {card(theme, 'progress', 'trend')}
-                <div className="kpi-stack">
-                  {card(theme, 'spark', 'compact')}
-                  {card(theme, 'progress', 'compact')}
-                </div>
+      <div className={'kpi-stage ' + (tokens === 'beta' ? betaStyles : styles)[theme]}>
+        {view === 'desk' ? <KpiDesk card={card} /> : (
+          (['compact', 'trend'] as const).map((variant) => (
+            <div key={variant} className="kpi-group">
+              <h3>{variant === 'compact' ? 'Компактная, половина ячейки' : 'Крупный тренд'}</h3>
+              <div className="kpi-grid">
+                {kindOrder.map((kind) => (
+                  <figure key={kind} className="kpi-cell">
+                    <figcaption>{kindLabels[kind]}</figcaption>
+                    {card(kind, variant)}
+                  </figure>
+                ))}
               </div>
-            ) : (
-              (['compact', 'trend'] as const).map((variant) => (
-                <div key={variant} className="kpi-group">
-                  <h4>{variant === 'compact' ? 'Компактная, полслота' : 'Крупный тренд'}</h4>
-                  <div className="kpi-grid">
-                    {kindOrder.map((kind) => (
-                      <figure key={kind} className="kpi-cell">
-                        <figcaption>{kindLabels[kind]}</figcaption>
-                        {card(theme, kind, variant)}
-                      </figure>
-                    ))}
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        ))}
+            </div>
+          ))
+        )}
       </div>
       <h3 className="kpi-code-title">Пример кода</h3>
       <pre className="kpi-code">{code}</pre>

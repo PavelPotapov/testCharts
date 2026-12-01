@@ -1,12 +1,7 @@
-import { StrictMode, useEffect, useState } from 'react';
-import { createRoot } from 'react-dom/client';
+import { useEffect, useState } from 'react';
 import type { ThemeName } from '@chart-lab/charts/theme';
-import sdds from '@sddsjs/sdds_finai/css/sdds_finai_default.module.css';
 import { VariantCards, dataKinds, initialLook, palettes, variants, type Look } from './desk';
 import './shares.css';
-
-// Доли полосой: пять вариантов, выбранных дизайнером 29.11, на Recharts.
-// Сверху общие переключатели, у каждого варианта карточки 250 и 510 на 250
 
 const storageKey = 'chart-shares:chosen';
 function load(): Look {
@@ -73,31 +68,22 @@ function Range({
 const px = (v: number) => v + ' px';
 const percent = (v: number) => Math.round(v * 100) + '%';
 
-function App() {
-  const [look, setLook] = useState<Look>(load);
+export default function SharesDetails({ theme }: { theme: ThemeName }) {
+  const [savedLook, setLook] = useState<Look>(load);
+  const look = { ...savedLook, theme };
   useEffect(() => {
     try {
-      window.localStorage.setItem(storageKey, JSON.stringify(look));
+      window.localStorage.setItem(storageKey, JSON.stringify(savedLook));
     } catch {
       // без хранилища настройки живут до перезагрузки
     }
-  }, [look]);
-  const set = <K extends keyof Look>(key: K, value: Look[K]) => setLook((prev) => ({ ...prev, [key]: value }));
+  }, [savedLook]);
+  const set = <K extends keyof Omit<Look, 'theme'>>(key: K, value: Look[K]) => setLook((prev) => ({ ...prev, [key]: value }));
   return (
-    <div className={`sv ${look.theme === 'dark' ? 'dark ' : ''}${sdds[look.theme]}`}>
+    <div className={'template-detail sv' + (theme === 'dark' ? ' dark' : '')}>
       <div className="sv-top">
-        <h1>Доли полосой</h1>
-        <p className="sv-lead">Пять вариантов, выбранных 29.11, на Recharts. Наведите на часть, щелчок закрепляет выбор</p>
+        <p className="sv-lead">Наведите на долю, чтобы посмотреть её значение. Щелчок закрепляет выбор.</p>
         <div className="sv-controls">
-          <Seg<ThemeName>
-            label="Тема"
-            value={look.theme}
-            options={[
-              ['light', 'Светлая'],
-              ['dark', 'Тёмная'],
-            ]}
-            onChange={(v) => set('theme', v)}
-          />
           <Seg label="Данные" value={look.data} options={dataKinds} onChange={(v) => set('data', v)} />
           <Range
             label="Частей с «Прочим»"
@@ -122,7 +108,7 @@ function App() {
           <Range label="Зазор" value={look.gap} min={0} max={8} show={px} onChange={(v) => set('gap', v)} />
           <Range label="Скругление" value={look.round} min={0} max={1} step={0.1} show={percent} onChange={(v) => set('round', v)} />
           <Range label="Отсвет" value={look.glow} min={0} max={0.6} step={0.05} show={percent} onChange={(v) => set('glow', v)} />
-          <button className="sv-reset" onClick={() => setLook({ ...initialLook, theme: look.theme })}>
+          <button className="sv-reset" onClick={() => setLook(initialLook)}>
             Сбросить
           </button>
         </div>
@@ -140,9 +126,3 @@ function App() {
     </div>
   );
 }
-
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>
-);
