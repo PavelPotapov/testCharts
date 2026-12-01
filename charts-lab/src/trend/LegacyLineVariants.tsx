@@ -30,9 +30,8 @@ export default function LegacyLineVariants({ theme }: { theme: ThemeName }) {
         <select
           aria-label="Варианты линий — вариант"
           value={legacyVariant}
-          onChange={(event) => setLegacyVariant(options.find(({ id }) => id === event.target.value)?.id ?? '')}
+          onChange={(event) => setLegacyVariant(options.find(({ id }) => id === event.target.value)?.id ?? legacyVariant)}
         >
-          <option value="">Выберите вариант</option>
           {options.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
         </select>
       </label>

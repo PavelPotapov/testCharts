@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
-import type { LineVariantOption } from '../line/variant-options';
+import { lineVariantOptions, type LineVariantOption } from '../line/variant-options';
 import type { TrendScenario } from './demo-data';
 
 export const trendPairView = {
@@ -24,18 +24,16 @@ export const initialTrendPairSample: TrendPairSample = {
   curve: 'straight',
 };
 
-type LegacyVariant = LineVariantOption | '';
-
 const TrendSamples = createContext<{
   sample: TrendPairSample;
   setSample: Dispatch<SetStateAction<TrendPairSample>>;
-  legacyVariant: LegacyVariant;
-  setLegacyVariant: Dispatch<SetStateAction<LegacyVariant>>;
+  legacyVariant: LineVariantOption;
+  setLegacyVariant: Dispatch<SetStateAction<LineVariantOption>>;
 } | null>(null);
 
 export function TrendSamplesProvider({ children }: { children: ReactNode }) {
   const [sample, setSample] = useState(initialTrendPairSample);
-  const [legacyVariant, setLegacyVariant] = useState<LegacyVariant>('');
+  const [legacyVariant, setLegacyVariant] = useState<LineVariantOption>(lineVariantOptions.ends.id);
   return (
     <TrendSamples.Provider value={{ sample, setSample, legacyVariant, setLegacyVariant }}>
       {children}
