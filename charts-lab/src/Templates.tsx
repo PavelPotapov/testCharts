@@ -82,6 +82,12 @@ export default function Templates({
           <a key={href} href={href} aria-current={scenario === href ? 'location' : undefined}>{label}</a>
         ))}
       </nav>
+      {showAll && (
+        <a className="template-focus-entry" href="#templates-focus">
+          <strong>В фокусе</strong>
+          <span>Готовый дашборд с графиками и карточками KPI</span>
+        </a>
+      )}
       {scenario !== '#templates-indicators' && (
         <div className={'template-groups' + (scenario === '#templates-structure' ? ' template-groups-structure' : '')}>
           {(showAll || scenario === '#templates-trend') && (
