@@ -1,4 +1,6 @@
 import { lazy, type ComponentType } from 'react';
+import { monthly } from './data/monthly';
+export { monthly } from './data/monthly';
 import {
   chartColors,
   chartThemes,
@@ -191,15 +193,6 @@ export function themeOverrides(s: Settings) {
     ...(s.gridStroke && { grid: { ...base.grid, stroke: s.gridStroke } }),
   };
 }
-// Месяцы с маленькой, как в редполитике: «янв, фев» (решение дизайнера 28.11)
-const months = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
-const sales = [38, 46, 42, 58, 54, 71, 68, 83, 76, 89, 84, 98];
-const plan = [30, 32, 39, 36, 47, 50, 46, 60, 64, 61, 70, 74];
-export const monthly = months.map((month, i) => ({
-  month,
-  actual: sales[i],
-  plan: plan[i],
-}));
 const linePoints = [
   ...monthly,
   { month: 'след. янв', actual: 94, plan: 82 },
@@ -270,10 +263,10 @@ const radar = [
   actual: [82, 62, 76, 88, 56, 75][i],
   plan: [64, 74, 58, 71, 70, 56][i],
 }));
-const points = sales.map((x, i) => ({
-  x,
+const points = monthly.map(({ actual, plan }, i) => ({
+  x: actual,
   y: [62, 45, 54, 75, 43, 60, 81, 66, 74, 58, 88, 79][i],
-  z: plan[i],
+  z: plan,
 }));
 const tree = segments.map((name, i) => ({ name, size: total[i] }));
 const motion = (s: Settings) => ({

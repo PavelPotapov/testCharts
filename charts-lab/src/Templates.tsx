@@ -1,4 +1,4 @@
-import { Suspense, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { CardsPreview } from './Cards';
 import { RingCard } from './PieStage';
 import { donutLooks, initialSettings, type Settings } from './catalog';
@@ -9,6 +9,8 @@ import { settingOptions } from './settingOptions';
 import './line/line.css';
 import './area/area.css';
 import './shares/shares.css';
+
+const TemplatePeriodPlan = lazy(() => import('./period-plan/TemplatePeriodPlan'));
 
 const scenarios = [
   ['#templates', 'Все шаблоны'],
@@ -73,6 +75,11 @@ export default function Templates({
   const scenario = scenarios.find(([href]) => href === hash)?.[0] ?? '#templates';
   const showAll = scenario === '#templates';
   const showStructure = showAll || scenario === '#templates-structure';
+  const groupsClass = 'template-groups' + (
+    showAll ? ' template-groups-all' :
+    scenario === '#templates-plan' ? ' template-groups-plan' :
+    scenario === '#templates-structure' ? ' template-groups-structure' : ''
+  );
 
   const skin = theme === 'dark' ? ' dark' : '';
   return (
@@ -89,7 +96,7 @@ export default function Templates({
         </a>
       )}
       {scenario !== '#templates-indicators' && (
-        <div className={'template-groups' + (scenario === '#templates-structure' ? ' template-groups-structure' : '')}>
+        <div className={groupsClass}>
           {(showAll || scenario === '#templates-trend') && (
             <section aria-labelledby="templates-trend-title">
               <h2 id="templates-trend-title">Динамика</h2>
@@ -109,17 +116,22 @@ export default function Templates({
           {(showAll || scenario === '#templates-plan') && (
             <section aria-labelledby="templates-plan-title">
               <h2 id="templates-plan-title">Факт и план</h2>
-              <Example
-                title="Области"
-                choices={areas.map(({ name }) => name)}
-                selection={areaSelection}
-                skin={'av' + skin}
-                preview={(index) => {
-                  const { id, Card } = areas[index];
-                  return <Card key={id} look={{ ...initialArea, theme }} slot="s" />;
-                }}
-                details={<a href="#templates-area">Размеры и настройки областей</a>}
-              />
+              <div className="template-plan-grid">
+                <Suspense fallback={<p role="status">Загрузка столбцов…</p>}>
+                  <TemplatePeriodPlan theme={theme} />
+                </Suspense>
+                <Example
+                  title="Области"
+                  choices={areas.map(({ name }) => name)}
+                  selection={areaSelection}
+                  skin={'av' + skin}
+                  preview={(index) => {
+                    const { id, Card } = areas[index];
+                    return <Card key={id} look={{ ...initialArea, theme }} slot="s" />;
+                  }}
+                  details={<a href="#templates-area">Размеры и настройки областей</a>}
+                />
+              </div>
             </section>
           )}
           {showStructure && (
@@ -152,13 +164,6 @@ export default function Templates({
             </section>
           )}
         </div>
-      )}
-      {showStructure && (
-        <p className="template-grid-note">
-          Столбики на этой странице показывают доли. Вариант «Фокус» для продаж есть на{' '}
-          <a href="https://tomb-raider.github.io/testCharts/dashboard/" target="_blank" rel="noreferrer">отдельном демо Вероники</a>,{' '}
-          в этот раздел он ещё не перенесён.
-        </p>
       )}
       {(showAll || scenario === '#templates-indicators') && (
         <section className="template-kpis" aria-labelledby="templates-indicators-title">

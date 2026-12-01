@@ -4,7 +4,7 @@ import sdds from '@sddsjs/sdds_finai/css/sdds_finai_default.module.css';
 import { BarChart, type BarChartProps, type HatchStyle } from '@chart-lab/charts/bar';
 import { chartColors, chartThemes, type ThemeName } from '@chart-lab/charts/theme';
 import { formatNumber, formatSigned, periodTitle, withUnitText } from '@chart-lab/charts/format';
-import { monthly } from '../catalog';
+import { monthly } from '../data/monthly';
 
 // «Фокус» в каркасе карточек с числами (ветка chart-cards, charts/kpi.tsx):
 // скругление 20 px, отсвет цвета в правом нижнем углу, шапка 15 px полужирная,
@@ -149,23 +149,42 @@ const toneColor = (c: (typeof ink)['light'], t: Tone) =>
 const mix = (color: string, pct: number) =>
   `color-mix(in oklch, ${color} ${Math.round(pct)}%, transparent)`;
 
-function useFocus(data: FocusData) {
-  const rows = data.rows;
+function useFocus(data: FocusData, visibleCount?: number) {
+  const allRows = data.rows;
   const key = data.categoryKey ?? 'month';
   const vk = data.valueKey ?? 'actual';
-  const has = (r?: Row) => r != null && typeof r[vk] === 'number';
-  const same = (a: unknown, b: string) => String(a).toLowerCase() === b.toLowerCase();
-  let currentIdx = data.current ? rows.findIndex((r) => same(r[key], data.current!)) : -1;
-  if (currentIdx < 0) for (let i = rows.length - 1; i >= 0; i--) if (has(rows[i])) { currentIdx = i; break; }
-  const [picked, pick] = useState<number>();
+  const actualOf = (row?: Row) => {
+    const value = row?.[vk];
+    return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+  };
+  const currentLabel = data.current?.toLowerCase();
+  let current = currentLabel == null ? -1 : allRows.findIndex((r) => String(r[key]).toLowerCase() === currentLabel);
+  if (current < 0) {
+    for (let i = allRows.length - 1; i >= 0; i--) {
+      if (actualOf(allRows[i]) == null) continue;
+      current = i;
+      break;
+    }
+  }
+  const start = visibleCount == null ? 0 : Math.max(0, Math.min(allRows.length - visibleCount, current));
+  const rows = useMemo(
+    () => visibleCount == null ? allRows : allRows.slice(start, start + visibleCount),
+    [allRows, start, visibleCount],
+  );
+  const currentIdx = current - start;
+  const [pickedPeriod, setPickedPeriod] = useState<Row[string]>();
+  const pick = (index: number) => setPickedPeriod(rows[index]?.[key]);
+  const pickedIndex = pickedPeriod == null ? -1 : rows.findIndex(row => row[key] === pickedPeriod);
+  const hasPicked = pickedIndex >= 0;
   // Над линией плана не нашлось места: подпись «План 70» показываем в шапке
   const [planNoRoom, setPlanNoRoom] = useState(false);
-  const index = picked != null && picked < rows.length ? picked : Math.max(0, currentIdx);
+  const index = hasPicked ? pickedIndex : Math.max(0, currentIdx);
   const row = rows[index];
-  const hasValue = has(row);
-  const value = Number(row?.[vk] ?? 0);
-  const prev = rows[index - 1];
-  const before = prev ? Number(prev[vk]) : undefined;
+  const actual = actualOf(row);
+  const hasValue = actual != null;
+  const value = actual ?? 0;
+  const prev = allRows[start + index - 1];
+  const before = actualOf(prev);
   const label = String(row?.[key] ?? '');
   const prevLabel = prev ? String(prev[key]) : '';
   // Месяц ищем без учёта регистра: по редполитике на оси «янв», в чужих данных бывает «Янв»
@@ -173,25 +192,26 @@ function useFocus(data: FocusData) {
     shortMonths.findIndex((x) => x.toLowerCase() === text.toLowerCase());
   const m = monthOf(label);
   const pm = monthOf(prevLabel);
-  const diff = before != null ? value - before : undefined;
+  const diff = actual != null && before != null ? actual - before : undefined;
   const plan = data.plan;
-  const done = plan && hasValue ? Math.round((value / plan) * 100) : undefined;
+  const done = plan != null && plan !== 0 && actual != null ? Math.round((actual / plan) * 100) : undefined;
   return {
+    rows,
     index,
     pick,
-    hasPicked: picked != null,
+    hasPicked,
     currentIdx,
     planNoRoom,
     setPlanNoRoom,
     isCurrent: index === currentIdx,
-    isFuture: index > currentIdx && !hasValue,
+    isFuture: currentIdx >= 0 && index > currentIdx && !hasValue,
     hasValue,
     planDiff: plan != null && hasValue ? value - plan : undefined,
     goCurrent: () => pick(currentIdx),
     row,
     value,
     diff,
-    pct: before ? ((value - before) / before) * 100 : undefined,
+    pct: diff != null && before ? (diff / before) * 100 : undefined,
     plan,
     done,
     unit: nb(data.unit ?? unit),
@@ -316,7 +336,7 @@ function Head({
   plan,
   planInHead = false,
   planBelow = false,
-  chip = '2026',
+  chip,
 }: {
   look: FocusLook;
   title: string;
@@ -325,7 +345,7 @@ function Head({
   planInHead?: boolean;
   /** Узкая карточка: подпись плана строкой под заголовком, рядом с ним не помещается. */
   planBelow?: boolean;
-  chip?: string;
+  chip?: FocusData['year'];
 }) {
   const c = ink[look.theme];
   const legend = (look.plan === 'line' || planInHead) && plan != null && (
@@ -339,35 +359,40 @@ function Head({
       </span>
     </span>
   );
+  const inlineLegend = !planBelow && legend;
   return (
     <>
-    {/* Длинное слово не помещается рядом с чипом: чип и кнопка переходят строкой ниже, справа */}
-    <header style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start', gap: '4px 8px' }}>
-      <Title look={look} text={title} inRow />
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flex: 'none', marginLeft: 'auto' }}>
-      {!planBelow && legend}
-      <span
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 4,
-          padding: '4px 10px',
-          borderRadius: 999,
-          fontSize: 12,
-          lineHeight: '16px',
-          background: c.track,
-          whiteSpace: 'nowrap',
-        }}
-      >
-        {chip}
-        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-          <path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-        </svg>
-      </span>
-      {look.button === 'head' && <SmallButton look={look} />}
-      </span>
-    </header>
-    {planBelow && legend && <div style={{ marginTop: 2 }}>{legend}</div>}
+      {/* Длинное слово не помещается рядом с чипом: чип и кнопка переходят строкой ниже, справа */}
+      <header style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start', gap: '4px 8px' }}>
+        <Title look={look} text={title} inRow />
+        {(chip != null || inlineLegend || look.button === 'head') && (
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flex: 'none', marginLeft: 'auto' }}>
+            {inlineLegend}
+            {chip != null && (
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  padding: '4px 10px',
+                  borderRadius: 999,
+                  fontSize: 12,
+                  lineHeight: '16px',
+                  background: c.track,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {chip}
+                <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+                  <path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                </svg>
+              </span>
+            )}
+            {look.button === 'head' && <SmallButton look={look} />}
+          </span>
+        )}
+      </header>
+      {planBelow && legend && <div style={{ marginTop: 2 }}>{legend}</div>}
     </>
   );
 }
@@ -527,7 +552,7 @@ function PeriodLine({
       <span>
         {nb((compact ? f.periodShort : f.period) + (fade && f.isCurrent ? (compact ? ', текущий' : ', текущий месяц') : ''))}
       </span>
-      {!f.isCurrent && (
+      {!f.isCurrent && f.currentIdx >= 0 && (
         <button
           type="button"
           onClick={f.goCurrent}
@@ -565,38 +590,41 @@ function Bars({
   look,
   f,
   data,
-  rows,
   height,
   pill = true,
 }: {
   look: FocusLook;
   f: Focus;
   data: FocusData;
-  rows: Row[];
   height: number;
   pill?: boolean;
 }) {
   const colors = chartColors(look.theme, true);
+  const { rows } = f;
+  const ck = data.categoryKey ?? 'month';
   const vk = data.valueKey ?? 'actual';
+  const ghostBase = vk + 'PlanGhost';
+  const ghostKey = ghostBase === ck ? ghostBase + '_' : ghostBase;
   // У будущих месяцев факта нет: рисуем пустой столбец на уровне плана.
   // Пропуск в прошлом остаётся пустым, штриховка только у будущего
   const withGhost = useMemo(() => rows.map((r, i) => ({
     ...r,
-    planGhost: typeof r[vk] !== 'number' && i > f.currentIdx && f.plan != null ? f.plan : null,
-  })), [rows, vk, f.currentIdx, f.plan]);
+    [ghostKey]: r[vk] == null && f.currentIdx >= 0 && i > f.currentIdx ? f.plan ?? null : null,
+  })), [rows, vk, ghostKey, f.currentIdx, f.plan]);
   const mark = look.current ?? 'bold';
   return (
     <BarChart
       title={data.title}
       data={withGhost}
-      categoryKey={data.categoryKey ?? 'month'}
+      categoryKey={ck}
       series={[
         { key: vk, label: 'Факт', color: colors.actual },
-        { key: 'planGhost', label: 'План', color: colors.actual },
+        { key: ghostKey, label: 'План', color: colors.actual },
       ]}
       mode="overlap"
       frontWidth={1}
-      fills={{ planGhost: 'hatch' }}
+      fills={{ [ghostKey]: 'hatch' }}
+      minPointSize={4}
       valueLabels={look.labels}
       hatch={look.hatch}
       currentIndex={f.currentIdx}
@@ -609,8 +637,8 @@ function Bars({
         renderTarget: (target, row, key) => (
           <TooltipBeta target={target} size="m" placement="top" trigger="hover" flip shift
             className={sdds[look.theme]}>
-            {periodTitle(row[data.categoryKey ?? 'month']) + ' · ' +
-              (key === 'planGhost' ? 'План ' : 'Факт ') + withUnitText(formatNumber(Number(row[key])), f.unit)}
+            {periodTitle(row[ck]) + ' · ' +
+              (key === ghostKey ? 'План ' : 'Факт ') + withUnitText(formatNumber(Number(row[key])), f.unit)}
           </TooltipBeta>
         ),
       }}
@@ -694,7 +722,7 @@ function Stack({ look, data = demoFocus }: { look: FocusLook; data?: FocusData }
   const f = useFocus(data);
   return (
     <Shell look={look} width={510} height={250}>
-      <Head look={look} title={data.title} plan={data.plan} planInHead={f.planNoRoom} />
+      <Head look={look} title={data.title} plan={data.plan} planInHead={f.planNoRoom} chip={data.year} />
       <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 8 }}>
         <Value look={look} f={f} />
         <div style={{ flex: 1, minWidth: 0, fontSize: 12, lineHeight: '16px' }}>
@@ -703,7 +731,7 @@ function Stack({ look, data = demoFocus }: { look: FocusLook; data?: FocusData }
         </div>
       </div>
       <Fill fallback={look.button === 'foot' ? 98 : 136} style={{ marginTop: 4 }}>
-        {(h) => <Bars look={look} f={f} data={data} rows={data.rows} height={h} />}
+        {(h) => <Bars look={look} f={f} data={data} height={h} />}
       </Fill>
       {look.button === 'foot' && <Foot look={look} f={f} />}
     </Shell>
@@ -730,10 +758,10 @@ function Split({ look, data = demoFocus }: { look: FocusLook; data?: FocusData }
         </div>
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, alignItems: 'center' }}>
-            <Head look={look} title="" plan={data.plan} planInHead={f.planNoRoom} />
+            <Head look={look} title="" plan={data.plan} planInHead={f.planNoRoom} chip={data.year} />
           </div>
           <Fill fallback={look.button === 'foot' ? 136 : 168}>
-            {(h) => <Bars look={look} f={f} data={data} rows={data.rows} height={h} />}
+            {(h) => <Bars look={look} f={f} data={data} height={h} />}
           </Fill>
         </div>
       </div>
@@ -756,11 +784,11 @@ function Detailed({
   const f = useFocus(data);
   return (
     <Shell look={look} width={510} height={510}>
-      <Head look={look} title={data.title} plan={data.plan} planInHead={f.planNoRoom} />
+      <Head look={look} title={data.title} plan={data.plan} planInHead={f.planNoRoom} chip={data.year} />
       <PeriodLine look={look} f={f} style={{ marginTop: 10 }} />
       <Value look={look} f={f} />
       <div style={{ marginTop: 4 }}>
-        <Bars look={look} f={f} data={data} rows={data.rows} height={172} />
+        <Bars look={look} f={f} data={data} height={172} />
       </div>
       {table ? table(f) : look.table && <CleanTable look={look} f={f} />}
       <div style={{ flex: 1 }} />
@@ -769,14 +797,13 @@ function Detailed({
   );
 }
 
-// 4. Компактная в один слот: последние полгода. Месяц и процент плана справа от числа
+// 4. Компактная в один слот: шесть месяцев, включая текущий. Месяц и процент плана справа от числа
 function Compact({ look, data = demoFocus }: { look: FocusLook; data?: FocusData }) {
-  const rows = useMemo(() => data.rows.slice(-6), [data.rows]);
-  const f = useFocus({ ...data, rows });
+  const f = useFocus(data, 6);
   const foot = look.button === 'foot';
   return (
     <Shell look={look} width={250} height={250}>
-      <Head look={look} title={data.title} />
+      <Head look={look} title={data.title} chip={data.year} />
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 6 }}>
         <Value look={look} f={f} size={32} />
         <div style={{ minWidth: 0, fontSize: 12, lineHeight: '16px' }}>
@@ -785,7 +812,7 @@ function Compact({ look, data = demoFocus }: { look: FocusLook; data?: FocusData
         </div>
       </div>
       <Fill fallback={foot ? 96 : 150}>
-        {(h) => <Bars look={look} f={f} data={data} rows={rows} height={h} pill={false} />}
+        {(h) => <Bars look={look} f={f} data={data} height={h} pill={false} />}
       </Fill>
       {foot && <Foot look={look} f={f} short />}
     </Shell>
@@ -901,13 +928,13 @@ function Beside({ place, look: base, data = demoFocus }: { place: BesidePlace; l
   const look: FocusLook = { ...base, button: 'beside' };
   const f = useFocus(data);
   const c = ink[look.theme];
-  const bars = (height: number) => <Bars look={look} f={f} data={data} rows={data.rows} height={height} />;
+  const bars = (height: number) => <Bars look={look} f={f} data={data} height={height} />;
 
   // Строка с числом под графиком, кнопка в её конце, в правом нижнем углу, как у карточек с числами
   if (place === 'under')
     return (
       <Shell look={look} width={510} height={250}>
-        <Head look={look} title={data.title} plan={data.plan} planInHead={f.planNoRoom} />
+        <Head look={look} title={data.title} plan={data.plan} planInHead={f.planNoRoom} chip={data.year} />
         <Fill fallback={136} style={{ marginTop: 4 }}>
           {(h) => bars(h)}
         </Fill>
@@ -918,7 +945,7 @@ function Beside({ place, look: base, data = demoFocus }: { place: BesidePlace; l
   if (place === 'after' || place === 'row')
     return (
       <Shell look={look} width={510} height={250} glowAt={place === 'row' ? '100% 20%' : undefined}>
-        <Head look={look} title={data.title} plan={data.plan} planInHead={f.planNoRoom} />
+        <Head look={look} title={data.title} plan={data.plan} planInHead={f.planNoRoom} chip={data.year} />
         <NumberRow look={look} f={f} end={place === 'row' ? <OpenButton look={look} /> : undefined} />
         {place === 'after' && look.plan === 'end' && f.plan != null ? (
           // Подпись плана и кнопка в одной узкой колонке справа от графика
@@ -948,7 +975,7 @@ function Beside({ place, look: base, data = demoFocus }: { place: BesidePlace; l
   if (place === 'side')
     return (
       <Shell look={look} width={510} height={250}>
-        <Head look={look} title={data.title} plan={data.plan} planInHead={f.planNoRoom} />
+        <Head look={look} title={data.title} plan={data.plan} planInHead={f.planNoRoom} chip={data.year} />
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 8 }}>
           <Value look={look} f={f} />
           <PeriodLine look={look} f={f} style={{ flex: 1, minWidth: 0 }} />
@@ -981,7 +1008,7 @@ function Beside({ place, look: base, data = demoFocus }: { place: BesidePlace; l
   if (place === 'right')
     return (
       <Shell look={look} width={510} height={250}>
-        <Head look={look} title={data.title} plan={data.plan} planInHead={f.planNoRoom} />
+        <Head look={look} title={data.title} plan={data.plan} planInHead={f.planNoRoom} chip={data.year} />
         <Fill fallback={186} style={{ marginTop: 8, display: 'flex', gap: 16 }}>
           {(h) => (
           <>
@@ -1030,7 +1057,7 @@ function Beside({ place, look: base, data = demoFocus }: { place: BesidePlace; l
         </div>
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <Head look={look} title="" plan={data.plan} planInHead={f.planNoRoom} />
+            <Head look={look} title="" plan={data.plan} planInHead={f.planNoRoom} chip={data.year} />
           </div>
           <Fill fallback={186}>{(h) => bars(h)}</Fill>
         </div>
@@ -1042,27 +1069,26 @@ function Beside({ place, look: base, data = demoFocus }: { place: BesidePlace; l
 /** Компактная 250 на 250 с кнопкой рядом с графиком или в строке с числом. */
 function CompactBeside({ place, look: base, data = demoFocus }: { place: BesidePlace; look: FocusLook; data?: FocusData }) {
   const look: FocusLook = { ...base, button: 'beside' };
-  const rows = useMemo(() => data.rows.slice(-6), [data.rows]);
-  const f = useFocus({ ...data, rows });
+  const f = useFocus(data, 6);
   if (place === 'under')
     return (
       <Shell look={look} width={250} height={250}>
-        <Head look={look} title={data.title} plan={data.plan} planInHead={f.planNoRoom} planBelow />
+        <Head look={look} title={data.title} plan={data.plan} planInHead={f.planNoRoom} planBelow chip={data.year} />
         <Fill fallback={150}>
-          {(h) => <Bars look={look} f={f} data={data} rows={rows} height={h} />}
+          {(h) => <Bars look={look} f={f} data={data} height={h} />}
         </Fill>
         <NumberRow look={look} f={f} compact end={<OpenButton look={look} />} />
       </Shell>
     );
   return (
     <Shell look={look} width={250} height={250} glowAt={place === 'row' ? '100% 20%' : undefined}>
-      <Head look={look} title={data.title} />
+      <Head look={look} title={data.title} chip={data.year} />
       <NumberRow look={look} f={f} compact end={place === 'row' ? <OpenButton look={look} /> : undefined} />
       <Fill fallback={150} style={{ display: 'flex', alignItems: 'flex-end', gap: 8 }}>
         {(h) => (
           <>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <Bars look={look} f={f} data={data} rows={rows} height={h} pill={false} />
+              <Bars look={look} f={f} data={data} height={h} pill={false} />
             </div>
             {place === 'after' && <OpenButton look={look} />}
           </>

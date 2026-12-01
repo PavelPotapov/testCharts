@@ -329,7 +329,8 @@ export function BarChart({
   const shapeFor =
     (key: string, color: string, front: boolean) => (props: BarShapeProps) => {
       const { x, y, width, height, originalDataIndex: index } = props;
-      if (!width || !height) return <g />;
+      // Минимальная высота даёт место для выбора нуля, а пропуск остаётся пустым.
+      if (!width || !height || (minPointSize != null && data[index]?.[key] == null)) return <g />;
       const raw = props.value;
       const value = Array.isArray(raw) ? raw[1] - raw[0] : raw;
       const isMuted = muteOthers && selected >= 0 && index !== selected;

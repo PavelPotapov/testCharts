@@ -38,8 +38,8 @@
   },
   {
     "mode": "bar",
-    "bytes": 610268,
-    "gzip": 182838,
+    "bytes": 610325,
+    "gzip": 182845,
     "wrappers": [
       "bar"
     ],
@@ -225,8 +225,8 @@
   },
   {
     "mode": "all",
-    "bytes": 866984,
-    "gzip": 252568,
+    "bytes": 867041,
+    "gzip": 252593,
     "wrappers": [
       "line",
       "area",

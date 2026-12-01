@@ -1,9 +1,11 @@
 import { Suspense } from 'react';
 import { kpiLinearPace } from '@chart-lab/charts/kpi';
 import type { ThemeName } from '@chart-lab/charts/theme';
-import { FocusBeside, FocusCompactBeside, type FocusData, type FocusLook } from '../bars/focus';
 import { initialLook as lineLook, variants as lineVariants } from '../line/variants';
 import { initialLook as areaLook, variants as areaVariants } from '../area/focus';
+import { PeriodPlanCard } from '../period-plan/PeriodPlanCard';
+import { months } from '../data/monthly';
+import { demoSales } from '../period-plan/demo-data';
 import { initialLook as sharesLook, useActive, variants as sharesVariants } from '../shares/desk';
 import { RingCard, compareSettings } from '../PieStage';
 import { initialSettings, type DonutLook } from '../catalog';
@@ -15,10 +17,9 @@ import '../shares/shares.css';
 // Демо экрана «В фокусе»: те же виджеты и в том же порядке, что на дашборде со всеми графиками
 // (статичная страница /dashboard/ из PR #3). Данные выдуманные, на 25.11.2026: ноябрь текущий.
 // Карточки линии, области, долей и кольца берутся со страниц лаборатории с их настройками по умолчанию
-// и пока несут свои демо-данные внутри. Карточки с числами и «Фокус» получают данные отсюда
+// и пока несут свои демо-данные внутри. Столбцы используют те же данные, что и пример «Факт и план».
 
 const RUB = 'млн ₽';
-const months = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 const points = (values: number[]) => values.map((value, i) => ({ label: months[i], value }));
 const pace = kpiLinearPace('2026-01-01', '2026-12-31', new Date('2026-11-25'));
 
@@ -57,34 +58,6 @@ export const demoKpi = {
   vacancies: { accent: 'electric-blue', variant: 'compact', title: 'Закрыто вакансий', subtitle: 'Январь–ноябрь 2026', value: 452, unit: '', plan: 520, expected: pace },
 } satisfies Record<string, FocusKpi>;
 
-/** Продажи по месяцам для «Фокуса»: у декабря факта ещё нет */
-const sales = [38, 46, 42, 58, 54, 71, 68, 83, 76, 89, 84, null];
-const salesPlan = [30, 32, 39, 36, 47, 50, 46, 60, 64, 61, 70, 74];
-export const demoSales: FocusData = {
-  title: 'Продажи',
-  rows: months.map((month, i) => ({ month, actual: sales[i], plan: salesPlan[i] })),
-  current: 'ноя',
-  plan: 70,
-  unit: RUB,
-  year: 2026,
-  better: 'up',
-};
-
-/** Столбцы «Фокус» как на странице столбцов по умолчанию, кнопка рядом с графиком, без таблицы */
-const barsLook = (theme: ThemeName): FocusLook => ({
-  button: 'beside',
-  foot: 'progress',
-  plan: 'above',
-  labels: false,
-  current: 'bold',
-  theme,
-  bandFill: 64,
-  radius: 8,
-  muted: 0.28,
-  glow: 0.35,
-  table: false,
-});
-
 // Вид карточек линии и области как на их страницах по умолчанию
 function Line({ id, theme, wide }: { id: string; theme: ThemeName; wide: boolean }) {
   const v = lineVariants.find((x) => x.id === id);
@@ -122,12 +95,12 @@ export function focusDemoWidgets(theme: ThemeName): FocusWidget[] {
     { key: 'kpi-budget', kpi: k.budget },
     { key: 'kpi-dots', kpis: [k.effect, k.vacancies], fit: true },
     // «Число справа» 510 на 250 и компактная 250 на 250 с числом под графиком
-    { key: 'focus-m', size: 'm', card: <FocusBeside place="right" look={barsLook(theme)} data={demoSales} /> },
+    { key: 'focus-m', size: 'm', card: <PeriodPlanCard theme={theme} size="m" data={demoSales} /> },
     { key: 'line-m', size: 'm', card: <Line id="multi-pair" theme={theme} wide /> },
     { key: 'area-m', size: 'm', card: <Area id="pace" theme={theme} slot="m" /> },
     { key: 'ring-m', size: 'm', card: <Ring look="caps" theme={theme} wide /> },
     { key: 'shares-m', size: 'm', card: <Shares id="list" theme={theme} wide /> },
-    { key: 'focus-s', size: 's', card: <FocusCompactBeside place="under" look={barsLook(theme)} data={demoSales} /> },
+    { key: 'focus-s', size: 's', card: <PeriodPlanCard theme={theme} size="s" data={demoSales} /> },
     { key: 'line-s', size: 's', card: <Line id="future-dash" theme={theme} wide={false} /> },
     { key: 'area-s', size: 's', card: <Area id="gap" theme={theme} slot="s" /> },
     // Маленькое кольцо с итогом в центре: у вида «фокус» всегда выбрана первая доля
