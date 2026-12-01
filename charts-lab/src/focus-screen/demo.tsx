@@ -11,6 +11,8 @@ import { initialLook as sharesLook, useActive, variants as sharesVariants } from
 import { CompositionRingCard } from '../composition/CompositionRingCard';
 import { CompositionSharesCard } from '../composition/CompositionSharesCard';
 import { compositionSamples } from '../composition/demo-data';
+import { TrendPairCard } from '../trend/TrendPairCard';
+import { trendDemoMotionEnabled, trendSamples } from '../trend/demo-data';
 import { FocusScreen, type FocusCell, type FocusKpi, type FocusWidget } from './FocusScreen';
 import '../line/line.css';
 import '../area/area.css';
@@ -18,7 +20,7 @@ import '../shares/shares.css';
 
 // Демо экрана «В фокусе»: те же виджеты и в том же порядке, что на дашборде со всеми графиками
 // (статичная страница /dashboard/ из PR #3). Данные выдуманные, на 25.11.2026: ноябрь текущий.
-// Столбцы, области, кольца и полосы используют те же карточки и данные, что и в галерее шаблонов.
+// Столбцы, области, сравнение рядов, кольца и полосы используют те же карточки и данные, что и в галерее шаблонов.
 
 const RUB = 'млн ₽';
 const points = (values: number[]) => values.map((value, i) => ({ label: months[i], value }));
@@ -84,7 +86,7 @@ export function focusDemoWidgets(theme: ThemeName): FocusWidget[] {
     { key: 'kpi-dots', kpis: [k.effect, k.vacancies], fit: true },
     // «Число справа» 510 на 250 и компактная 250 на 250 с числом под графиком
     { key: 'focus-m', size: 'm', card: <PeriodPlanCard theme={theme} size="m" data={demoSales} /> },
-    { key: 'line-m', size: 'm', card: <Line id="multi-pair" theme={theme} wide /> },
+    { key: 'line-m', size: 'm', card: <TrendPairCard data={trendSamples.balances} size="m" theme={theme} motion={trendDemoMotionEnabled()} /> },
     { key: 'area-m', size: 'm', card: <PaceAreaCard data={paceArea} theme={theme} size="m" motion={areaMotion} wholeDeviation /> },
     { key: 'ring-m', size: 'm', card: <CompositionRingCard data={expenses} size="m" theme={theme} /> },
     { key: 'shares-m', size: 'm', card: <CompositionSharesCard data={expenses} size="m" theme={theme} initialSelection="first" /> },

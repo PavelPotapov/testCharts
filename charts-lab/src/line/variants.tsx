@@ -2,6 +2,9 @@ import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { LineChart, type LineChartProps } from '@chart-lab/charts/line';
 import { chartThemes, type ThemeName } from '@chart-lab/charts/theme';
 import { formatNumber, formatSigned } from '@chart-lab/charts/format';
+import { lineVariantOptions } from './variant-options';
+import { TrendPairCard } from '../trend/TrendPairCard';
+import { trendDemoMotionEnabled, trendSamples } from '../trend/demo-data';
 
 // Пять вариантов линии, которые дизайнер выбрал 29.11 на странице эскизов
 // (Графики/Варианты 28.11/Линия.*), теперь на Recharts через обёртку charts/line.tsx.
@@ -32,7 +35,7 @@ export const initialLook: LineLook = {
 
 const NB = ' ';
 // ?motion=0 в адресе: без анимации, чтобы проверить готовый вид в скрытом окне браузера
-const motionOff = new URLSearchParams(window.location.search).get('motion') === '0';
+const motion = trendDemoMotionEnabled();
 const UNIT = 'млн ₽';
 const YEAR = 2026;
 const months = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
@@ -61,9 +64,8 @@ const DATA = [
   'var(--data-spring, #93E006)',
 ];
 const mix = (color: string, pct: number) => `color-mix(in oklab, ${color} ${Math.round(pct)}%, transparent)`;
-const round1 = (v: number) => Math.round(v * 10) / 10;
 const pctText = (v: number) => formatNumber(Math.round(v)) + '%';
-const signedPct = (v: number, digits = 0) => formatSigned(digits ? round1(v) : Math.round(v)) + '%';
+const signedPct = (v: number) => formatSigned(Math.round(v)) + '%';
 const toneOf = (v: number) => (v >= 0 ? T.pos : T.neg);
 
 type Row = LineChartProps['data'][number];
@@ -142,13 +144,9 @@ interface LayoutProps {
   /** Цвет кнопки и отсвета: акцент, а у котировок цвет смысла, как у графика */
   color?: string;
   chart: (height: number) => ReactNode;
-  /** Высота графика в 250 */
-  chartSmall?: number;
   num?: string;
   unit?: string;
   cap?: ReactNode;
-  /** Свой низ карточки 250 вместо числа с подписью */
-  bottom?: ReactNode;
   side: ReactNode;
 }
 function Layout(o: LayoutProps) {
@@ -157,16 +155,12 @@ function Layout(o: LayoutProps) {
   if (!o.wide)
     return (
       <Card width={250} title={o.short ?? o.title} chip={o.chip ?? String(YEAR)} glow={color}>
-        <div style={{ marginTop: 8 }}>{o.chart(o.chartSmall ?? 124)}</div>
+        <div style={{ marginTop: 8 }}>{o.chart(124)}</div>
         <div style={{ flex: 1, minHeight: 8 }} />
         <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 }}>
           <div style={{ minWidth: 0 }}>
-            {o.bottom ?? (
-              <>
-                <Big value={o.num} unit={o.unit ?? UNIT} size={32} />
-                <div style={{ ...smallStyle, ...ellipsis }}>{o.cap}</div>
-              </>
-            )}
+            <Big value={o.num} unit={o.unit ?? UNIT} size={32} />
+            <div style={{ ...smallStyle, ...ellipsis }}>{o.cap}</div>
           </div>
           {button}
         </div>
@@ -189,7 +183,7 @@ function Layout(o: LayoutProps) {
 function base(look: LineLook) {
   return {
     chartTheme: chartThemes[look.theme],
-    motion: { enabled: !motionOff, duration: 700 },
+    motion: { enabled: motion, duration: 700 },
     tooltip: { enabled: false },
     grid: false,
     axes: { yVisible: false, fontSize: 12 },
@@ -216,90 +210,16 @@ function usePick(def: number, max: number) {
   };
 }
 
-/* ---------- Два ряда, как в примере: остатки по дням октября ---------- */
-
-const days = Array.from({ length: 31 }, (_, i) => `${i + 1}${NB}окт`);
-function walk(seed: number, start: number, vol: number, drift: number) {
-  let s = seed;
-  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  let v = start;
-  return days.map((_, i) => (i ? (v += (rnd() - 0.5) * vol + drift) : v));
-}
-const PAIR = [
-  { key: 'retail', name: 'Розница', values: walk(32, 54, 2.6, -0.05) },
-  { key: 'business', name: 'Бизнес', values: walk(28, 47, 2.3, 0.1) },
-];
-const pairRows: Row[] = days.map((day, i) => ({ day, retail: PAIR[0].values[i], business: PAIR[1].values[i] }));
-const pairSeries: Series = PAIR.map((s, k) => ({ key: s.key, label: s.name, color: DATA[k] }));
-
-function NameDot({ name, color }: { name: string; color: string }) {
-  return (
-    <div style={{ ...smallStyle, ...ellipsis, display: 'flex', gap: 6, alignItems: 'center' }}>
-      <span style={{ width: 8, height: 8, borderRadius: '50%', background: color, flex: 'none' }} />
-      {name}
-    </div>
-  );
-}
+/* ---------- Два ряда: остатки по дням октября ---------- */
 
 export function PairCard({ look, wide }: { look: LineLook; wide: boolean }) {
-  const last = days.length - 1;
-  const p = usePick(last, last);
-  const info = PAIR.map((s, k) => {
-    const d = s.values[p.sel] - s.values[0];
-    return { name: s.name, color: DATA[k], d, pct: (d / s.values[0]) * 100 };
-  });
   return (
-    <Layout
-      wide={wide}
-      title="Остатки на счетах"
-      short="Остатки"
-      chip="Октябрь"
-      chartSmall={112}
-      chart={(height) => (
-        <LineChart
-          title="Остатки на счетах"
-          data={pairRows}
-          categoryKey="day"
-          series={pairSeries}
-          height={height}
-          {...base(look)}
-          strokeWidth={look.stroke * 0.8}
-          curve="linear"
-          tickEvery={7}
-          selectedIndex={p.sel}
-          onHover={p.onHover}
-          onSelect={p.onSelect}
-          selectedMark="dot"
-          tail
-        />
-      )}
-      side={info.map((it, k) => (
-        <div key={it.name} style={{ marginTop: k ? 10 : 0 }}>
-          <NameDot name={it.name} color={it.color} />
-          <Big value={signedPct(it.pct, 1)} size={32} />
-          <div style={smallStyle}>
-            <Tone value={it.d}>
-              {formatSigned(round1(it.d))} {UNIT}
-            </Tone>{' '}
-            с{NB}1{NB}окт
-          </div>
-        </div>
-      ))}
-      bottom={
-        <div style={{ display: 'flex', gap: 14 }}>
-          {info.map((it) => (
-            <div key={it.name} style={{ minWidth: 0 }}>
-              <NameDot name={it.name} color={it.color} />
-              <Big value={signedPct(it.pct, 1)} size={24} />
-              <div style={{ ...smallStyle, ...ellipsis }}>
-                <Tone value={it.d}>
-                  {formatSigned(round1(it.d))} {UNIT}
-                </Tone>
-              </div>
-            </div>
-          ))}
-        </div>
-      }
+    <TrendPairCard
+      data={trendSamples.balances}
+      size={wide ? 'm' : 's'}
+      theme={look.theme}
+      appearance={{ stroke: look.stroke * 0.8, glow: look.glow }}
+      motion={motion}
     />
   );
 }
@@ -580,26 +500,22 @@ export const variants: { id: string; name: string; why: string; Card: (p: { look
     Card: PairCard,
   },
   {
-    id: 'multi-ends',
-    name: 'Подписи у концов линий',
+    ...lineVariantOptions.ends,
     why: 'Вместо легенды имя и значение у конца каждой линии. Наведите на линию или подпись. В 250 подписи ровным столбиком',
     Card: EndsCard,
   },
   {
-    id: 'future-dash',
-    name: 'Прогноз пунктиром',
+    ...lineVariantOptions.forecast,
     why: 'Прогноз по тренду точками, план пунктиром. В декабре оба числа рядом: видно, насколько расходятся',
     Card: ForecastCard,
   },
   {
-    id: 'num-base',
-    name: 'Изменение от начала года',
+    ...lineVariantOptions.change,
     why: 'Тонкая линия на уровне января: выше зелёным, ниже красным. Кнопка цветом графика',
     Card: QuotesCard,
   },
   {
-    id: 'range-data',
-    name: 'Шкала по данным',
+    ...lineVariantOptions.scale,
     why: 'Численность меняется на доли процента. Шкала от самого малого до самого большого значения, оба уровня тонкими линиями',
     Card: RangeCard,
   },

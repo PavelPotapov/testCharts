@@ -185,6 +185,8 @@ interface TickInfo {
   count: number;
   /** Подписи всех периодов: ширина подписи выбранного нужна соседям */
   labels: string[];
+  onTickHover?: (index: number) => void;
+  onTickSelect?: (index: number) => void;
 }
 const TickContext = createContext<TickInfo | null>(null);
 type TickProps = {
@@ -223,7 +225,10 @@ function FocusTick(props: TickProps) {
   const cur = info.current;
   const y = ty + 13;
   const word = (text: string, x: number, anchor: 'middle' | 'start', color: string, bold: boolean) => (
-    <text x={x} y={y} dy="0.35em" textAnchor={anchor} fontSize={fs} fill={color} fontWeight={bold ? 600 : undefined}>
+    <text x={x} y={y} dy="0.35em" textAnchor={anchor} fontSize={fs} fill={color} fontWeight={bold ? 600 : undefined}
+      pointerEvents={info.onTickHover || info.onTickSelect ? 'bounding-box' : undefined}
+      onMouseEnter={info.onTickHover && (() => info.onTickHover?.(index))}
+      onClick={info.onTickSelect && (() => info.onTickSelect?.(index))}>
       {text}
     </text>
   );
@@ -608,6 +613,9 @@ export function LineChart({
 
   // Подписи периодов на оси: что выбрано и что текущее, через контекст
   const fontSize = axes?.fontSize ?? 12;
+  const periodHits = focus && !onHighlight && !!(onHover || onSelect);
+  // Квартальная подпись объединяет несколько месяцев. В этой области месяц выбирается по координате.
+  const selectableTicks = periodHits && tickMode !== 'quarters';
   const longest = useMemo(
     () => data.reduce((n, row) => Math.max(n, String(row[categoryKey] ?? '').length), 1),
     [data, categoryKey]
@@ -627,9 +635,11 @@ export function LineChart({
       quarters: tickMode === 'quarters',
       count: data.length,
       labels: data.map((row) => String(row[categoryKey] ?? '')),
+      onTickHover: selectableTicks ? onHover : undefined,
+      onTickSelect: selectableTicks && onSelect ? (i) => onSelect(data[i], i) : undefined,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [selected, hasCurrent, currentIndex, labelChip, accent, ink, styles.bandFill, fontSize, longest, data, categoryKey, tickEvery, tickMode]
+    [selected, hasCurrent, currentIndex, labelChip, accent, ink, styles.bandFill, fontSize, longest, data, categoryKey, tickEvery, tickMode, selectableTicks, onHover, onSelect]
   );
   const plans = useMemo(
     () => data.map((row) => planAt(row)),
@@ -720,7 +730,6 @@ export function LineChart({
     if (Number.isInteger(i) && selectRef.current.data[i]) selectRef.current.onHover?.(i);
   }, []);
   const handleLeave = useCallback(() => selectRef.current.onHover?.(undefined), []);
-  const periodHits = focus && !onHighlight && !!(onHover || onSelect);
   const handleClick = useCallback((state: { activeTooltipIndex?: unknown; activeIndex?: unknown }) => {
     const { data: rowsNow, onSelect: select } = selectRef.current;
     const i = Number(state?.activeTooltipIndex ?? state?.activeIndex);
@@ -774,8 +783,8 @@ export function LineChart({
       const right = x + Number(p.viewBox?.width ?? 0);
       return (
         <g>
-          <circle cx={x} cy={y} r={3} fill={ink} />
-          <circle cx={right} cy={y} r={3} fill={ink} />
+          <circle cx={x} cy={y} r={3} fill={ink} pointerEvents="none" />
+          <circle cx={right} cy={y} r={3} fill={ink} pointerEvents="none" />
           {endLabel(right, y)}
         </g>
       );
@@ -813,7 +822,7 @@ export function LineChart({
   // Подписи у левого края: большее над своей линией, меньшее под своей. Функции постоянные
   const rangeHighLabel = useCallback(
     (p: { viewBox?: { x?: number; y?: number } }) => (
-      <text x={Number(p.viewBox?.x ?? 0)} y={Number(p.viewBox?.y ?? 0) - 5} fontSize={12} fill={secondaryText}>
+      <text x={Number(p.viewBox?.x ?? 0)} y={Number(p.viewBox?.y ?? 0) - 5} fontSize={12} fill={secondaryText} pointerEvents="none">
         {formatNumber(range?.hi ?? 0)}
       </text>
     ),
@@ -821,7 +830,7 @@ export function LineChart({
   );
   const rangeLowLabel = useCallback(
     (p: { viewBox?: { x?: number; y?: number } }) => (
-      <text x={Number(p.viewBox?.x ?? 0)} y={Number(p.viewBox?.y ?? 0) + 15} fontSize={12} fill={secondaryText}>
+      <text x={Number(p.viewBox?.x ?? 0)} y={Number(p.viewBox?.y ?? 0) + 15} fontSize={12} fill={secondaryText} pointerEvents="none">
         {formatNumber(range?.lo ?? 0)}
       </text>
     ),
@@ -1053,7 +1062,7 @@ export function LineChart({
               // Вид значка задан явно: иначе Recharts выводит его из dot, и смена точки
               // после анимации меняла бы настройки графика и запускала анимацию заново
               legendType="line"
-              label={s === planLine && end != null ? planEndLabel : valueLabels}
+              label={s === planLine && end != null ? planEndLabel : valueLabels && { pointerEvents: 'none' }}
               strokeWidth={width}
               strokeDasharray={s.dash}
               filter={glowLine ? `url(#${uid}-glow-${lineIndex})` : undefined}
@@ -1124,7 +1133,7 @@ export function LineChart({
           </ZIndexLayer>
         )}
         {periodHits && (
-          <ZIndexLayer zIndex={DefaultZIndexes.label + 1}>
+          <ZIndexLayer zIndex={DefaultZIndexes.label + (selectableTicks ? -1 : 1)}>
             <PeriodHits data={data} onHover={onHover} onSelect={onSelect} />
           </ZIndexLayer>
         )}

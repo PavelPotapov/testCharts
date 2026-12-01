@@ -1,12 +1,12 @@
-import { lazy, Suspense, useState, type ReactNode } from 'react';
-import { CardsPreview } from './Cards';
+import { lazy, Suspense } from 'react';
 import type { Settings } from './catalog';
-import { initialLook as initialLine, variants as lines } from './line/variants';
-import './line/line.css';
+import LegacyLineVariants from './trend/LegacyLineVariants';
 
 const TemplatePeriodPlan = lazy(() => import('./period-plan/TemplatePeriodPlan'));
 const TemplateArea = lazy(() => import('./area/TemplateArea'));
 const TemplateComposition = lazy(() => import('./composition/TemplateComposition'));
+const TemplateTrendPair = lazy(() => import('./trend/TemplateTrendPair'));
+const CardsPreview = lazy(() => import('./Cards').then(({ CardsPreview }) => ({ default: CardsPreview })));
 
 const scenarios = [
   ['#templates', 'Все шаблоны'],
@@ -16,45 +16,6 @@ const scenarios = [
   ['#templates-indicators', 'Показатели KPI'],
 ] as const;
 
-function Example({
-  title,
-  choices,
-  selection,
-  preview,
-  skin = '',
-  details,
-}: {
-  title: string;
-  choices: readonly string[];
-  selection: readonly [index: number, setIndex: (index: number) => void];
-  preview: (index: number) => ReactNode;
-  skin?: string;
-  details: ReactNode;
-}) {
-  const [index, setIndex] = selection;
-  return (
-    <div className="template-example">
-      <h3>{title}</h3>
-      <label className="template-variant">
-        <span>Вариант</span>
-        <select
-          aria-label={title + ' — вариант'}
-          value={index}
-          onChange={(event) => setIndex(Number(event.target.value))}
-        >
-          {choices.map((name, i) => <option key={name} value={i}>{name}</option>)}
-        </select>
-      </label>
-      <div className={'template-sample ' + skin}>
-        <Suspense fallback={<p role="status">Загрузка графика…</p>}>
-          {preview(index)}
-        </Suspense>
-      </div>
-      <div className="template-actions">{details}</div>
-    </div>
-  );
-}
-
 export default function Templates({
   theme,
   hash,
@@ -62,16 +23,15 @@ export default function Templates({
   theme: Settings['theme'];
   hash: string;
 }) {
-  const lineSelection = useState(0);
   const scenario = scenarios.find(([href]) => href === hash)?.[0] ?? '#templates';
   const showAll = scenario === '#templates';
   const showStructure = showAll || scenario === '#templates-structure';
   const groupsClass = 'template-groups' + (
     showAll ? ' template-groups-all' :
-    scenario === '#templates-plan' ? ' template-groups-plan' : ''
+    scenario === '#templates-plan' ? ' template-groups-plan' :
+    scenario === '#templates-trend' ? ' template-groups-trend' : ''
   );
 
-  const skin = theme === 'dark' ? ' dark' : '';
   return (
     <section className="template-gallery" aria-label="Примеры графиков и карточек">
       <nav className="template-filters" aria-label="Сценарии шаблонов">
@@ -88,19 +48,14 @@ export default function Templates({
       {scenario !== '#templates-indicators' && (
         <div className={groupsClass}>
           {(showAll || scenario === '#templates-trend') && (
-            <section aria-labelledby="templates-trend-title">
+            <section className="template-trend" aria-labelledby="templates-trend-title">
               <h2 id="templates-trend-title">Динамика</h2>
-              <Example
-                title="Линии"
-                choices={lines.map(({ name }) => name)}
-                selection={lineSelection}
-                skin={'lv' + skin}
-                preview={(index) => {
-                  const { id, Card } = lines[index];
-                  return <Card key={id} look={{ ...initialLine, theme }} wide={false} />;
-                }}
-                details={<a href="#templates-line">Размеры и настройки линий</a>}
-              />
+              <div className="template-plan-grid">
+                <Suspense fallback={<p role="status">Загрузка графика…</p>}>
+                  <TemplateTrendPair theme={theme} />
+                </Suspense>
+                <LegacyLineVariants theme={theme} />
+              </div>
             </section>
           )}
           {(showAll || scenario === '#templates-plan') && (
@@ -137,7 +92,9 @@ export default function Templates({
             <a href="#templates-kpi">Виды и настройки KPI</a>
           </div>
           <div className="kpi-stage">
-            <CardsPreview theme={theme} />
+            <Suspense fallback={<p role="status">Загрузка KPI…</p>}>
+              <CardsPreview theme={theme} />
+            </Suspense>
           </div>
         </section>
       )}

@@ -58,7 +58,8 @@
   grid-column: 1 / -1;
 }
 .template-groups-all,
-.template-groups-plan {
+.template-groups-plan,
+.template-groups-trend {
   grid-template-columns: minmax(0, 1fr);
 }
 .template-plan-grid {
@@ -338,10 +339,12 @@
   .template-groups-all {
     grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
   }
+  .template-groups-all:has(> .template-trend .template-example[data-size='m']),
   .template-groups-all:has(> .template-plan > .template-plan-grid > :is([data-size='m'], [data-size='l']) + :is([data-size='m'], [data-size='l'])) {
     grid-template-columns: minmax(0, 1fr);
   }
-  .template-groups-plan {
+  .template-groups-plan,
+  .template-groups-trend {
     grid-template-columns: minmax(0, 1fr);
   }
 }

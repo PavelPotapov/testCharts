@@ -1,0 +1,201 @@
+.trend-pair-card {
+  --chart-surface: var(--surface-solid-card);
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 250px;
+  height: 250px;
+  padding: 16px;
+  border-radius: 20px;
+  background:
+    radial-gradient(120% 90% at 100% 100%, color-mix(in oklab, var(--trend-pair-accent) 9%, transparent) 0%, transparent 62%),
+    var(--surface-transparent-card);
+  color: var(--text-primary);
+  font-family: var(--plasma-typo-body-font-family, 'SB Sans Text', -apple-system, system-ui, sans-serif);
+  font-size: 14px;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+}
+
+.trend-pair-card[data-slot='m'] {
+  width: 510px;
+}
+
+.trend-pair-head {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.trend-pair-head h4 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.trend-pair-chip {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 46%;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface-transparent-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.trend-pair-chip svg {
+  flex: none;
+}
+
+.trend-pair-body {
+  position: relative;
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr) 32px;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'chart chart' '. .' 'readout open';
+  column-gap: 8px;
+  margin-top: 8px;
+}
+
+.trend-pair-plot {
+  grid-area: chart;
+  min-width: 0;
+}
+
+.trend-pair-empty {
+  display: grid;
+  place-items: center;
+  color: var(--text-secondary);
+}
+
+.trend-pair-readout {
+  grid-area: readout;
+  min-width: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.trend-pair-series-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.trend-pair-series-name {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.trend-pair-series-name > span:first-child {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.trend-pair-head h4,
+.trend-pair-chip > span,
+.trend-pair-period,
+.trend-pair-series-name > span:last-child,
+.trend-pair-value > span,
+.trend-pair-value > small,
+.trend-pair-detail {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trend-pair-value {
+  display: flex;
+  align-items: baseline;
+  color: var(--text-primary);
+  font-size: 24px;
+  line-height: 26px;
+  letter-spacing: -0.02em;
+}
+
+.trend-pair-value > small {
+  max-width: 46%;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+.trend-pair-readout [data-tone='positive'] {
+  color: var(--text-positive);
+}
+
+.trend-pair-readout [data-tone='negative'] {
+  color: var(--text-negative);
+}
+
+.trend-pair-detail [data-tone] {
+  font-weight: 600;
+}
+
+.trend-pair-open {
+  grid-area: open;
+  align-self: end;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--on-dark-text-primary);
+  background: var(--trend-pair-accent);
+  box-shadow: 0 2px 12px color-mix(in oklab, var(--trend-pair-accent) 45%, transparent);
+}
+
+.trend-pair-card[data-slot='m'] .trend-pair-body {
+  grid-template-columns: minmax(0, 1fr) 150px;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: 'chart readout';
+  column-gap: 16px;
+}
+
+.trend-pair-card[data-slot='m'] .trend-pair-readout {
+  align-self: center;
+}
+
+.trend-pair-card[data-slot='m'] .trend-pair-series-list {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.trend-pair-card[data-slot='m'] .trend-pair-series:last-child .trend-pair-detail {
+  padding-right: 36px;
+}
+
+.trend-pair-card[data-slot='m'] .trend-pair-value {
+  font-size: 32px;
+  line-height: 34px;
+}
+
+.trend-pair-card[data-slot='m'] .trend-pair-open {
+  position: absolute;
+  grid-area: auto;
+  bottom: 0;
+  right: 0;
+}
+
+.trend-pair-plot :is(.recharts-wrapper, .recharts-surface) {
+  overflow: visible;
+}
+
+.trend-pair-plot :is(.recharts-wrapper, .recharts-surface):focus:not(:focus-visible) {
+  outline: none;
+}

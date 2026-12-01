@@ -18,6 +18,7 @@ import {
 import { PlanTemplateSamplesProvider } from './planTemplateSamples';
 import { CompositionSampleProvider } from './composition/sample-settings';
 import { compositionViews } from './composition/views';
+import { TrendSamplesProvider, trendPairView } from './trend/sample-settings';
 
 const NativeEditor = lazy(() => import('./NativeEditor'));
 const Showcase = lazy(() =>
@@ -28,6 +29,7 @@ const Capabilities = lazy(() =>
 );
 const Templates = lazy(() => import('./Templates'));
 const templateDetails = [
+  { hash: trendPairView.href, title: trendPairView.title, back: '#templates-trend', View: lazy(() => import('./trend/TrendPairDetails')) },
   { hash: '#templates-line', title: 'Варианты линий', back: '#templates-trend', View: lazy(() => import('./line/main')) },
   { hash: '#templates-area', title: 'Варианты областей', back: '#templates-plan', View: lazy(() => import('./area/main')) },
   { hash: '#templates-period-plan', title: 'Размеры и настройки столбцов', back: '#templates-plan', View: lazy(() => import('./period-plan/PeriodPlanDetails')) },
@@ -466,6 +468,8 @@ function Lab() {
 }
 createRoot(document.getElementById('root')!).render(
   <CompositionSampleProvider>
-    <Lab />
+    <TrendSamplesProvider>
+      <Lab />
+    </TrendSamplesProvider>
   </CompositionSampleProvider>
 );
