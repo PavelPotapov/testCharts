@@ -5,6 +5,7 @@ import { BarChart, type BarChartProps, type HatchStyle } from '@chart-lab/charts
 import { chartColors, chartThemes, type ThemeName } from '@chart-lab/charts/theme';
 import { formatNumber, formatSigned, periodTitle, withUnitText } from '@chart-lab/charts/format';
 import { monthly } from '../data/monthly';
+import './table.css';
 
 // «Фокус» в каркасе карточек с числами (ветка chart-cards, charts/kpi.tsx):
 // скругление 20 px, отсвет цвета в правом нижнем углу, шапка 15 px полужирная,
@@ -671,26 +672,24 @@ function Bars({
 function CleanTable({ look, f }: { look: FocusLook; f: Focus }) {
   const c = ink[look.theme];
   const rows: [string, ReactNode][] = [
-    ['Факт', f.hasValue ? number.format(f.value) + ' ' + f.unit : 'ещё нет'],
+    ['Факт', f.hasValue ? withUnitText(number.format(f.value), f.unit) : 'ещё нет'],
   ];
-  if (f.plan != null && !f.hasValue) rows.push(['План', number.format(f.plan) + ' ' + f.unit]);
-  if (f.plan != null && f.hasValue)
-    rows.push(
-      ['План', number.format(f.plan) + ' ' + f.unit],
-      [
-        'Отклонение',
-        <span style={{ color: toneColor(c, f.planTone) }}>
-          {signed.format(f.value - f.plan) + ' ' + f.unit}
-        </span>,
-      ],
-      ['Исполнение', f.done + '%']
-    );
+  if (f.plan != null) rows.push(['План', withUnitText(number.format(f.plan), f.unit)]);
+  if (f.planDiff != null) {
+    rows.push([
+      'Отклонение',
+      <span style={{ color: toneColor(c, f.planTone) }}>
+        {withUnitText(signed.format(f.planDiff), f.unit)}
+      </span>,
+    ]);
+  }
+  if (f.done != null) rows.push(['Исполнение', f.done + '%']);
   return (
     <table className="bars-table" style={{ marginTop: 4 }}>
       <thead>
         <tr>
-          <th style={{ background: 'transparent' }}>{f.periodShort}</th>
-          <th className="num" style={{ background: 'transparent' }}>
+          <th scope="col" style={{ background: 'transparent', color: c.secondary }}>{f.periodShort}</th>
+          <th scope="col" className="num" style={{ background: 'transparent', color: c.secondary }}>
             Значение
           </th>
         </tr>
@@ -698,7 +697,7 @@ function CleanTable({ look, f }: { look: FocusLook; f: Focus }) {
       <tbody>
         {rows.map(([name, value]) => (
           <tr key={name}>
-            <td>{name}</td>
+            <th scope="row">{name}</th>
             <td className="num">{value}</td>
           </tr>
         ))}
@@ -792,7 +791,9 @@ function Detailed({
       </div>
       {table ? table(f) : look.table && <CleanTable look={look} f={f} />}
       <div style={{ flex: 1 }} />
-      <Foot look={look} f={f} />
+      {look.button === 'beside'
+        ? <footer style={{ display: 'flex', justifyContent: 'flex-end' }}><OpenButton look={look} /></footer>
+        : <Foot look={look} f={f} />}
     </Shell>
   );
 }

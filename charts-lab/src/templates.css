@@ -356,7 +356,7 @@
   .template-groups-all {
     grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
   }
-  .template-groups-all:has(.template-plan-grid > [data-size='m'] + :is([data-size='m'], [data-size='l'])) {
+  .template-groups-all:has(.template-plan-grid > :is([data-size='m'], [data-size='l']) + :is([data-size='m'], [data-size='l'])) {
     grid-template-columns: minmax(0, 1fr);
   }
   .template-groups-plan {

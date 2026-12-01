@@ -1,9 +1,9 @@
 import type { ThemeName } from '@chart-lab/charts/theme';
-import { FocusBeside, FocusCompactBeside, type FocusData, type FocusLook } from '../bars/focus';
+import { FocusBeside, FocusCompactBeside, FocusDetailed, type FocusData, type FocusLook } from '../bars/focus';
 import { initialPeriodPlanAppearance, type PeriodPlanAppearance } from './appearance';
 
 export type PeriodPlanData = FocusData & Required<Pick<FocusData, 'current' | 'plan' | 'unit'>>;
-export const periodPlanSizes = ['s', 'm'] as const;
+export const periodPlanSizes = ['s', 'm', 'l'] as const;
 export type PeriodPlanSize = (typeof periodPlanSizes)[number];
 
 export function PeriodPlanCard({
@@ -33,8 +33,9 @@ export function PeriodPlanCard({
     radius,
     muted,
     glow: 0.35,
-    table: false,
+    table: size === 'l',
   };
+  if (size === 'l') return <FocusDetailed look={look} data={data} />;
   return size === 's'
     ? <FocusCompactBeside place="under" look={look} data={data} />
     : <FocusBeside place="right" look={look} data={data} />;
