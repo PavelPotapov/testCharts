@@ -6,7 +6,7 @@ const TemplatePeriodPlan = lazy(() => import('./period-plan/TemplatePeriodPlan')
 const TemplateArea = lazy(() => import('./area/TemplateArea'));
 const TemplateComposition = lazy(() => import('./composition/TemplateComposition'));
 const TemplateTrendPair = lazy(() => import('./trend/TemplateTrendPair'));
-const CardsPreview = lazy(() => import('./Cards').then(({ CardsPreview }) => ({ default: CardsPreview })));
+const TemplateKpis = lazy(() => import('./kpi/TemplateKpis'));
 
 const scenarios = [
   ['#templates', 'Все шаблоны'],
@@ -82,21 +82,9 @@ export default function Templates({
         </div>
       )}
       {(showAll || scenario === '#templates-indicators') && (
-        <section className="template-kpis" aria-labelledby="templates-indicators-title">
-          <div className="template-kpis-header">
-            <div>
-              <h2 id="templates-indicators-title">Показатели KPI</h2>
-              <p>Две компактные карточки высотой по 120 px и зазор 10 px помещаются в одну ячейку 250 × 250 px.</p>
-              <p>В сетке Pixso ячейки S и M занимают 240 × 240 и 492 × 240 px с зазором 12 px. На этом стенде их размеры 250 × 250 и 510 × 250 px с зазором 10 px.</p>
-            </div>
-            <a href="#templates-kpi">Виды и настройки KPI</a>
-          </div>
-          <div className="kpi-stage">
-            <Suspense fallback={<p role="status">Загрузка KPI…</p>}>
-              <CardsPreview theme={theme} />
-            </Suspense>
-          </div>
-        </section>
+        <Suspense fallback={<p role="status">Загрузка KPI…</p>}>
+          <TemplateKpis theme={theme} />
+        </Suspense>
       )}
     </section>
   );

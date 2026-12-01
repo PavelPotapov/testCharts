@@ -295,6 +295,17 @@
 .template-kpis-header h2 {
   margin-bottom: 4px;
 }
+.template-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.template-kpi-grid .template-actions {
+  align-self: end;
+}
+.template-kpi-detail .template-size-preview {
+  border-radius: 0;
+}
 .template-back {
   display: inline-block;
   margin: 16px 0;
@@ -342,8 +353,14 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+@media (min-width: 1220px) {
+  .template-kpi-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
 @media (max-width: 639px) {
-  .template-groups {
+  .template-groups,
+  .template-kpi-grid {
     grid-template-columns: minmax(0, 1fr);
   }
   .template-plan-detail {

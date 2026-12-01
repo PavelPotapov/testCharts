@@ -18,6 +18,8 @@ import {
 import { PlanTemplateSamplesProvider } from './planTemplateSamples';
 import { CompositionSampleProvider } from './composition/sample-settings';
 import { compositionViews } from './composition/views';
+import { kpiKinds, kpiOptions } from './kpi/options';
+import { KpiSamplesProvider } from './kpi/sample-settings';
 import { lineVariantKinds, lineVariantOptions } from './line/variant-options';
 import { TrendSamplesProvider, trendPairView } from './trend/sample-settings';
 
@@ -56,6 +58,16 @@ const templateDetails = [
     View: lazy(() => import('./composition/CompositionDetails').then(({ BarsDetails }) => ({ default: BarsDetails }))),
   },
   { hash: '#templates-shares', title: 'Варианты долей', back: '#templates-structure', View: lazy(() => import('./shares/main')) },
+  ...kpiKinds.map((kind) => ({
+    hash: kpiOptions[kind].href,
+    title: kpiOptions[kind].title,
+    back: '#templates-indicators',
+    View: lazy(() => import('./kpi/KpiDetails').then(({ default: KpiDetails }) => ({
+      default: function KpiDetailView({ theme }: { theme: Settings['theme'] }) {
+        return <KpiDetails kind={kind} theme={theme} />;
+      },
+    }))),
+  })),
   { hash: '#templates-kpi', title: 'Карточки KPI', back: '#templates-indicators', View: lazy(() => import('./Cards').then((m) => ({ default: m.Cards }))) },
   { hash: '#templates-focus', title: 'В фокусе', back: '#templates', View: lazy(() => import('./focus-screen/TemplateFocus')) },
 ] as const;
@@ -348,7 +360,9 @@ function Lab() {
               {detail ? (
                 <>
                   <a className="template-back" href={detail.back}>
-                    {detail.back === '#templates-structure' ? '← К составу целого' : '← К шаблонам'}
+                    {detail.back === '#templates-structure' ? '← К составу целого'
+                      : detail.back === '#templates-indicators' ? '← К показателям KPI'
+                      : '← К шаблонам'}
                   </a>
                   <detail.View theme={s.theme} />
                 </>
@@ -481,7 +495,9 @@ function Lab() {
 createRoot(document.getElementById('root')!).render(
   <CompositionSampleProvider>
     <TrendSamplesProvider>
-      <Lab />
+      <KpiSamplesProvider>
+        <Lab />
+      </KpiSamplesProvider>
     </TrendSamplesProvider>
   </CompositionSampleProvider>
 );

@@ -42,7 +42,7 @@ export interface KpiCompare {
 
 export interface KpiCardProps {
   theme: ThemeName;
-  /** compact: полслота, trend: слот 250 на 250. По умолчанию trend */
+  /** compact занимает половину слота S по высоте (XS), trend занимает весь S. По умолчанию trend. */
   variant?: KpiVariant;
   title: string;
   /** Период и разрез: «Заявка, план 2026» */
@@ -777,16 +777,16 @@ export function KpiCard({
         <Arrow up={diff >= 0} diagonal size={size} />
       </span>
     );
+  const OpenTag = onOpen ? 'button' : 'span';
+  const openStyle = onOpen ? button : { ...button, cursor: 'default' };
   const openButton = (
-    <button
-      type="button"
-      aria-label="Подробнее"
-      onClick={onOpen}
+    <OpenTag
+      {...(onOpen ? { type: 'button' as const, 'aria-label': 'Подробнее', onClick: onOpen } : { 'aria-hidden': true })}
       style={
         compact
-          ? { ...button, width: 28, height: 28, borderRadius: '50%', color: p.fill, background: mix(p.fill, 16) }
+          ? { ...openStyle, width: 28, height: 28, borderRadius: '50%', color: p.fill, background: mix(p.fill, 16) }
           : {
-              ...button,
+              ...openStyle,
               width: 32,
               height: 32,
               borderRadius: '50%',
@@ -806,7 +806,7 @@ export function KpiCard({
           <path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       )}
-    </button>
+    </OpenTag>
   );
 
   if (compact) {
