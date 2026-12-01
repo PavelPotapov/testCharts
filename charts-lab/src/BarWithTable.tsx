@@ -1,7 +1,11 @@
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import {
   BarChart,
+  categoryAt,
   initialFocus,
+  percentChange,
+  previousMonth,
+  rowOfCategory,
   sortRows,
   type BarChartProps,
 } from '@chart-lab/charts/bar';
@@ -33,27 +37,25 @@ export default function BarWithTable({
 }) {
   const firstKey = props.series[0]?.key;
   const data = sortRows(props.data, firstKey, props.sort ?? 'none');
-  const [picked, setPicked] = useState<{ source: string; index: number }>();
-  const source = s.barData + s.barSort;
+  const [picked, setPicked] = useState<string | number>();
+  const catKey = props.categoryKey;
+  const pickedAt = rowOfCategory(data, catKey, picked);
+  useEffect(() => {
+    if (picked != null && pickedAt == null) setPicked(undefined);
+  }, [picked, pickedAt]);
   const focus = props.focus ?? 'none';
   const fallback =
     focus === 'none' ? data.length - 1 : initialFocus(data, firstKey, focus);
-  const selected =
-    picked && picked.source === source && picked.index < data.length
-      ? picked.index
-      : fallback;
+  const selected = pickedAt ?? fallback;
   const row = data[selected];
-  const previous = data[selected - 1];
+  const previous = s.barData === 'monthly' ? previousMonth(props.data, row, catKey) : undefined;
   const colors = tone[s.theme];
   const unit = 'млн ₽';
-  const value = (key: string, at = row) =>
-    typeof at?.[key] === 'number' ? (at[key] as number) : undefined;
-  const change = (key: string) => {
-    const now = value(key);
-    const before = value(key, previous);
-    if (now == null || before == null || before === 0) return undefined;
-    return ((now - before) / Math.abs(before)) * 100;
+  const value = (key: string) => {
+    const raw = row?.[key];
+    return typeof raw === 'number' && Number.isFinite(raw) ? raw : undefined;
   };
+  const change = (key: string) => percentChange(row?.[key], previous?.[key]) ?? '—';
 
   type Line = { name: string; value: string; note?: number | string };
   let lines: Line[] = [];
@@ -118,7 +120,7 @@ export default function BarWithTable({
       <BarChart
         {...props}
         selectedIndex={focus === 'none' ? undefined : selected}
-        onSelect={(_row, index) => setPicked({ source, index })}
+        onSelect={(_row, index) => setPicked(categoryAt(data, catKey, index))}
       />
       {s.barTable && row && (
         <table

@@ -65,7 +65,7 @@ export const demoKpi = {
 
 function Mosaic({ theme }: { theme: ThemeName }) {
   const variant = sharesVariants.find(({ key }) => key === 'mosaic');
-  const selection = useActive(variant?.def ?? 'first');
+  const selection = useActive();
   return variant ? <>{variant.render({ ...sharesLook, theme }, true, selection)}</> : null;
 }
 
@@ -80,13 +80,13 @@ export function focusDemoWidgets(theme: ThemeName): FocusWidget[] {
     { key: 'kpi-people', kpi: k.people },
     { key: 'kpi-it', kpi: k.it },
     { key: 'kpi-budget', kpi: k.budget },
-    { key: 'kpi-dots', kpis: [k.effect, k.vacancies], fit: true },
+    { key: 'kpi-dots', kpis: [k.effect, k.vacancies] },
     // «Число справа» 510 на 250 и компактная 250 на 250 с числом под графиком
     { key: 'focus-m', size: 'm', card: <PeriodPlanCard theme={theme} size="m" data={demoSales} /> },
     { key: 'line-m', size: 'm', card: <TrendPairCard data={trendSamples.balances} size="m" theme={theme} motion={trendDemoMotionEnabled()} /> },
     { key: 'area-m', size: 'm', card: <PaceAreaCard data={paceArea} theme={theme} size="m" motion={areaMotion} wholeDeviation /> },
     { key: 'ring-m', size: 'm', card: <CompositionRingCard data={expenses} size="m" theme={theme} /> },
-    { key: 'shares-m', size: 'm', card: <CompositionSharesCard data={expenses} size="m" theme={theme} initialSelection="first" /> },
+    { key: 'shares-m', size: 'm', card: <CompositionSharesCard data={expenses} size="m" theme={theme} /> },
     { key: 'focus-s', size: 's', card: <PeriodPlanCard theme={theme} size="s" data={demoSales} /> },
     { key: 'line-s', size: 's', card: <ForecastExample look={{ ...lineLook, theme }} size="s" /> },
     { key: 'area-s', size: 's', card: <GapAreaCard data={gapArea} theme={theme} size="s" motion={areaMotion} /> },

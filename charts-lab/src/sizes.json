@@ -8,8 +8,8 @@
   },
   {
     "mode": "line",
-    "bytes": 627251,
-    "gzip": 186733,
+    "bytes": 627516,
+    "gzip": 186841,
     "wrappers": [
       "line"
     ],
@@ -23,8 +23,8 @@
   },
   {
     "mode": "area",
-    "bytes": 611605,
-    "gzip": 181634,
+    "bytes": 611870,
+    "gzip": 181741,
     "wrappers": [
       "area"
     ],
@@ -38,8 +38,8 @@
   },
   {
     "mode": "bar",
-    "bytes": 610325,
-    "gzip": 182845,
+    "bytes": 610921,
+    "gzip": 183052,
     "wrappers": [
       "bar"
     ],
@@ -52,8 +52,8 @@
   },
   {
     "mode": "pie",
-    "bytes": 555810,
-    "gzip": 169590,
+    "bytes": 556075,
+    "gzip": 169665,
     "wrappers": [
       "pie"
     ],
@@ -66,8 +66,8 @@
   },
   {
     "mode": "radar",
-    "bytes": 558177,
-    "gzip": 166960,
+    "bytes": 558440,
+    "gzip": 167071,
     "wrappers": [
       "radar"
     ],
@@ -80,8 +80,8 @@
   },
   {
     "mode": "scatter",
-    "bytes": 576815,
-    "gzip": 172957,
+    "bytes": 577080,
+    "gzip": 173089,
     "wrappers": [
       "scatter"
     ],
@@ -94,8 +94,8 @@
   },
   {
     "mode": "treemap",
-    "bytes": 520630,
-    "gzip": 159613,
+    "bytes": 520895,
+    "gzip": 159730,
     "wrappers": [
       "treemap"
     ],
@@ -106,8 +106,8 @@
   },
   {
     "mode": "composed",
-    "bytes": 619996,
-    "gzip": 183986,
+    "bytes": 620257,
+    "gzip": 184075,
     "wrappers": [
       "composed"
     ],
@@ -120,8 +120,8 @@
   },
   {
     "mode": "radial",
-    "bytes": 551828,
-    "gzip": 166389,
+    "bytes": 552091,
+    "gzip": 166516,
     "wrappers": [
       "radial"
     ],
@@ -134,8 +134,8 @@
   },
   {
     "mode": "funnel",
-    "bytes": 535668,
-    "gzip": 161865,
+    "bytes": 535931,
+    "gzip": 161967,
     "wrappers": [
       "funnel"
     ],
@@ -225,8 +225,8 @@
   },
   {
     "mode": "all",
-    "bytes": 871237,
-    "gzip": 254148,
+    "bytes": 871839,
+    "gzip": 254333,
     "wrappers": [
       "line",
       "area",

@@ -59,8 +59,12 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  height: 40px;
+  min-height: 40px;
   margin-bottom: 12px;
+}
+.focus-screen.narrow .focus-screen-head {
+  flex-wrap: wrap;
+  row-gap: 8px;
 }
 .focus-screen-head h2 {
   margin: 0;
@@ -120,6 +124,12 @@
   gap: var(--focus-gap);
   grid-auto-flow: row dense;
 }
+/* Отступ сохраняет видимость рамки фокуса внутри прокручиваемой области. */
+.focus-screen.narrow .focus-screen-grid {
+  overflow-x: auto;
+  margin: -4px;
+  padding: 4px;
+}
 .focus-screen-slot {
   position: relative;
 }
@@ -146,14 +156,6 @@
 }
 .focus-screen-stack .focus-screen-kpi > article {
   height: calc((var(--focus-cell) - var(--focus-gap)) / 2);
-}
-/* Пара с точками прогресса: высота по содержимому, заголовок в две строки забирает место у соседки */
-.focus-screen-stack.fit .focus-screen-kpi {
-  flex: 1 1 auto;
-  display: flex;
-  min-height: 0;
-}
-.focus-screen-stack.fit .focus-screen-kpi > article {
-  height: auto;
-  flex: 1 1 auto;
+  /* Две строки заголовка и точки прогресса помещаются в половину ячейки 240 px. */
+  gap: 4px !important;
 }

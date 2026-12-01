@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Tooltip as TooltipBeta } from '@salutejs/sdds-finai/beta';
 import sdds from '@sddsjs/sdds_finai/css/sdds_finai_default.module.css';
-import { BarChart, type BarChartProps, type HatchStyle } from '@chart-lab/charts/bar';
+import { BarChart, categoryAt, previousMonth, rowOfCategory, type BarChartProps, type HatchStyle } from '@chart-lab/charts/bar';
 import { chartColors, chartThemes, type ThemeName } from '@chart-lab/charts/theme';
 import { formatNumber, formatSigned, periodTitle, withUnitText } from '@chart-lab/charts/format';
 import { monthly } from '../data/monthly';
@@ -173,10 +173,14 @@ function useFocus(data: FocusData, visibleCount?: number) {
     [allRows, start, visibleCount],
   );
   const currentIdx = current - start;
-  const [pickedPeriod, setPickedPeriod] = useState<Row[string]>();
-  const pick = (index: number) => setPickedPeriod(rows[index]?.[key]);
-  const pickedIndex = pickedPeriod == null ? -1 : rows.findIndex(row => row[key] === pickedPeriod);
-  const hasPicked = pickedIndex >= 0;
+  const [pickedPeriod, setPickedPeriod] = useState<string | number>();
+  const pick = (index: number) => setPickedPeriod(categoryAt(rows, key, index));
+  const pickedAt = rowOfCategory(allRows, key, pickedPeriod);
+  useLayoutEffect(() => {
+    if (pickedPeriod != null && pickedAt == null) setPickedPeriod(undefined);
+  }, [pickedPeriod, pickedAt]);
+  const pickedIndex = pickedAt == null ? -1 : pickedAt - start;
+  const hasPicked = pickedIndex >= 0 && pickedIndex < rows.length;
   // Над линией плана не нашлось места: подпись «План 70» показываем в шапке
   const [planNoRoom, setPlanNoRoom] = useState(false);
   const index = hasPicked ? pickedIndex : Math.max(0, currentIdx);
@@ -184,7 +188,7 @@ function useFocus(data: FocusData, visibleCount?: number) {
   const actual = actualOf(row);
   const hasValue = actual != null;
   const value = actual ?? 0;
-  const prev = allRows[start + index - 1];
+  const prev = previousMonth(allRows, row, key);
   const before = actualOf(prev);
   const label = String(row?.[key] ?? '');
   const prevLabel = prev ? String(prev[key]) : '';

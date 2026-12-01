@@ -14,7 +14,7 @@ export default function TemplateFocus({ theme }: { theme: ThemeName }) {
           <option value={250}>250 × 250 px (гайд)</option>
         </select>
       </label>
-      <div className="template-focus-preview" role="region" aria-label="Виджеты дашборда" tabIndex={0}>
+      <div className="template-focus-preview">
         <FocusScreenDemo theme={theme} cell={cell} />
       </div>
     </div>

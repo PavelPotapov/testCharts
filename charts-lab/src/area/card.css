@@ -167,6 +167,15 @@
   box-shadow: 0 2px 12px color-mix(in oklab, var(--area-accent) 45%, transparent);
 }
 
+.av-card[data-slot='s'] .av-card-body {
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas: 'chart chart' 'readout open';
+}
+
+.av-card[data-slot='s'] .av-card-plot > * {
+  max-height: 100%;
+}
+
 .av-card[data-slot='s'] .av-card-readout {
   gap: 0;
 }
@@ -181,7 +190,11 @@
 }
 
 .av-card[data-slot='s'] .av-card-compact-status {
-  display: block;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
   font-size: 12px;
   line-height: 16px;
 }

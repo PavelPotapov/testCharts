@@ -105,6 +105,7 @@ function AreaCard<Period extends AreaPeriod>({
               categoryKey="label"
               chartTheme={chartThemes[theme]}
               height={chartHeight[size]}
+              grid={size === 'l'}
               motion={{ enabled: motion, duration: 700 }}
               curve={curve === 'smooth' ? 'monotone' : 'linear'}
               strokeWidth={stroke}
@@ -126,8 +127,9 @@ function AreaCard<Period extends AreaPeriod>({
           <span className="av-card-status" title={status}>
             <span data-tone={tone}>{status}</span>
           </span>
-          <span className="av-card-status av-card-compact-status" title={[selected.fullLabel, status, detail].filter(Boolean).join(' · ')}>
-            {selected.fullLabel} · <span data-tone={tone}>{compactStatus}</span>
+          <span className="av-card-status av-card-compact-status" title={[selected.fullLabel, status, detail].filter(Boolean).join(', ')}>
+            <span>{selected.fullLabel}</span>{' '}
+            <span data-tone={tone}>{compactStatus}</span>
           </span>
           {detail && <span className="av-card-detail" title={detail}>{detail}</span>}
         </div>

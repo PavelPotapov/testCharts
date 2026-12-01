@@ -337,11 +337,7 @@
   max-width: 100%;
 }
 .template-focus-preview {
-  overflow-x: auto;
   padding: 4px;
-}
-.template-focus-preview .focus-screen {
-  min-width: calc(2 * var(--focus-cell) + var(--focus-gap));
 }
 @media (min-width: 1200px) {
   .template-groups {

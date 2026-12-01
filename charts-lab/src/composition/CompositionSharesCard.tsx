@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { formatSigned, withUnitText } from '@chart-lab/charts/format';
 import { formatShare, prepareShares, SharesBar, SharesList, type SharePart } from '@chart-lab/charts/shares';
 import { chartThemes, type ThemeName } from '@chart-lab/charts/theme';
-import { SharesCardFrame, SharesDots, SharesOpen, SharesValue } from '../shares/presentation';
+import { mutedShareColor, ShareCaption, SharesCardFrame, SharesDots, SharesOpen, SharesValue } from '../shares/presentation';
 import { visibleParts, type CompositionData } from './data';
 
 export interface CompositionSharesCardProps {
@@ -34,10 +34,10 @@ export function CompositionSharesCard({ data, size, theme, digits = 0, maxParts,
     ? [withUnitText(formatSigned(total - data.previousTotal), data.unit), data.comparisonLabel].filter(Boolean).join(' ')
     : null;
   const chartTheme = chartThemes[theme];
+  const colorOf = (part: SharePart) => activeKey === null || part.key === activeKey ? part.color : mutedShareColor(part.color);
 
   if (size === 'm') {
     const rowHeight = Math.max(16, Math.min(28, Math.floor(186 / parts.length)));
-    const colorOf = (part: SharePart) => part.key === activeKey ? 'var(--data-blue, #199af0)' : 'var(--track)';
     return (
       <SharesCardFrame wide title={data.title} period={data.period} theme={theme}>
         <div className="sv-row">
@@ -76,14 +76,18 @@ export function CompositionSharesCard({ data, size, theme, digits = 0, maxParts,
 
   const coloredParts = activeKey === null
     ? parts
-    : parts.map((part) => part.key === activeKey ? part : { ...part, color: `color-mix(in oklch, ${part.color} 34%, transparent)` });
+    : parts.map((part) => part.key === activeKey ? part : { ...part, color: colorOf(part) });
   return (
     <SharesCardFrame wide={false} title={data.shortTitle ?? data.title} period={data.period} theme={theme}>
       <div className="sv-headline-col">
         <SharesValue value={active?.value ?? total} unit={data.unit} size={32} />
         {(active || comparison || !parts.length) && (
           <span className="sv-note">
-            {active ? <>{active.name} · <b className="sv-active-share">{formatShare(active.share, digits, active.value > 0)}</b></> : comparison ?? 'Нет данных'}
+            {active ? (
+              <ShareCaption name={active.name}>
+                <b className="sv-active-share">{formatShare(active.share, digits, active.value > 0)}</b>
+              </ShareCaption>
+            ) : comparison ?? 'Нет данных'}
           </span>
         )}
       </div>

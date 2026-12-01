@@ -5,6 +5,12 @@ import type { ThemeName } from '@chart-lab/charts/theme';
 import sdds from '@sddsjs/sdds_finai/css/sdds_finai_default.module.css';
 import './card.css';
 
+export const mutedShareColor = (color: string) => `color-mix(in oklch, ${color} 34%, transparent)`;
+
+export function ShareCaption({ name, children }: { name: string; children: ReactNode }) {
+  return <span className="sv-caption-parts"><span>{name}</span>{' '}{children}</span>;
+}
+
 export function SharesCardFrame({
   wide,
   title,

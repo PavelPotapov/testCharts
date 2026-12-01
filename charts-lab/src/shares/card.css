@@ -143,6 +143,13 @@
   line-height: 16px;
   color: var(--secondary);
 }
+.sv-caption-parts {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .sv-foot {
   display: flex;
   align-items: flex-end;

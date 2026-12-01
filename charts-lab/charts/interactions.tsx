@@ -10,6 +10,7 @@ import {
   type TooltipProps,
 } from 'recharts';
 import { ChartTooltip, type TooltipOptions } from './tooltip.js';
+import { clampToPlot, tooltipPeak } from './core/bars.js';
 
 export type MarkerShape = 'circle' | 'diamond' | 'square' | 'triangle';
 export type MarkerAppearance = 'none' | 'grow' | 'fade' | 'pulse';
@@ -109,8 +110,8 @@ export function InteractiveTooltip({
   categoryKey?: string;
   fallbackColor?: string;
   defaultUnit?: string;
-  /** У стопок подсказка над всей стопкой: верх считается суммой значений */
-  stackTop?: boolean;
+  /** Верх стопки в сумме значений или в долях для режима 100%. */
+  stackTop?: boolean | 'share';
   /** Ключи рядов: по ним подсказка над значением находит верх категории */
   valueKeys?: string[];
 }) {
@@ -215,26 +216,25 @@ function TooltipAbove({
   categoryKey?: string;
   fallbackColor?: string;
   defaultUnit: string;
-  stackTop: boolean;
+  stackTop: boolean | 'share';
   valueKeys: string[];
 }) {
   const coordinate = useActiveTooltipCoordinate();
   const points = useActiveTooltipDataPoints<Record<string, unknown>>();
   const scale = useYAxisScale();
+  const plot = usePlotArea();
   const row = points?.[0];
   const shown = row
     ? valueKeys.map((key) => row[key]).filter((v): v is number => typeof v === 'number' && Number.isFinite(v))
     : [];
-  const peak = stackTop
-    ? shown.filter((v) => v > 0).reduce((a, b) => a + b, 0)
-    : Math.max(0, ...shown);
-  const top = shown.length && scale ? Number(scale(peak)) : undefined;
+  const rawTop = shown.length && scale ? Number(scale(tooltipPeak(shown, stackTop))) : undefined;
+  const top = rawTop != null && Number.isFinite(rawTop) ? clampToPlot(rawTop, plot) : undefined;
   return (
     <Tooltip
       cursor={cursor}
       shared={shared}
       trigger={options?.trigger}
-      position={coordinate && top != null && Number.isFinite(top) ? { x: coordinate.x, y: top } : undefined}
+      position={coordinate && top != null ? { x: coordinate.x, y: top } : undefined}
       isAnimationActive={false}
       allowEscapeViewBox={{ x: true, y: true }}
       wrapperStyle={{ zIndex: 20, pointerEvents: 'none' }}

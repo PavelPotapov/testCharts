@@ -13,7 +13,7 @@ import {
 import { chartThemes, type ThemeName } from '@chart-lab/charts/theme';
 import { formatNumber } from '@chart-lab/charts/format';
 import { compositionSamples } from '../composition/demo-data';
-import { SharesCardFrame, SharesDots, SharesOpen as Open, SharesValue as Big } from './presentation';
+import { mutedShareColor, ShareCaption, SharesCardFrame, SharesDots, SharesOpen as Open, SharesValue as Big } from './presentation';
 
 // Пять вариантов долей, выбранных дизайнером 29.11 по эскизам «Доли полосой»
 // (Графики/Варианты 28.11). Здесь те же карточки на Recharts: полоса и столбики через BarChart,
@@ -38,7 +38,7 @@ export const initialLook: Look = {
   theme: 'light',
   data: 'expenses',
   parts: 5,
-  palette: 'focus',
+  palette: 'sdds',
   digits: 0,
   thick: 10,
   gap: 3,
@@ -52,7 +52,7 @@ export const dataKinds: [DataKind, string, string][] = [
 export const palettes: [Palette, string, string][] = [
   ['focus', 'Фокус', 'Всё серое, выбранная часть акцентом'],
   ['tones', 'Тона', 'Тона акцента от тёмного к светлому'],
-  ['sdds', 'Цвета SDDS', 'Каждая часть своим цветом данных'],
+  ['sdds', 'Цвета SDDS', 'Каждая часть своим цветом, при выборе остальные приглушены'],
 ];
 
 // Выдуманные данные, те же, что в эскизах
@@ -135,27 +135,24 @@ const ink = 'var(--text-primary, #13181BF5)';
 // Приглушаем прозрачностью, а не смесью с фоном: карточка полупрозрачная, в тёмной теме смесь с фоном почти чёрная
 const blend = (color: string, p: number) => `color-mix(in oklch, ${color} ${p}%, transparent)`;
 const TONES = [100, 74, 56, 42, 32, 24];
-type Mode = Palette | 'soft';
-/** Цвет части по выбранной палитре. soft: цвета SDDS, яркая только выбранная */
-function paint(parts: SharePart[], mode: Mode, active: string | null): SharePart[] {
-  const focus = active ?? parts[0]?.key;
+/** Цвет части по выбранной палитре. */
+function paint(parts: SharePart[], mode: Palette, active: string | null): SharePart[] {
   return parts.map((p, i) => {
     const base = p.color;
     let color = base;
-    if (mode === 'focus') color = p.key === focus ? accent : track;
+    if (mode === 'focus') color = p.key === active ? accent : track;
     else if (mode === 'tones') color = p.members ? 'var(--data-gray-minor)' : blend(accent, TONES[Math.min(i, 5)]);
-    else if (mode === 'soft') color = active == null || p.key === active ? base : blend(base, 34);
+    else if (active !== null && p.key !== active) color = mutedShareColor(base);
     return { ...p, color };
   });
 }
 /** Цвет текста на залитой плитке мозаики */
-function inkOn(parts: SharePart[], mode: Mode, active: string | null, statuses: boolean) {
-  const focus = active ?? parts[0]?.key;
+function inkOn(parts: SharePart[], mode: Palette, active: string | null, statuses: boolean) {
   return (p: SharePart) => {
     const i = parts.findIndex((q) => q.key === p.key);
-    if (mode === 'focus') return p.key === focus ? onDark : ink;
+    if (mode === 'focus') return p.key === active ? onDark : ink;
     if (mode === 'tones') return !p.members && TONES[Math.min(i, 5)] >= 74 ? onDark : ink;
-    if (mode === 'soft' && active != null && p.key !== active) return ink;
+    if (active !== null && p.key !== active) return ink;
     if (statuses) return p.name === 'На согласовании' ? onLight : onDark;
     return !p.members && [2, 3, 6].includes(i) ? onLight : onDark;
   };
@@ -189,7 +186,7 @@ function prepare(look: Pick<Look, 'data' | 'digits' | 'parts'>): Prepared {
   };
 }
 const shareText = (P: Prepared, part: SharePart, digits: 0 | 1) => (
-  <b style={{ color: P.statuses ? statusText[P.toneOf(part.key)] : 'var(--text-accent, #0B7ECB)' }}>{formatShare(part.share, digits)}</b>
+  <b style={{ color: P.statuses ? statusText[P.toneOf(part.key)] : 'var(--text-accent, #0B7ECB)' }}>{formatShare(part.share, digits, part.value > 0)}</b>
 );
 
 /* ---------- Кусочки карточки ---------- */
@@ -234,23 +231,34 @@ function Right({ P, part, look }: { P: Prepared; part: SharePart; look: Look }) 
   );
 }
 const partNote = (P: Prepared, part: SharePart, digits: 0 | 1) => (
-  <>
-    {part.name} · {shareText(P, part, digits)}
-  </>
+  <ShareCaption name={part.name}>{shareText(P, part, digits)}</ShareCaption>
 );
 
+function TotalRight({ P, digits }: { P: Prepared; digits: 0 | 1 }) {
+  return (
+    <div className="sv-right">
+      <span className="sv-cap">Всего 2026</span>
+      <Big value={P.total} unit={P.unitOf(P.total)} size={40} />
+      <span className="sv-cap">{P.d.note(P.parts, digits)}</span>
+      <span className="sv-spacer" />
+      <span className="sv-right-open">
+        <Open />
+      </span>
+    </div>
+  );
+}
+
 /** Выбор части: наведение показывает, щелчок закрепляет. Общий для узкой и широкой карточки варианта */
-export function useActive(def: 'first' | 'none') {
+export function useActive() {
   const [hover, setHover] = useState<string | null>(null);
   const [pinned, setPinned] = useState<string | null>(null);
   return {
-    hover,
     setHover,
     pin: () => setPinned(hover ?? pinned),
     pick: (parts: SharePart[]) => {
       const keys = parts.map((p) => p.key);
       const k = [hover, pinned].find((x) => x != null && keys.includes(x));
-      return k ?? (def === 'first' ? parts[0]?.key ?? null : null);
+      return k ?? null;
     },
   };
 }
@@ -260,7 +268,7 @@ type Sel = ReturnType<typeof useActive>;
 function CapsCard({ look, wide, sel, soft }: { look: Look; wide: boolean; sel: Sel; soft: boolean }) {
   const P = prepare(look);
   const active = sel.pick(P.parts);
-  const parts = paint(P.parts, soft ? 'soft' : look.palette, active);
+  const parts = paint(P.parts, soft ? 'sdds' : look.palette, active);
   const part = P.parts.find((p) => p.key === active);
   const height = Math.max(4, Math.min(look.thick, wide ? 20 : 12));
   const size = wide ? 40 : 32;
@@ -268,7 +276,7 @@ function CapsCard({ look, wide, sel, soft }: { look: Look; wide: boolean; sel: S
     <Card look={look} wide={wide} title={P.title(wide)} onClick={sel.pin}>
       <div className="sv-headline-col">
         {part ? <Big value={part.value} unit={P.partUnit} size={size} /> : <Big value={P.total} unit={P.unitOf(P.total)} size={size} />}
-        <span className="sv-note sv-clip">{part ? partNote(P, part, look.digits) : P.d.note(P.parts, look.digits)}</span>
+        <span className="sv-note">{part ? partNote(P, part, look.digits) : P.d.note(P.parts, look.digits)}</span>
       </div>
       <div style={{ marginTop: 2 }}>
         <SharesBar
@@ -341,26 +349,18 @@ function ListCard({ look, wide, sel }: { look: Look; wide: boolean; sel: Sel }) 
     <Card look={look} wide title={P.title(true)} onClick={sel.pin}>
       <div className="sv-row">
         <div className="sv-left sv-center">{list}</div>
-        <div className="sv-right">
-          <span className="sv-cap">Всего 2026</span>
-          <Big value={P.total} unit={P.unitOf(P.total)} size={40} />
-          <span className="sv-cap">{P.d.note(P.parts, look.digits)}</span>
-          <span className="sv-spacer" />
-          <span className="sv-right-open">
-            <Open />
-          </span>
-        </div>
+        <TotalRight P={P} digits={look.digits} />
       </div>
     </Card>
   );
 }
 
-/* ---------- Полоса из столбиков и мозаика: график слева или сверху, число выбранной части ---------- */
+/* ---------- Полоса из столбиков и мозаика: график слева или сверху, итог или число выбранной части ---------- */
 function PartCard({ look, wide, sel, kind }: { look: Look; wide: boolean; sel: Sel; kind: 'columns' | 'mosaic' }) {
   const P = prepare(look);
   const active = sel.pick(P.parts);
   const parts = paint(P.parts, look.palette, active);
-  const part = P.parts.find((p) => p.key === active) ?? P.parts[0];
+  const part = P.parts.find((p) => p.key === active);
   const height = wide ? 186 : 186 - 62;
   const chart =
     kind === 'columns' ? (
@@ -399,14 +399,18 @@ function PartCard({ look, wide, sel, kind }: { look: Look; wide: boolean; sel: S
       <Card look={look} wide={false} title={P.title(false)} onClick={sel.pin}>
         {chart}
         <span className="sv-spacer" />
-        <Foot value={part.value} unit={P.partUnit} note={partNote(P, part, look.digits)} />
+        <Foot
+          value={part?.value ?? P.total}
+          unit={part ? P.partUnit : P.unitOf(P.total)}
+          note={part ? partNote(P, part, look.digits) : P.d.note(P.parts, look.digits)}
+        />
       </Card>
     );
   return (
     <Card look={look} wide title={P.title(true)} onClick={sel.pin}>
       <div className="sv-row">
         <div className="sv-left">{chart}</div>
-        <Right P={P} part={part} look={look} />
+        {part ? <Right P={P} part={part} look={look} /> : <TotalRight P={P} digits={look.digits} />}
       </div>
     </Card>
   );
@@ -418,7 +422,6 @@ export interface Variant {
   name: string;
   why: string;
   recharts: string;
-  def: 'first' | 'none';
   render: (look: Look, wide: boolean, sel: Sel) => ReactNode;
 }
 export const variants: Variant[] = [
@@ -427,7 +430,6 @@ export const variants: Variant[] = [
     name: 'Тонкие капсулы и точки',
     why: 'Крупный итог, тонкая полоса капсулами, подписи точками «название серым, процент основным». Наведение меняет число на сумму части, щелчок закрепляет',
     recharts: 'BarChart layout vertical, stackOffset expand, части Bar в одной стопке, капсула через shape',
-    def: 'none',
     render: (look, wide, sel) => <CapsCard look={look} wide={wide} sel={sel} soft={false} />,
   },
   {
@@ -435,15 +437,13 @@ export const variants: Variant[] = [
     name: 'Список с полосами',
     why: 'Строка на часть, полосы от общего начала: длины сравниваются точнее, чем куски одной полосы. Выбранная строка цветом, итог крупно',
     recharts: 'BarChart layout vertical, одна Bar, названия и проценты через LabelList',
-    def: 'first',
     render: (look, wide, sel) => <ListCard look={look} wide={wide} sel={sel} />,
   },
   {
     key: 'soft',
-    name: 'Цвета SDDS, яркая только выбранная',
-    why: 'Каждая часть своим цветом SDDS, но приглушённым, ярко только выбранная. Цвета есть, а спора нет. Переключатель цвета сверху на этот вариант не действует',
+    name: 'Цвета SDDS с выделением части',
+    why: 'Каждая часть своим цветом SDDS. При выборе остальные части приглушены. Переключатель цвета сверху на этот вариант не действует',
     recharts: 'то же, что капсулы: цвет части считает страница по выбранной части',
-    def: 'first',
     render: (look, wide, sel) => <CapsCard look={look} wide={wide} sel={sel} soft />,
   },
   {
@@ -451,7 +451,6 @@ export const variants: Variant[] = [
     name: 'Полоса из столбиков',
     why: 'Каждая часть столбиком высотой доли, как столбцы «Фокус». Соседние доли сравниваются по высоте, проценты под столбиками',
     recharts: 'BarChart, одна Bar, проценты подписями оси X со своим tick',
-    def: 'first',
     render: (look, wide, sel) => <PartCard look={look} wide={wide} sel={sel} kind="columns" />,
   },
   {
@@ -459,7 +458,6 @@ export const variants: Variant[] = [
     name: 'Мозаика',
     why: 'Части плитками площадью доли. Места под подписи больше, чем в полосе, крупная часть видна сразу',
     recharts: 'Treemap со своим content: скругление, зазор и подписи на плитках',
-    def: 'first',
     render: (look, wide, sel) => <PartCard look={look} wide={wide} sel={sel} kind="mosaic" />,
   },
 ];
@@ -473,7 +471,7 @@ export function VariantCards({
   look: Look;
   compact?: boolean;
 }) {
-  const sel = useActive(variant.def);
+  const sel = useActive();
   return (
     <>
       {variant.render(look, false, sel)}
