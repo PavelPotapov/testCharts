@@ -129,15 +129,15 @@
   display: inline-block;
   margin: 16px 0;
 }
-.template-detail:is(.lv, .av, .sv) {
+.template-detail:is(.lv, .av, .sv, .bars) {
   min-height: auto;
   padding-bottom: 20px;
   border-radius: 14px;
 }
-.template-detail :is(.lv-top, .av-top, .sv-top) {
+.template-detail :is(.lv-top, .av-top, .sv-top, .bars-top) {
   border-radius: 14px;
 }
-.template-detail :is(.lv-cards, .av-cards, .sv-cards) {
+.template-detail :is(.lv-cards, .av-cards, .sv-cards, .bars-grid, .bars-switch-cards) {
   overflow-x: auto;
   padding-bottom: 4px;
 }
@@ -160,14 +160,14 @@
   .template-composition {
     grid-column: auto;
   }
-  .template-detail :is(.lv-top, .av-top, .sv-top) {
+  .template-detail :is(.lv-top, .av-top, .sv-top, .bars-top) {
     position: static;
   }
-  .template-detail :is(.lv-top, .av-top, .sv-top, .lv-section, .av-section, .sv-section) {
+  .template-detail :is(.lv-top, .av-top, .sv-top, .lv-section, .av-section, .sv-section, .bars-top, .bars-section) {
     padding-inline: 12px;
   }
   .template-detail :is(.lv-group, .av-group, .sv-field),
-  .template-detail :is(.lv-seg, .av-seg, .sv-seg) {
+  .template-detail :is(.lv-seg, .av-seg, .sv-seg, .bars-seg) {
     flex-wrap: wrap;
   }
   .template-detail .lv-range {

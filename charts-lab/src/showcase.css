@@ -66,15 +66,24 @@
   outline: none;
 }
 
+/* Под карточкой: что подключает строка, копирование полного примера и «Настроить», ниже сама строка */
 .vitrina-meta {
-  display: flex;
-  align-items: baseline;
-  gap: 16px;
   margin-top: 10px;
 }
+.vitrina-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  margin-bottom: 4px;
+}
+.vitrina-scope {
+  font-size: 14px;
+  line-height: 18px;
+  color: var(--v-secondary);
+}
 .vitrina-code {
-  flex: 0 1 auto;
-  min-width: 0;
+  display: block;
   font: 12px/16px ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   color: var(--v-secondary);
   /* Не помещается, переносится между свойствами, само свойство не рвётся */
@@ -86,15 +95,6 @@
 .vitrina-code span {
   white-space: nowrap;
 }
-/* На телефоне строка подключения во всю ширину, «Настроить» под ней */
-.vitrina.narrow .vitrina-meta {
-  flex-wrap: wrap;
-  row-gap: 8px;
-}
-.vitrina.narrow .vitrina-code {
-  flex-basis: 100%;
-}
-/* «Настроить» сразу за строкой подключения: у края карточки оно слипалось бы со строкой соседней карточки */
 .vitrina-tune {
   flex: none;
   padding: 0;
@@ -110,6 +110,17 @@
 .vitrina-tune:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+/* Обе надписи кнопки копирования в одной клетке, видна одна: ширина не меняется */
+.vitrina-copy {
+  display: inline-grid;
+  text-align: left;
+}
+.vitrina-copy > span {
+  grid-area: 1 / 1;
+}
+.vitrina-copy > [aria-hidden='true'] {
+  visibility: hidden;
 }
 
 /* Каркас карточки линии и столбцов, как в лаборатории */

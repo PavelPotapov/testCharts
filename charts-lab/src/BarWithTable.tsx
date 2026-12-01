@@ -1,7 +1,10 @@
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import {
   BarChart,
+  categoryAt,
   initialFocus,
+  previousInOrder,
+  rowOfCategory,
   sortRows,
   type BarChartProps,
 } from '@chart-lab/charts/bar';
@@ -33,22 +36,28 @@ export default function BarWithTable({
 }) {
   const firstKey = props.series[0]?.key;
   const data = sortRows(props.data, firstKey, props.sort ?? 'none');
-  const [picked, setPicked] = useState<{ source: string; index: number }>();
-  const source = s.barData + s.barSort;
+  // Выбор держится за категорию: при другой сортировке выбранной остаётся та же.
+  // Пропала категория из данных, выбор возвращается к фокусу по умолчанию
+  const [picked, setPicked] = useState<string>();
+  const catKey = props.categoryKey;
+  const pickedAt = rowOfCategory(data, catKey, picked);
+  useEffect(() => {
+    if (picked != null && pickedAt == null) setPicked(undefined);
+  }, [picked, pickedAt]);
   const focus = props.focus ?? 'none';
   const fallback =
     focus === 'none' ? data.length - 1 : initialFocus(data, firstKey, focus);
-  const selected =
-    picked && picked.source === source && picked.index < data.length
-      ? picked.index
-      : fallback;
+  const selected = pickedAt ?? fallback;
   const row = data[selected];
-  const previous = data[selected - 1];
+  // Прошлый месяц по календарю, то есть по исходному порядку данных, а не по сортировке
+  const previous = previousInOrder(props.data, row, catKey);
   const colors = tone[s.theme];
   const unit = 'млн ₽';
-  const value = (key: string, at = row) =>
+  const value = (key: string, at: typeof row | undefined = row) =>
     typeof at?.[key] === 'number' ? (at[key] as number) : undefined;
+  // Нет прошлого значения, нет и сравнения: в таблице прочерк, а не 0%
   const change = (key: string) => {
+    if (previous == null) return undefined;
     const now = value(key);
     const before = value(key, previous);
     if (now == null || before == null || before === 0) return undefined;
@@ -72,8 +81,8 @@ export default function BarWithTable({
     const plan = value('plan');
     noteTitle = s.barData === 'monthly' ? 'К прошлому месяцу' : '';
     lines = [
-      { name: 'Факт', value: actual == null ? 'нет данных' : number.format(actual) + ' ' + unit, note: change('actual') },
-      { name: 'План', value: plan == null ? 'нет данных' : number.format(plan) + ' ' + unit, note: change('plan') },
+      { name: 'Факт', value: actual == null ? 'нет данных' : number.format(actual) + ' ' + unit, note: change('actual') ?? '—' },
+      { name: 'План', value: plan == null ? 'нет данных' : number.format(plan) + ' ' + unit, note: change('plan') ?? '—' },
     ];
     if (actual != null && plan != null) {
       lines.push({
@@ -118,7 +127,7 @@ export default function BarWithTable({
       <BarChart
         {...props}
         selectedIndex={focus === 'none' ? undefined : selected}
-        onSelect={(_row, index) => setPicked({ source, index })}
+        onSelect={(_row, index) => setPicked(categoryAt(data, catKey, index))}
       />
       {s.barTable && row && (
         <table

@@ -24,7 +24,12 @@ const Capabilities = lazy(() =>
   import('./Capabilities').then((m) => ({ default: m.Capabilities }))
 );
 const Templates = lazy(() => import('./Templates'));
+// Варианты столбцов открываются с витрины («Настроить» у «Фокуса»), поэтому назад на витрину.
+// Старый адрес bars.html#stacks ведёт на тот же вид с набором «Стопки по времени»
+const BarsDetails = lazy(() => import('./bars/main'));
 const templateDetails = [
+  { hash: '#templates-bars', title: 'Варианты столбцов', back: '#showcase', View: BarsDetails },
+  { hash: '#templates-bars-stacks', title: 'Варианты столбцов', back: '#showcase', View: BarsDetails },
   { hash: '#templates-line', title: 'Варианты линий', back: '#templates-trend', View: lazy(() => import('./line/main')) },
   { hash: '#templates-area', title: 'Варианты областей', back: '#templates-plan', View: lazy(() => import('./area/main')) },
   { hash: '#templates-shares', title: 'Варианты долей', back: '#templates-structure', View: lazy(() => import('./shares/main')) },
@@ -176,6 +181,8 @@ function systemTheme(): Settings['theme'] {
   return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
+const isDetail = (hash: string) => templateDetails.some((d) => d.hash === hash);
+
 function Lab() {
   const [saved] = useState(loadSaved);
   const [kind, setKind] = useState<Kind>('line');
@@ -193,6 +200,19 @@ function Lab() {
   useEffect(() => {
     if (detail) window.scrollTo(0, 0);
   }, [detail]);
+  // Страницу вариантов открыли с витрины: «назад» ведёт на витрину, иначе к своим шаблонам
+  const previousHash = useRef(hash);
+  const [fromShowcase, setFromShowcase] = useState(false);
+  useEffect(() => {
+    const was = previousHash.current;
+    previousHash.current = hash;
+    if (was !== hash && isDetail(hash) && !isDetail(was))
+      setFromShowcase(was === '' || was === '#showcase');
+  }, [hash]);
+  const back =
+    detail && (fromShowcase || detail.back === '#showcase')
+      ? { href: '#showcase', label: '← К витрине' }
+      : { href: detail?.back ?? '#templates', label: '← К шаблонам' };
   const [tab, setTab] = useState('Пример кода');
   const [repeat, replay] = useState(0);
   const labTab = useRef<HTMLButtonElement>(null);
@@ -321,7 +341,7 @@ function Lab() {
           <Suspense fallback={<p role="status">Загрузка шаблонов…</p>}>
             {detail ? (
               <>
-                <a className="template-back" href={detail.back}>← К шаблонам</a>
+                <a className="template-back" href={back.href}>{back.label}</a>
                 <detail.View theme={s.theme} />
               </>
             ) : <Templates theme={s.theme} hash={hash} openPie={() => openLab('pie')} />}

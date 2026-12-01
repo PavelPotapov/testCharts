@@ -37,10 +37,18 @@ import './line/line.css';
 import './area/area.css';
 import './shares/shares.css';
 import './showcase.css';
+// Полные примеры для кнопки «Скопировать пример»: настоящие файлы, их проверяет tsc при сборке стенда
+import kpiExample from './examples/kpi.tsx?raw';
+import lineExample from './examples/line.tsx?raw';
+import areaExample from './examples/area.tsx?raw';
+import barsExample from './examples/bars.tsx?raw';
+import comboExample from './examples/combo.tsx?raw';
+import ringExample from './examples/ring.tsx?raw';
+import sharesExample from './examples/shares.tsx?raw';
 
 // Витрина: сверху карточки дизайн-системы в размерах рабочего стола (ячейка 250, зазор 10,
-// широкая карточка 510 на 250), под каждой строка подключения. Ниже простые графики Recharts
-// с видом по умолчанию и виды, которые ещё ждут своего оформления.
+// широкая карточка 510 на 250), под каждой строка подключения и полный пример для копирования.
+// Ниже простые графики Recharts с видом по умолчанию и виды, которые ещё ждут своего оформления.
 // Карточки и их демо-данные берутся со страниц шаблонов, витрина их только раскладывает.
 
 const NB = '\u00a0';
@@ -136,14 +144,58 @@ interface CardItem {
   key: string;
   /** Для чтения с экрана: что за карточка */
   name: string;
-  /** Строка подключения: компонент библиотеки и свойства, которые дают этот вид.
-   * Короткая, чтобы поместиться под карточкой 510: подписи, ключ категории и полный пример в лаборатории */
+  /** Строка даёт карточку целиком, иначе только график внутри карточки */
+  whole?: boolean;
+  /** Строка подключения: все обязательные свойства и главные для вида, данные переменными.
+   * Собирается внутри полного примера вместо его вызова */
   code: string;
-  /** Куда ведёт «Настроить»: раздел шаблонов, страница вариантов или вид в лаборатории */
+  /** Полный пример: импорты, данные и вызов, который даёт показанный вид */
+  example: string;
+  /** Куда ведёт «Настроить»: страница вариантов в оболочке или вид в лаборатории */
   tune: string | Kind;
   /** Во всю ширину сетки, иначе в две ячейки */
   full?: boolean;
   card: (wide: boolean) => ReactNode;
+}
+
+// Пример в буфер обмена. Без доступа к буферу (страница не по https) через скрытое поле
+function CopyExample({ text, name }: { text: string; name: string }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 1600);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+  const copy = async () => {
+    let done = true;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.append(area);
+      area.select();
+      done = document.execCommand('copy');
+      area.remove();
+    }
+    if (done) setCopied(true);
+  };
+  return (
+    <button
+      type="button"
+      className="vitrina-tune vitrina-copy"
+      onClick={copy}
+      aria-label={copied ? 'Скопировано' : 'Скопировать пример: ' + name}
+      aria-live="polite"
+    >
+      {/* Обе надписи в одной клетке: ширина кнопки не прыгает, «Настроить» стоит на месте */}
+      <span aria-hidden={copied}>Скопировать пример</span>
+      <span aria-hidden={!copied}>Скопировано</span>
+    </button>
+  );
 }
 
 function Item({
@@ -155,7 +207,7 @@ function Item({
   wide: boolean;
   openLab: (kind: Kind) => void;
 }) {
-  const link = item.tune.startsWith('#') || item.tune.endsWith('.html');
+  const link = item.tune.startsWith('#');
   return (
     <div
       className={'vitrina-item' + (item.full ? ' full' : '')}
@@ -164,8 +216,26 @@ function Item({
     >
       {item.card(wide)}
       <div className="vitrina-meta">
+        <div className="vitrina-actions">
+          <span className="vitrina-scope">{item.whole ? 'Карточка целиком' : 'График'}</span>
+          <CopyExample text={item.example} name={item.name} />
+          {link ? (
+            <a className="vitrina-tune" href={item.tune} aria-label={'Настроить: ' + item.name}>
+              Настроить
+            </a>
+          ) : (
+            <button
+              type="button"
+              className="vitrina-tune"
+              onClick={() => openLab(item.tune as Kind)}
+              aria-label={'Настроить: ' + item.name}
+            >
+              Настроить
+            </button>
+          )}
+        </div>
         <code className="vitrina-code">
-          {/* Свойство целиком в одной строке: на телефоне строка переносится только между свойствами */}
+          {/* Свойство целиком в одной строке: строка переносится только между свойствами */}
           {item.code.split(/ (?=[a-zA-Z]+=)/).map((part, i) => (
             <Fragment key={i}>
               {i > 0 && ' '}
@@ -173,20 +243,6 @@ function Item({
             </Fragment>
           ))}
         </code>
-        {link ? (
-          <a className="vitrina-tune" href={item.tune} aria-label={'Настроить: ' + item.name}>
-            Настроить
-          </a>
-        ) : (
-          <button
-            type="button"
-            className="vitrina-tune"
-            onClick={() => openLab(item.tune as Kind)}
-            aria-label={'Настроить: ' + item.name}
-          >
-            Настроить
-          </button>
-        )}
       </div>
     </div>
   );
@@ -211,7 +267,9 @@ function useCards(theme: ThemeName): CardItem[] {
       {
         key: 'kpi',
         name: 'Карточки с числами',
-        code: '<KpiCard title="Расходы на ИТ" value={52} unit="млн ₽" series={points} />',
+        whole: true,
+        code: '<KpiCard theme={theme} title="Расходы на ИТ" value={52} unit={kpiUnits.rubMln} series={expenses} />',
+        example: kpiExample,
         tune: '#templates-kpi',
         full: true,
         card: () => <CardsPreview theme={theme} />,
@@ -219,7 +277,8 @@ function useCards(theme: ThemeName): CardItem[] {
       {
         key: 'line',
         name: 'Линия',
-        code: '<LineChart data={days} series={[retail, business]} />',
+        code: '<LineChart title="Остатки на счетах" data={balances} categoryKey="day" series={series} tail />',
+        example: lineExample,
         tune: '#templates-line',
         card: (wide) => (
           <div className={'vitrina-card lv' + skin}>
@@ -230,7 +289,8 @@ function useCards(theme: ThemeName): CardItem[] {
       {
         key: 'area',
         name: 'Область',
-        code: '<AreaChart data={months} deviation={colors} />',
+        code: '<AreaChart title="Эффект к плану" data={effect} categoryKey="month" series={series} deviation={deviation} />',
+        example: areaExample,
         tune: '#templates-area',
         card: (wide) => (
           <div className={'vitrina-card av' + skin}>
@@ -241,8 +301,9 @@ function useCards(theme: ThemeName): CardItem[] {
       {
         key: 'bars',
         name: 'Столбцы «Фокус»',
-        code: '<BarChart data={months} focus="last" target={plan} />',
-        tune: 'bars.html',
+        code: '<BarChart title="Продажи" data={sales} categoryKey="month" series={series} focus="last" target={plan} />',
+        example: barsExample,
+        tune: '#templates-bars',
         card: (wide) =>
           wide ? (
             <FocusBeside place="right" look={bars} data={demoFocus} />
@@ -253,7 +314,8 @@ function useCards(theme: ThemeName): CardItem[] {
       {
         key: 'combo',
         name: 'Линия и столбцы',
-        code: '<ComposedChart data={months} series={barAndLine} />',
+        code: '<ComposedChart title="Факт и план по месяцам" data={sales} categoryKey="month" series={series} currentIndex={10} />',
+        example: comboExample,
         tune: 'composed',
         card: (wide) => (
           <Frame width={wide ? 510 : 250} title={wide ? 'Факт и план по месяцам' : 'Факт и план'}>
@@ -266,7 +328,8 @@ function useCards(theme: ThemeName): CardItem[] {
       {
         key: 'ring',
         name: 'Кольцо',
-        code: '<PieChart data={parts} layout="caps" tone="soft" />',
+        code: '<PieChart title="Расходы по статьям" data={expenses} layout="caps" tone="soft" unit="млн ₽" />',
+        example: ringExample,
         tune: 'pie',
         card: (wide) => (
           <Suspense fallback={<div style={{ width: wide ? 510 : 250, height: 250 }} />}>
@@ -277,7 +340,8 @@ function useCards(theme: ThemeName): CardItem[] {
       {
         key: 'shares',
         name: 'Доли',
-        code: '<SharesBar parts={prepareShares(data)} />',
+        code: '<SharesBar title="Расходы по статьям" parts={parts} height={10} gap={3} />',
+        example: sharesExample,
         tune: '#templates-shares',
         card: (wide) => (
           <div className={'vitrina-card sv' + skin}>

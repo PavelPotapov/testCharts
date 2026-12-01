@@ -1,5 +1,4 @@
-import { StrictMode, useEffect, useState, type ReactNode } from 'react';
-import { createRoot } from 'react-dom/client';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   BarChart,
   initialFocus,
@@ -23,15 +22,15 @@ import {
   type ButtonPlace,
   type CurrentMark,
 } from './focus';
-import sdds from '@sddsjs/sdds_finai/css/sdds_finai_default.module.css';
 import { StackDesk } from './stacks';
 import './bars.css';
 
 type Row = BarChartProps['data'][number];
 type Series = BarChartProps['series'][number];
 
-// Страница вариантов столбцов: несколько видов рядом в карточках рабочего стола,
+// Варианты столбцов: несколько видов рядом в карточках рабочего стола,
 // общие ползунки сверху, щелчок по столбцу меняет число и таблицу в карточке.
+// Открываются в общей оболочке стенда (#templates-bars), тема из шапки. Старый адрес bars.html ведёт сюда
 
 type Width = 250 | 510 | 770;
 interface Global {
@@ -71,8 +70,8 @@ function load(): Global {
   try {
     const text = window.localStorage.getItem(storageKey);
     const saved: Global = text ? { ...initial, ...JSON.parse(text) } : initial;
-    // Ссылка bars.html#stacks открывает стопки по времени
-    const g: Global = window.location.hash === '#stacks' ? { ...saved, set: 'stack' } : saved;
+    // Ссылка bars.html#stacks (теперь #templates-bars-stacks) открывает стопки по времени
+    const g: Global = window.location.hash === '#templates-bars-stacks' ? { ...saved, set: 'stack' } : saved;
     // скругление по шкале SDDS: 0, 4, 8, 12, старое сохранённое 6 становится 8
     // Подпись плана 28.11: над линией или в шапке, старые «плашка» и «за концом» становятся «над линией»
     const plan = g.plan === 'line' ? 'line' : 'above';
@@ -689,15 +688,17 @@ function Seg<T extends string | number>({
   );
 }
 
-function App() {
-  const [g, setG] = useState<Global>(load);
+export default function BarsDetails({ theme }: { theme: ThemeName }) {
+  const [saved, setG] = useState<Global>(load);
+  // Тема общая для стенда, из шапки. Остальные настройки страницы свои и сохраняются
+  const g: Global = { ...saved, theme };
   useEffect(() => {
     try {
-      window.localStorage.setItem(storageKey, JSON.stringify(g));
+      window.localStorage.setItem(storageKey, JSON.stringify(saved));
     } catch {
       // без хранилища настройки живут до перезагрузки
     }
-  }, [g]);
+  }, [saved]);
   const set = <K extends keyof Global>(key: K, value: Global[K]) =>
     setG((prev) => ({ ...prev, [key]: value }));
   const range = (
@@ -731,9 +732,8 @@ function App() {
     </label>
   );
   return (
-    <div className={`bars ${g.theme === 'dark' ? 'dark ' : ''}${sdds[g.theme]}`}>
+    <div className={'template-detail bars' + (theme === 'dark' ? ' dark' : '')}>
       <div className="bars-top">
-        <h1>Столбцы, варианты</h1>
         <div className="bars-controls">
           <Seg
             label="Набор"
@@ -773,15 +773,6 @@ function App() {
               onChange={(v) => set('button', v)}
             />
           )}
-          <Seg
-            label="Тема"
-            value={g.theme}
-            options={[
-              ['light', 'Светлая'],
-              ['dark', 'Тёмная'],
-            ]}
-            onChange={(v) => set('theme', v)}
-          />
           {g.set !== 'focus' && g.set !== 'stack' && (
             <Seg
               label="Ширина карточки"
@@ -819,7 +810,7 @@ function App() {
           <button
             className="bars-seg"
             style={{ border: 0, font: 'inherit', padding: '5px 10px', cursor: 'pointer', color: 'var(--secondary)' }}
-            onClick={() => setG({ ...initial, theme: g.theme })}
+            onClick={() => setG(initial)}
           >
             Сбросить
           </button>
@@ -872,9 +863,3 @@ function App() {
     </div>
   );
 }
-
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>
-);
