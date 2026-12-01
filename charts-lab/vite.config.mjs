@@ -2,8 +2,7 @@ import { defineConfig } from 'vite';
 import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-// В сборку попадают все страницы из корня charts-lab (index.html и страницы вариантов вроде shares.html),
-// иначе vite собирает только index.html
+// Кроме index.html собираем перенаправления со старых адресов шаблонов.
 const root = fileURLToPath(new URL('.', import.meta.url));
 const input = Object.fromEntries(
   readdirSync(root)

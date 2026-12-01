@@ -1,28 +1,15 @@
-import { StrictMode, useEffect, useState } from 'react';
-import { createRoot } from 'react-dom/client';
+import { useEffect, useState } from 'react';
 import type { ThemeName } from '@chart-lab/charts/theme';
-import sdds from '@sddsjs/sdds_finai/css/sdds_finai_default.module.css';
-import { AreaDesk, nb, type AreaLook } from './focus';
+import { AreaDesk, initialLook, nb, type AreaLook } from './focus';
 import './area.css';
 
-// Страница вариантов области в стиле страниц столбцов и линии: два варианта,
-// отмеченные дизайнером 29.11 на эскизах, общие настройки сверху
-
-const initial: AreaLook = {
-  theme: 'light',
-  data: 'ok',
-  curve: 'smooth',
-  stroke: 2,
-  fill: 0.5,
-  glow: 0.35,
-};
 const storageKey = 'chart-area:variants';
 function load(): AreaLook {
   try {
     const text = window.localStorage.getItem(storageKey);
-    return text ? { ...initial, ...JSON.parse(text) } : initial;
+    return text ? { ...initialLook, ...JSON.parse(text) } : initialLook;
   } catch {
-    return initial;
+    return initialLook;
   }
 }
 
@@ -51,16 +38,17 @@ function Seg<T extends string>({
   );
 }
 
-function App() {
-  const [look, setLook] = useState<AreaLook>(load);
+export default function AreaDetails({ theme }: { theme: ThemeName }) {
+  const [savedLook, setLook] = useState<AreaLook>(load);
+  const look = { ...savedLook, theme };
   useEffect(() => {
     try {
-      window.localStorage.setItem(storageKey, JSON.stringify(look));
+      window.localStorage.setItem(storageKey, JSON.stringify(savedLook));
     } catch {
       // без хранилища настройки живут до перезагрузки
     }
-  }, [look]);
-  const set = <K extends keyof AreaLook>(key: K, value: AreaLook[K]) =>
+  }, [savedLook]);
+  const set = <K extends keyof Omit<AreaLook, 'theme'>>(key: K, value: AreaLook[K]) =>
     setLook((prev) => ({ ...prev, [key]: value }));
   const range = (
     key: 'stroke' | 'fill' | 'glow',
@@ -85,22 +73,12 @@ function App() {
   );
   const percent = (v: number) => Math.round(v * 100) + '%';
   return (
-    <div className={`av ${look.theme === 'dark' ? 'dark ' : ''}${sdds[look.theme]}`}>
+    <div className={'template-detail av' + (theme === 'dark' ? ' dark' : '')}>
       <div className="av-top">
-        <h1>Область, варианты</h1>
         <p className="av-lead">
-          {nb('Два варианта, выбранные на эскизах 29.11, перенесены на Recharts: накопленный эффект к годовому плану и продажи к плану по месяцам')}
+          {nb('Сравните накопленный эффект с годовым планом и продажи с планом по месяцам.')}
         </p>
         <div className="av-controls">
-          <Seg<ThemeName>
-            label="Тема"
-            value={look.theme}
-            options={[
-              ['light', 'Светлая'],
-              ['dark', 'Тёмная'],
-            ]}
-            onChange={(v) => set('theme', v)}
-          />
           <Seg
             label="Данные"
             value={look.data}
@@ -122,7 +100,7 @@ function App() {
           {range('stroke', 'Толщина линии', 1, 4, 0.5, (v) => String(v).replace('.', ',') + ' px')}
           {range('fill', 'Плотность заливки', 0.1, 1, 0.05, percent)}
           {range('glow', 'Отсвет', 0, 1, 0.05, percent)}
-          <button className="av-reset" onClick={() => setLook({ ...initial, theme: look.theme })}>
+          <button className="av-reset" onClick={() => setLook(initialLook)}>
             Сбросить
           </button>
         </div>
@@ -131,9 +109,3 @@ function App() {
     </div>
   );
 }
-
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>
-);
