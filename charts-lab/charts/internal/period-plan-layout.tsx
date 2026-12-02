@@ -8,8 +8,7 @@ import { defaultCardRadius } from '../core/card-radius.js';
 import '../period-plan.css';
 
 // «Фокус» в каркасе карточек с числами (ветка chart-cards, charts/kpi.tsx):
-// скругление 20 px, отсвет цвета в правом нижнем углу, шапка 15 px полужирная,
-// чип периода, число 40 px, внизу разница и круглая кнопка со свечением.
+// скругление 20 px, цветной отсвет, заголовок, чип периода, число и круглая кнопка.
 // Четыре компоновки под слоты рабочего стола: 250 px, 510 px, 510 на 510.
 
 export type ButtonPlace = 'foot' | 'head' | 'title' | 'hover' | 'beside';
@@ -258,7 +257,7 @@ function Shell({
   const linked = look.button === 'title' || look.button === 'hover';
   return (
     <article
-      className={sdds[look.theme] + ' ' + 'focus-card' + (look.button === 'hover' ? ' focus-hover' : '')}
+      className={sdds[look.theme] + ' focus-card chart-lab-plan-card' + (look.button === 'hover' ? ' focus-hover' : '')}
       style={{ ...style, cursor: linked ? 'pointer' : undefined }}
     >
       {children}
@@ -272,12 +271,10 @@ function Title({ look, text, inRow = false }: { look: FocusLook; text: string; i
   const arrow = look.button === 'title' || look.button === 'hover';
   return (
     <h4
+      className="chart-lab-plan-title"
       title={text}
       style={{
         margin: 0,
-        fontSize: 16,
-        lineHeight: '20px',
-        fontWeight: 600,
         // Не больше двух строк, дальше многоточие (решение 28.11)
         display: '-webkit-box',
         WebkitLineClamp: 2,
@@ -349,13 +346,13 @@ function Head({
 }) {
   const c = ink[look.theme];
   const legend = (look.plan === 'line' || planInHead) && plan != null && (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginRight: planBelow ? 0 : 6, fontSize: 12, lineHeight: '16px', color: c.secondary, whiteSpace: 'nowrap' }}>
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginRight: planBelow ? 0 : 6, color: c.secondary, whiteSpace: 'nowrap' }}>
       <svg width="16" height="6" viewBox="0 0 16 6" aria-hidden="true">
         <path d="M0 3h4M7 3h4M14 3h2" stroke={c.text} strokeWidth="1.4" />
       </svg>
       <span>
         {'План\u00a0'}
-        <b style={{ color: c.text, fontWeight: 600 }}>{number.format(plan)}</b>
+        <b className="chart-lab-plan-caption-bold" style={{ color: c.text }}>{number.format(plan)}</b>
       </span>
     </span>
   );
@@ -376,8 +373,6 @@ function Head({
                   gap: 4,
                   padding: '4px 10px',
                   borderRadius: 999,
-                  fontSize: 12,
-                  lineHeight: '16px',
                   background: c.track,
                   whiteSpace: 'nowrap',
                 }}
@@ -397,6 +392,8 @@ function Head({
   );
 }
 
+type ValueSize = 32 | 40;
+
 function Big({
   look,
   value,
@@ -405,13 +402,13 @@ function Big({
 }: {
   look: FocusLook;
   value: number;
-  size?: number;
+  size?: ValueSize;
   unit?: string;
 }) {
   return (
-    <div style={{ whiteSpace: 'nowrap', letterSpacing: '-0.02em', fontSize: size, lineHeight: size + 6 + 'px' }}>
+    <div className={size === 32 ? 'chart-lab-plan-value-compact' : 'chart-lab-plan-value'}>
       {number.format(value)}
-      <span style={{ marginLeft: 5, fontSize: 14, letterSpacing: 0, color: ink[look.theme].secondary }}>{nb(u)}</span>
+      <span className="chart-lab-plan-unit" style={{ marginLeft: 5, color: ink[look.theme].secondary }}>{nb(u)}</span>
     </div>
   );
 }
@@ -461,12 +458,12 @@ function Foot({
     </>
   );
   if (style === 'action')
-    left = <span style={{ color: c.text, fontSize: 14, fontWeight: 500 }}>{nb('Подробный отчёт')}</span>;
+    left = <span className="chart-lab-plan-stat" style={{ color: c.text }}>{nb('Подробный отчёт')}</span>;
   if (style === 'stats') {
     const pair = (label: string, value: ReactNode, color?: string) => (
       <span style={{ display: 'flex', flexDirection: 'column' }}>
-        <span style={{ fontSize: 12, lineHeight: '16px' }}>{label}</span>
-        <span style={{ fontSize: 14, lineHeight: '18px', fontWeight: 500, color: color ?? c.text, whiteSpace: 'nowrap' }}>
+        <span>{label}</span>
+        <span className="chart-lab-plan-stat" style={{ color: color ?? c.text, whiteSpace: 'nowrap' }}>
           {value}
         </span>
       </span>
@@ -509,8 +506,6 @@ function Foot({
         justifyContent: 'space-between',
         alignItems: style === 'action' ? 'center' : 'flex-end',
         gap: 16,
-        fontSize: 12,
-        lineHeight: '16px',
         color: c.secondary,
       }}
     >
@@ -539,8 +534,6 @@ function PeriodLine({
     <p
       style={{
         margin: 0,
-        fontSize: 12,
-        lineHeight: '16px',
         color: c.secondary,
         display: 'flex',
         flexWrap: 'wrap',
@@ -580,11 +573,17 @@ function PlanLine({ look, f, short = false }: { look: FocusLook; f: Focus; short
   if (f.done == null) return null;
   return (
     <span style={{ color: c.secondary }}>
-      <b style={{ color: toneColor(c, f.planTone), fontWeight: 500 }}>{nb(`${f.done}% плана`)}</b>
+      <b className="chart-lab-plan-caption-medium" style={{ color: toneColor(c, f.planTone) }}>{nb(`${f.done}% плана`)}</b>
       {!short && f.planDiff != null && ' ' + nb(`${signed.format(f.planDiff)} ${f.unit} к плану`)}
     </span>
   );
 }
+
+// Класс темы задаёт токены в портале. У тела и хвоста должен быть один цвет Tooltip Beta.
+const tooltipStyle = {
+  background: 'var(--plasma-tooltip-background-color)',
+  color: 'var(--plasma-tooltip-color)',
+};
 
 function Bars({
   look,
@@ -635,8 +634,16 @@ function Bars({
       tooltip={{ enabled: true, unit: f.unit }}
       tooltipAbove={{
         renderTarget: (target, row, key) => (
-          <TooltipBeta target={target} size="m" placement="top" trigger="hover" flip shift
-            className={sdds[look.theme]}>
+          <TooltipBeta
+            target={target}
+            size="m"
+            placement="top"
+            trigger="hover"
+            flip
+            shift
+            className={sdds[look.theme]}
+            style={tooltipStyle}
+          >
             {periodTitle(row[ck]) + ' · ' +
               (key === ghostKey ? 'План ' : 'Факт ') + withUnitText(formatNumber(Number(row[key])), f.unit)}
           </TooltipBeta>
@@ -646,7 +653,7 @@ function Bars({
       labelChip
       corners="all"
       grid={false}
-      axes={{ yVisible: false, fontSize: 12 }}
+      axes={{ yVisible: false }}
       bandFill={look.bandFill}
       radius={look.radius}
       mutedOpacity={look.muted}
@@ -706,7 +713,7 @@ function CleanTable({ look, f }: { look: FocusLook; f: Focus }) {
 }
 
 // Число выбранного месяца; у будущего месяца план серым
-function Value({ look, f, size = 40 }: { look: FocusLook; f: Focus; size?: number }) {
+function Value({ look, f, size = 40 }: { look: FocusLook; f: Focus; size?: ValueSize }) {
   if (f.hasValue) return <Big look={look} value={f.value} unit={f.unit} size={size} />;
   return (
     <div style={{ color: ink[look.theme].secondary }}>
@@ -788,19 +795,17 @@ function Pair({
   label,
   value,
   color,
-  size = 16,
 }: {
   look: FocusLook;
   label: string;
   value: ReactNode;
   color?: string;
-  size?: number;
 }) {
   const c = ink[look.theme];
   return (
     <span style={{ display: 'flex', flexDirection: 'column' }}>
-      <span style={{ fontSize: 12, lineHeight: '16px', color: c.secondary }}>{label}</span>
-      <span style={{ fontSize: size, lineHeight: size + 6 + 'px', fontWeight: 500, color: color ?? c.text, whiteSpace: 'nowrap' }}>
+      <span style={{ color: c.secondary }}>{label}</span>
+      <span className="chart-lab-plan-stat-prominent" style={{ color: color ?? c.text, whiteSpace: 'nowrap' }}>
         {value}
       </span>
     </span>
@@ -824,10 +829,10 @@ function NumberRow({ look, f, end, compact = false }: { look: FocusLook; f: Focu
     <div style={{
       display: 'flex', alignItems: 'center', gap: compact ? 10 : 14, marginTop: compact ? 6 : 8,
       // Месяц, ссылка возврата и подпись «факта ещё нет» в узком слоте занимают до четырёх строк.
-      minHeight: compact ? 4 * 16 + 2 : undefined,
+      minHeight: compact ? 'calc(4 * var(--plasma-typo-text-xs-line-height) + 2px)' : undefined,
     }}>
       <Value look={look} f={f} size={compact ? 32 : 40} />
-      <div style={{ flex: 1, minWidth: 0, fontSize: 12, lineHeight: '16px' }}>
+      <div style={{ flex: 1, minWidth: 0 }}>
         <PeriodLine look={look} f={f} compact={compact} />
         <PlanLine look={look} f={f} short={compact} />
       </div>
@@ -941,7 +946,7 @@ function Beside({
             <div style={{ marginTop: 4 }}>
               <Value look={look} f={f} size={32} />
             </div>
-            <p style={{ margin: '4px 0 0', fontSize: 12, lineHeight: '16px', color: c.secondary }}>
+            <p style={{ margin: '4px 0 0', color: c.secondary }}>
               <PlanLine look={look} f={f} short />
               {f.planDiff != null && (
                 <>
@@ -971,7 +976,7 @@ function Beside({
             <Value look={look} f={f} />
           </div>
           <div style={{ marginTop: 'auto', display: 'flex', alignItems: 'flex-end', gap: 10 }}>
-            <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, lineHeight: '16px' }}>
+            <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
               <PlanLine look={look} f={f} short />
               {f.plan != null && <Progress look={look} f={f} />}
             </span>

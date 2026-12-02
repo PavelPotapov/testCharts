@@ -60,10 +60,10 @@
   },
   {
     "mode": "period-plan",
-    "bytes": 690865,
-    "gzip": 210161,
-    "cssBytes": 188707,
-    "cssGzip": 23200,
+    "bytes": 690767,
+    "gzip": 210186,
+    "cssBytes": 192353,
+    "cssGzip": 23602,
     "wrappers": [
       "bar",
       "period-plan"
@@ -276,10 +276,10 @@
   },
   {
     "mode": "all",
-    "bytes": 955935,
-    "gzip": 283364,
-    "cssBytes": 188707,
-    "cssGzip": 23200,
+    "bytes": 955839,
+    "gzip": 283398,
+    "cssBytes": 192353,
+    "cssGzip": 23602,
     "wrappers": [
       "line",
       "area",

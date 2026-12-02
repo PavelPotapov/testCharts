@@ -1,3 +1,89 @@
+/* Типографические роли карточки из темы SDDS FinAI. */
+.chart-lab-plan-card,
+.chart-lab-plan-card .recharts-surface text {
+  font-family: var(--plasma-typo-text-xs-font-family);
+  font-size: var(--plasma-typo-text-xs-font-size);
+  font-weight: var(--plasma-typo-text-xs-font-weight);
+  line-height: var(--plasma-typo-text-xs-line-height);
+  letter-spacing: var(--plasma-typo-text-xs-letter-spacing);
+}
+
+.chart-lab-plan-caption-medium {
+  font-weight: var(--plasma-typo-text-xs-medium-font-weight);
+}
+
+.chart-lab-plan-caption-bold,
+.chart-lab-plan-card .recharts-surface :is(text, tspan)[font-weight="600"] {
+  font-weight: var(--plasma-typo-text-xs-bold-font-weight);
+}
+
+.chart-lab-plan-title {
+  font-family: var(--plasma-typo-body-m-bold-font-family);
+  font-size: var(--plasma-typo-body-m-bold-font-size);
+  font-weight: var(--plasma-typo-body-m-bold-font-weight);
+  line-height: var(--plasma-typo-body-m-bold-line-height);
+  letter-spacing: var(--plasma-typo-body-m-bold-letter-spacing);
+}
+
+.chart-lab-plan-value {
+  font-family: var(--plasma-typo-h1-font-family);
+  font-size: var(--plasma-typo-h1-font-size);
+  font-weight: var(--plasma-typo-h1-font-weight);
+  line-height: var(--plasma-typo-h1-line-height);
+  letter-spacing: var(--plasma-typo-h1-letter-spacing);
+  white-space: nowrap;
+}
+
+.chart-lab-plan-value-compact {
+  font-family: var(--plasma-typo-h2-font-family);
+  font-size: var(--plasma-typo-h2-font-size);
+  font-weight: var(--plasma-typo-h2-font-weight);
+  line-height: var(--plasma-typo-h2-line-height);
+  letter-spacing: var(--plasma-typo-h2-letter-spacing);
+  white-space: nowrap;
+}
+
+.chart-lab-plan-unit {
+  font-family: var(--plasma-typo-body-s-font-family);
+  font-size: var(--plasma-typo-body-s-font-size);
+  font-weight: var(--plasma-typo-body-s-font-weight);
+  line-height: var(--plasma-typo-body-s-line-height);
+  letter-spacing: var(--plasma-typo-body-s-letter-spacing);
+}
+
+.chart-lab-plan-stat {
+  font-family: var(--plasma-typo-body-s-medium-font-family);
+  font-size: var(--plasma-typo-body-s-medium-font-size);
+  font-weight: var(--plasma-typo-body-s-medium-font-weight);
+  line-height: var(--plasma-typo-body-s-medium-line-height);
+  letter-spacing: var(--plasma-typo-body-s-medium-letter-spacing);
+}
+
+.chart-lab-plan-stat-prominent {
+  font-family: var(--plasma-typo-body-m-medium-font-family);
+  font-size: var(--plasma-typo-body-m-medium-font-size);
+  font-weight: var(--plasma-typo-body-m-medium-font-weight);
+  line-height: var(--plasma-typo-body-m-medium-line-height);
+  letter-spacing: var(--plasma-typo-body-m-medium-letter-spacing);
+}
+
+/* SVG-метки BarChart. Атрибуты сохраняют исходную геометрию общих графиков. */
+.chart-lab-plan-card .recharts-surface text[font-size="10"] {
+  font-family: var(--plasma-typo-body-xxs-font-family);
+  font-size: var(--plasma-typo-body-xxs-font-size);
+  font-weight: var(--plasma-typo-body-xxs-font-weight);
+  line-height: var(--plasma-typo-body-xxs-line-height);
+  letter-spacing: var(--plasma-typo-body-xxs-letter-spacing);
+}
+
+.chart-lab-plan-card .recharts-surface text[font-size="14"][font-weight="600"] {
+  font-family: var(--plasma-typo-body-s-bold-font-family);
+  font-size: var(--plasma-typo-body-s-bold-font-size);
+  font-weight: var(--plasma-typo-body-s-bold-font-weight);
+  line-height: var(--plasma-typo-body-s-bold-line-height);
+  letter-spacing: var(--plasma-typo-body-s-bold-letter-spacing);
+}
+
 /* Таблица ДС с оформлением clean. */
 .chart-lab-plan-table {
   width: 100%;
@@ -41,4 +127,20 @@
 }
 .chart-lab-plan-table .down {
   color: var(--negative, var(--text-negative));
+}
+
+.chart-lab-plan-card .chart-lab-plan-table thead th {
+  font-family: var(--plasma-typo-body-xs-bold-font-family);
+  font-size: var(--plasma-typo-body-xs-bold-font-size);
+  font-weight: var(--plasma-typo-body-xs-bold-font-weight);
+  line-height: var(--plasma-typo-body-xs-bold-line-height);
+  letter-spacing: var(--plasma-typo-body-xs-bold-letter-spacing);
+}
+
+.chart-lab-plan-card .chart-lab-plan-table tbody :is(th, td) {
+  font-family: var(--plasma-typo-body-s-font-family);
+  font-size: var(--plasma-typo-body-s-font-size);
+  font-weight: var(--plasma-typo-body-s-font-weight);
+  line-height: var(--plasma-typo-body-s-line-height);
+  letter-spacing: var(--plasma-typo-body-s-letter-spacing);
 }

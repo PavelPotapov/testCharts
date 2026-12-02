@@ -52,6 +52,13 @@ import { PeriodPlanCard, type PeriodPlanData } from '@chart-lab/charts/period-pl
 
 Для S, M и L используется один компонент. Свойство `theme` задаёт светлую или тёмную тему карточки и подсказки. Сборщик приложения подключает стили таблицы и токены SDDS вместе с компонентом. Настройки столбцов доступны через `appearance` (`bandFill`, `radius`, `muted`, `labels`). Стрелка в карточке служит для демонстрации макета.
 
+Шрифты SB Sans Text и SB Sans Display загружает приложение один раз, как в Storybook DAIS. В самостоятельном приложении добавьте эти строки в `<head>`, если дизайн-система ещё не подключила шрифты. Для внутреннего контура используйте принятый в приложении источник тех же шрифтов.
+
+```html
+<link rel="stylesheet" href="https://cdn-app.sberdevices.ru/shared-static/0.0.0/styles/SBSansText.0.2.0.css" />
+<link rel="stylesheet" href="https://cdn-app.sberdevices.ru/shared-static/0.0.0/styles/SBSansDisplay.0.2.0.css" />
+```
+
 Чтобы попробовать пакет в другом React-приложении, выполните `pnpm pack` в каталоге `charts-lab`, затем `pnpm add <путь-к-архиву.tgz>` в приложении. Примеры продаж и поддержки со страницы настроек используют тот же пакетный импорт.
 
 ## Размеры и сценарии KPI
