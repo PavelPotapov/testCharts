@@ -3,6 +3,8 @@
     "mode": "react",
     "bytes": 141879,
     "gzip": 45550,
+    "cssBytes": 0,
+    "cssGzip": 0,
     "wrappers": [],
     "engines": []
   },
@@ -10,6 +12,8 @@
     "mode": "line",
     "bytes": 631508,
     "gzip": 188362,
+    "cssBytes": 0,
+    "cssGzip": 0,
     "wrappers": [
       "line"
     ],
@@ -25,6 +29,8 @@
     "mode": "area",
     "bytes": 612218,
     "gzip": 181857,
+    "cssBytes": 0,
+    "cssGzip": 0,
     "wrappers": [
       "area"
     ],
@@ -40,8 +46,27 @@
     "mode": "bar",
     "bytes": 611411,
     "gzip": 183215,
+    "cssBytes": 0,
+    "cssGzip": 0,
     "wrappers": [
       "bar"
+    ],
+    "engines": [
+      "BarChart",
+      "CartesianChart",
+      "CategoricalChart",
+      "RechartsWrapper"
+    ]
+  },
+  {
+    "mode": "period-plan",
+    "bytes": 690865,
+    "gzip": 210161,
+    "cssBytes": 188707,
+    "cssGzip": 23200,
+    "wrappers": [
+      "bar",
+      "period-plan"
     ],
     "engines": [
       "BarChart",
@@ -54,6 +79,8 @@
     "mode": "pie",
     "bytes": 556075,
     "gzip": 169665,
+    "cssBytes": 0,
+    "cssGzip": 0,
     "wrappers": [
       "pie"
     ],
@@ -68,6 +95,8 @@
     "mode": "radar",
     "bytes": 558440,
     "gzip": 167071,
+    "cssBytes": 0,
+    "cssGzip": 0,
     "wrappers": [
       "radar"
     ],
@@ -82,6 +111,8 @@
     "mode": "scatter",
     "bytes": 577080,
     "gzip": 173089,
+    "cssBytes": 0,
+    "cssGzip": 0,
     "wrappers": [
       "scatter"
     ],
@@ -96,6 +127,8 @@
     "mode": "treemap",
     "bytes": 520895,
     "gzip": 159730,
+    "cssBytes": 0,
+    "cssGzip": 0,
     "wrappers": [
       "treemap"
     ],
@@ -108,6 +141,8 @@
     "mode": "composed",
     "bytes": 620605,
     "gzip": 184245,
+    "cssBytes": 0,
+    "cssGzip": 0,
     "wrappers": [
       "composed"
     ],
@@ -122,6 +157,8 @@
     "mode": "radial",
     "bytes": 552091,
     "gzip": 166516,
+    "cssBytes": 0,
+    "cssGzip": 0,
     "wrappers": [
       "radial"
     ],
@@ -136,6 +173,8 @@
     "mode": "funnel",
     "bytes": 535931,
     "gzip": 161967,
+    "cssBytes": 0,
+    "cssGzip": 0,
     "wrappers": [
       "funnel"
     ],
@@ -150,6 +189,8 @@
     "mode": "kpi",
     "bytes": 596419,
     "gzip": 177423,
+    "cssBytes": 0,
+    "cssGzip": 0,
     "wrappers": [
       "kpi"
     ],
@@ -166,6 +207,8 @@
     "mode": "shares-bar",
     "bytes": 565130,
     "gzip": 169340,
+    "cssBytes": 0,
+    "cssGzip": 0,
     "wrappers": [
       "shares"
     ],
@@ -180,6 +223,8 @@
     "mode": "shares-list",
     "bytes": 561548,
     "gzip": 167805,
+    "cssBytes": 0,
+    "cssGzip": 0,
     "wrappers": [
       "shares"
     ],
@@ -194,6 +239,8 @@
     "mode": "shares-columns",
     "bytes": 560104,
     "gzip": 167285,
+    "cssBytes": 0,
+    "cssGzip": 0,
     "wrappers": [
       "shares"
     ],
@@ -208,6 +255,8 @@
     "mode": "shares-mosaic",
     "bytes": 459325,
     "gzip": 143611,
+    "cssBytes": 0,
+    "cssGzip": 0,
     "wrappers": [
       "shares"
     ],
@@ -220,17 +269,22 @@
     "mode": "format",
     "bytes": 142075,
     "gzip": 45656,
+    "cssBytes": 0,
+    "cssGzip": 0,
     "wrappers": [],
     "engines": []
   },
   {
     "mode": "all",
-    "bytes": 876054,
-    "gzip": 255954,
+    "bytes": 955935,
+    "gzip": 283364,
+    "cssBytes": 188707,
+    "cssGzip": 23200,
     "wrappers": [
       "line",
       "area",
       "bar",
+      "period-plan",
       "pie",
       "radar",
       "scatter",

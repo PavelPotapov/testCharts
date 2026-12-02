@@ -3,7 +3,12 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "files": [
+    "lib"
+  ],
   "packageManager": "pnpm@10.30.3",
   "exports": {
     "./line": {
@@ -17,6 +22,10 @@
     "./bar": {
       "types": "./lib/bar.d.ts",
       "import": "./lib/bar.js"
+    },
+    "./period-plan": {
+      "types": "./lib/period-plan.d.ts",
+      "import": "./lib/period-plan.js"
     },
     "./pie": {
       "types": "./lib/pie.d.ts",
@@ -64,13 +73,16 @@
     }
   },
   "scripts": {
-    "build:lib": "tsc -p tsconfig.lib.json",
+    "build:lib": "node scripts/build-lib.mjs",
     "dev": "pnpm run build:lib && vite --host 127.0.0.1",
     "build": "pnpm run build:lib && tsc -p tsconfig.json && vite build",
     "measure": "pnpm run build:lib && node scripts/measure.mjs",
-    "test:model": "pnpm run build:lib && node --test tests/*.test.mjs"
+    "test:model": "pnpm run build:lib && node --test tests/*.test.mjs",
+    "prepack": "node scripts/build-lib.mjs"
   },
   "dependencies": {
+    "@salutejs/sdds-finai": "0.367.1-dev.0",
+    "@sddsjs/sdds_finai": "0.2.1",
     "react-is": "18.3.1",
     "recharts": "3.11.0"
   },
@@ -79,8 +91,6 @@
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
-    "@salutejs/sdds-finai": "0.367.1-dev.0",
-    "@sddsjs/sdds_finai": "0.2.1",
     "@types/react": "18.3.27",
     "@types/react-dom": "18.3.7",
     "react": "18.3.1",

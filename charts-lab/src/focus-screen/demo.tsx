@@ -6,7 +6,7 @@ import { ForecastExample } from '../forecast/ForecastExample';
 import { GapAreaCard, PaceAreaCard } from '../area/AreaPlanCard';
 import { areaDemoData } from '../area/demo-data';
 import { areaDemoMotionEnabled } from '../area/focus';
-import { PeriodPlanCard } from '../period-plan/PeriodPlanCard';
+import { PeriodPlanCard } from '@chart-lab/charts/period-plan';
 import { months } from '../data/monthly';
 import { demoSales } from '../period-plan/demo-data';
 import { initialLook as sharesLook, useActive, variants as sharesVariants } from '../shares/desk';

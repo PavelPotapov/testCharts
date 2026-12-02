@@ -625,7 +625,7 @@ function Card({ v, g }: { v: Variant; g: Global }) {
           <div className="bars-legend bars-legend-bottom">{legend}</div>
         )}
         {g.table && (
-          <table className="bars-table">
+          <table className="chart-lab-plan-table">
             <thead>
               <tr>
                 {head

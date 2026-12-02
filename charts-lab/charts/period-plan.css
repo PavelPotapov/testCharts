@@ -1,0 +1,44 @@
+/* Таблица ДС с оформлением clean. */
+.chart-lab-plan-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 8px;
+}
+.chart-lab-plan-table thead {
+  background: transparent;
+}
+.chart-lab-plan-table :is(th, td) {
+  border: 0;
+}
+.chart-lab-plan-table thead th {
+  height: 33px;
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--secondary, var(--text-secondary));
+  text-align: left;
+  background: var(--card, var(--surface-transparent-card));
+}
+.chart-lab-plan-table tbody :is(th, td) {
+  height: 32px;
+  padding: 0 6px;
+  font-size: 14px;
+}
+.chart-lab-plan-table tbody th {
+  font-weight: 400;
+  text-align: left;
+}
+.chart-lab-plan-table tbody tr:hover :is(th, td) {
+  background: var(--hover, var(--surface-transparent-secondary));
+}
+.chart-lab-plan-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.chart-lab-plan-table .up {
+  color: var(--positive, var(--text-positive));
+}
+.chart-lab-plan-table .down {
+  color: var(--negative, var(--text-negative));
+}

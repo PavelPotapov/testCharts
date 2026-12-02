@@ -5,7 +5,7 @@ import type { AreaVariant } from './area/focus';
 import { defaultAreaAppearance, type AreaAppearance } from './area/look';
 import { defaultCardRadius } from '../charts/core/card-radius.js';
 import { initialPeriodPlanAppearance, type PeriodPlanAppearance } from './period-plan/appearance';
-import type { PeriodPlanSize } from './period-plan/PeriodPlanCard';
+import type { PeriodPlanSize } from '@chart-lab/charts/period-plan';
 import type { periodPlanScenarios } from './period-plan/demo-data';
 
 type AreaSample = { variant: AreaVariant; size: AreaSize };

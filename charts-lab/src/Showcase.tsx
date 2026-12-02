@@ -26,7 +26,7 @@ import { trendDemoMotionEnabled, trendSamples } from './trend/demo-data';
 import { trendPairView } from './trend/sample-settings';
 import { AreaDemoCard } from './area/focus';
 import { defaultAreaAppearance } from './area/look';
-import { PeriodPlanCard } from './period-plan/PeriodPlanCard';
+import { PeriodPlanCard } from '@chart-lab/charts/period-plan';
 import { periodPlanData } from './period-plan/demo-data';
 import { formatPeriodPlanData } from './period-plan/demo-source';
 import { compositionSamples } from './composition/demo-data';

@@ -82,8 +82,9 @@ import './templates.css';
 
 const kib = (n: number) =>
   (n / 1024).toLocaleString('ru-RU', { maximumFractionDigits: 1 });
-const typeLabel: Record<Kind | 'kpi' | 'shares-bar' | 'shares-list' | 'shares-columns' | 'shares-mosaic' | 'format', string> = {
+const typeLabel: Record<Kind | 'kpi' | 'period-plan' | 'shares-bar' | 'shares-list' | 'shares-columns' | 'shares-mosaic' | 'format', string> = {
   kpi: 'Карточка KPI',
+  'period-plan': 'Карточка «Факт и план»',
   'shares-bar': 'Доли одной полосой',
   'shares-list': 'Список долей',
   'shares-columns': 'Доли столбиками',
@@ -107,9 +108,8 @@ function Bundle() {
       <h2>Стоимость импорта</h2>
       <p>
         Количество независимых production-сборок Vite — {sizes.length}. Каждая
-        включает React 18.3.1 и React DOM. Таблица показывает размер
-        минифицированного JavaScript и его размер после gzip. Общий CSS двух тем
-        SDDS и интерфейса стенда загружается отдельным файлом.
+        включает React 18.3.1 и React DOM. В таблице показаны размеры
+        минифицированных JavaScript и CSS до и после gzip. Каждый файл сжимается отдельно.
       </p>
       <div className="scroll">
         <table>
@@ -117,9 +117,11 @@ function Bundle() {
             <tr>
               <th>Вход потребителя</th>
               <th>JS, КиБ</th>
-              <th>gzip, КиБ</th>
-              <th>Сверх React, gzip КиБ</th>
-              <th>Обёрток</th>
+              <th>JS gzip, КиБ</th>
+              <th>JS сверх React, gzip КиБ</th>
+              <th>CSS, КиБ</th>
+              <th>CSS gzip, КиБ</th>
+              <th>Модулей графиков</th>
             </tr>
           </thead>
           <tbody>
@@ -127,7 +129,7 @@ function Bundle() {
               <tr key={r.mode}>
                 <th>
                   {r.mode === 'react'
-                    ? 'Только React'
+                    ? 'React и React DOM'
                     : r.mode === 'all'
                     ? 'Все компоненты'
                     : typeLabel[r.mode as keyof typeof typeLabel]}
@@ -135,6 +137,8 @@ function Bundle() {
                 <td>{kib(r.bytes)}</td>
                 <td>{kib(r.gzip)}</td>
                 <td>{kib(r.gzip - sizes[0].gzip)}</td>
+                <td>{kib(r.cssBytes)}</td>
+                <td>{kib(r.cssGzip)}</td>
                 <td>{r.wrappers.length}</td>
               </tr>
             ))}
@@ -148,6 +152,11 @@ function Bundle() {
         {sizes.find((r) => r.mode === 'line')?.engines.join(', ')}. Шкалы,
         состояние, оси и подсказка дают заметную общую стоимость уже у первого
         графика.
+      </p>
+      <p>
+        Импорт <code>@chart-lab/charts/period-plan</code> включает карточку
+        «Факт и план» и её обёртку столбчатой диаграммы. В CSS входят стили
+        карточки и темы SDDS FinAI.
       </p>
       <p>
         В лаборатории <code>React.lazy</code> загружает выбранный вид. На

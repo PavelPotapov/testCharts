@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import atomic from '@sddsjs/sdds_finai/css/sdds_finai_default.module.css';
-import { PeriodPlanCard, type PeriodPlanData } from './PeriodPlanCard';
+import { PeriodPlanCard, type PeriodPlanData } from '@chart-lab/charts/period-plan';
 import { demoSales as data } from './demo-data';
 
 const theme = 'light';
@@ -26,9 +25,9 @@ export function PeriodPlanExample() {
   const selection = { selectedPeriodId, onSelectedPeriodChange: setSelectedPeriodId };
 
   return (
-    <div className={atomic[theme]}>
+    <>
       <PeriodPlanMonth periods={data.periods} {...selection} />
       <PeriodPlanCard data={data} size="m" theme={theme} {...selection} />
-    </div>
+    </>
   );
 }

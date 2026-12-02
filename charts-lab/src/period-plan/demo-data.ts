@@ -1,4 +1,4 @@
-import type { PeriodPlanData } from './PeriodPlanCard';
+import type { PeriodPlanData } from '@chart-lab/charts/period-plan';
 import { monthly, months } from '../data/monthly';
 
 const monthId = (year: number, index: number) => `${year}-${String(index + 1).padStart(2, '0')}`;

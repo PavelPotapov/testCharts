@@ -5,7 +5,9 @@
     "moduleResolution": "NodeNext",
     "jsx": "react-jsx",
     "strict": true,
+    "types": ["vite/client"],
     "declaration": true,
+    "noEmitOnError": true,
     "outDir": "lib",
     "rootDir": "charts",
     "skipLibCheck": true

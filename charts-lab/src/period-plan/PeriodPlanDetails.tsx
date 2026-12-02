@@ -7,7 +7,7 @@ import { periodPlanData, periodPlanScenarios } from './demo-data';
 import { PeriodPlanMonth } from './demo-external';
 import exampleSource from './demo-external.tsx?raw';
 import { formatPeriodPlanData } from './demo-source';
-import { PeriodPlanCard, periodPlanSizes, type PeriodPlanData } from './PeriodPlanCard';
+import { PeriodPlanCard, periodPlanSizes, type PeriodPlanData } from '@chart-lab/charts/period-plan';
 
 const ranges = [
   { key: 'bandFill', label: 'Ширина столбцов', min: 30, max: 90, step: 2, format: (value: number) => value + '%' },
@@ -19,7 +19,6 @@ function formatExample(data: PeriodPlanData, selectedPeriodId: string, theme: Th
   const initialSelection = selectedPeriodId === data.currentPeriodId ? 'data.currentPeriodId' : JSON.stringify(selectedPeriodId);
 
   return exampleSource
-    .replace("'./PeriodPlanCard'", "'./src/period-plan/PeriodPlanCard'")
     .replace("import { demoSales as data } from './demo-data';", () => `\nconst data = ${formatPeriodPlanData(data)} satisfies PeriodPlanData;`)
     .replace("const theme = 'light';", `const theme = ${JSON.stringify(theme)};`)
     .replace('useState(data.currentPeriodId)', () => `useState(${initialSelection})`)

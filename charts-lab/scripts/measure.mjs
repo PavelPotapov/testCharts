@@ -8,10 +8,15 @@ const root = realpathSync(fileURLToPath(new URL('../', import.meta.url)));
 const rootPrefix = normalizePath(root) + '/';
 const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
+const bar = { entry: 'bar', component: 'BarChart', engines: ['BarChart'] };
+const periodPlan = {
+  entry: 'period-plan', component: 'PeriodPlanCard', engines: [], dependencies: [bar],
+};
 const charts = [
   { entry: 'line', component: 'LineChart', engines: ['ComposedChart', 'LineChart'] },
   { entry: 'area', component: 'AreaChart', engines: ['AreaChart', 'ComposedChart'] },
-  { entry: 'bar', component: 'BarChart', engines: ['BarChart'] },
+  bar,
+  periodPlan,
   { entry: 'pie', component: 'PieChart', engines: ['PieChart'] },
   { entry: 'radar', component: 'RadarChart', engines: ['RadarChart'] },
   { entry: 'scatter', component: 'ScatterChart', engines: ['ScatterChart'] },
@@ -27,7 +32,7 @@ const charts = [
 ];
 
 const adapterEntries = [...new Set(charts.map(({ entry }) => entry))];
-const engineEntries = [...new Set(charts.flatMap(({ engines }) => engines))];
+const chartInternals = ['CartesianChart', 'CategoricalChart', 'PolarChart', 'RechartsWrapper'];
 const knownExports = [...adapterEntries, 'theme', 'format'].map((entry) => './' + entry);
 if (knownExports.sort().join() !== Object.keys(manifest.exports).sort().join()) {
   throw new Error('Update measurement scenarios to match package exports');
@@ -48,11 +53,12 @@ for (const { mode, selected, format } of scenarios) {
   const componentImports = selected.map(({ entry, component }) =>
     `import { ${component} } from '${packageEntry(entry)}';`
   );
-  const themeImport = selected.length
+  const usesChartTheme = selected.some((chart) => chart !== periodPlan);
+  const themeImport = usesChartTheme
     ? `import { chartThemes } from '${packageEntry('theme')}';`
     : '';
   const formatImport = format ? `import { formatNumber } from '${packageEntry('format')}';` : '';
-  const chartProps = selected.length
+  const chartProps = usesChartTheme
     ? '{ ...window.exampleProps, chartTheme: chartThemes[window.theme] }'
     : 'window.exampleProps';
   const formattedValue = format ? ', formatNumber(window.exampleProps?.value ?? 1000)' : '';
@@ -79,6 +85,7 @@ for (const { mode, selected, format } of scenarios) {
     build: { write: false, rollupOptions: { input: 'consumer' } },
   });
   const chunks = result.output.filter((output) => output.type === 'chunk');
+  const css = result.output.filter((output) => output.type === 'asset' && output.fileName.endsWith('.css'));
   const modules = new Map(
     chunks.flatMap((chunk) =>
       Object.entries(chunk.modules)
@@ -86,22 +93,24 @@ for (const { mode, selected, format } of scenarios) {
         .map(([id, module]) => [normalizePath(id), module])
     )
   );
-  const standalone = [...modules.keys()]
+  const unexpectedModules = [...modules.keys()]
     .map((id) => id.startsWith(rootPrefix) ? id.slice(rootPrefix.length) : null)
-    .filter((path) => path && !path.startsWith('lib/') && !path.startsWith('node_modules/'));
-  if (standalone.length > 0) {
-    throw new Error(`Unexpected standalone modules for ${mode}: ${standalone.join(', ')}`);
+    .filter((path) => path && !path.startsWith('node_modules/'))
+    .filter((path) => !path.startsWith('lib/') || /demo|sample/i.test(path));
+  if (unexpectedModules.length > 0) {
+    throw new Error(`Unexpected app or demo modules for ${mode}: ${unexpectedModules.join(', ')}`);
   }
 
+  const expectedCharts = [...new Set(selected.flatMap((chart) => [chart, ...(chart.dependencies ?? [])]))];
   const wrappers = adapterEntries.filter((entry) => modules.has(moduleId(entry)));
-  const expectedWrappers = [...new Set(selected.map(({ entry }) => entry))];
+  const expectedWrappers = adapterEntries.filter((entry) => expectedCharts.some((chart) => chart.entry === entry));
   if (wrappers.join() !== expectedWrappers.join()) {
     throw new Error(`Unexpected wrappers for ${mode}: ${wrappers.join(', ')}`);
   }
   const renderedCharts = charts.filter(({ entry, component }) =>
     modules.get(moduleId(entry))?.renderedExports.includes(component)
   );
-  if (renderedCharts.map(({ component }) => component).join() !== selected.map(({ component }) => component).join()) {
+  if (renderedCharts.length !== expectedCharts.length || renderedCharts.some((chart) => !expectedCharts.includes(chart))) {
     throw new Error(`Unexpected chart components for ${mode}: ${renderedCharts.map(({ component }) => component).join(', ')}`);
   }
   if (format && !modules.get(moduleId('format'))?.renderedExports.includes('formatNumber')) {
@@ -115,16 +124,21 @@ for (const { mode, selected, format } of scenarios) {
         .filter(Boolean)
     ),
   ].sort();
-  const expectedEngines = [...new Set(selected.flatMap(({ engines }) => engines))].sort();
-  const chartEngines = engines.filter((engine) => engineEntries.includes(engine));
+  const expectedEngines = [...new Set(expectedCharts.flatMap(({ engines }) => engines))].sort();
+  const chartEngines = engines.filter((engine) => !chartInternals.includes(engine));
   if (chartEngines.join() !== expectedEngines.join()) {
     throw new Error(`Unexpected chart engines for ${mode}: ${chartEngines.join(', ')}`);
+  }
+  if (selected.includes(periodPlan) && !css.some((asset) => Buffer.from(asset.source).includes('.chart-lab-plan-table'))) {
+    throw new Error(`Missing period-plan table styles for ${mode}`);
   }
 
   results.push({
     mode,
     bytes: chunks.reduce((n, chunk) => n + Buffer.byteLength(chunk.code), 0),
     gzip: chunks.reduce((n, chunk) => n + gzipSync(chunk.code).length, 0),
+    cssBytes: css.reduce((n, asset) => n + Buffer.byteLength(asset.source), 0),
+    cssGzip: css.reduce((n, asset) => n + gzipSync(asset.source).length, 0),
     wrappers,
     engines,
   });
@@ -134,10 +148,12 @@ writeFileSync(
   JSON.stringify(results, null, 2) + '\n'
 );
 console.table(
-  results.map(({ mode, bytes, gzip, wrappers }) => ({
+  results.map(({ mode, bytes, gzip, cssBytes, cssGzip, wrappers }) => ({
     mode,
     bytes,
     gzip,
+    cssBytes,
+    cssGzip,
     adapters: wrappers.length,
   }))
 );

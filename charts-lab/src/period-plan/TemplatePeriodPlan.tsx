@@ -1,6 +1,6 @@
 import type { ThemeName } from '@chart-lab/charts/theme';
 import { usePlanTemplateSamples } from '../planTemplateSamples';
-import { PeriodPlanCard, periodPlanSizes } from './PeriodPlanCard';
+import { PeriodPlanCard, periodPlanSizes } from '@chart-lab/charts/period-plan';
 import { periodPlanData, periodPlanScenarios } from './demo-data';
 
 export default function TemplatePeriodPlan({ theme }: { theme: ThemeName }) {

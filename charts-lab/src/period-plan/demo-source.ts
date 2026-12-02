@@ -1,4 +1,4 @@
-import type { PeriodPlanData } from './PeriodPlanCard';
+import type { PeriodPlanData } from '@chart-lab/charts/period-plan';
 
 export function formatPeriodPlanData(data: PeriodPlanData) {
   const rows = data.periods.map(({ id, label, actual }) =>

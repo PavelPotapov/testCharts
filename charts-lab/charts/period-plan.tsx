@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { ThemeName } from '@chart-lab/charts/theme';
-import { FocusBeside, FocusCompactBeside, FocusDetailed, type FocusData, type FocusLook } from '../bars/focus';
-import { initialPeriodPlanAppearance, type PeriodPlanAppearance } from './appearance';
+import type { ThemeName } from './theme.js';
+import { Beside, CompactBeside, Detailed, type FocusData, type FocusLook } from './internal/period-plan-layout.js';
 
 export interface PeriodPlanData {
   title: string;
@@ -16,6 +15,30 @@ export interface PeriodPlanData {
 export const periodPlanSizes = ['s', 'm', 'l'] as const;
 export type PeriodPlanSize = (typeof periodPlanSizes)[number];
 
+export interface PeriodPlanAppearance {
+  bandFill: number;
+  radius: number;
+  muted: number;
+  labels: boolean;
+}
+
+export const initialPeriodPlanAppearance: PeriodPlanAppearance = {
+  bandFill: 64,
+  radius: 8,
+  muted: 0.28,
+  labels: false,
+};
+
+export interface PeriodPlanCardProps {
+  data: PeriodPlanData;
+  size: PeriodPlanSize;
+  theme: ThemeName;
+  cardRadius?: number;
+  appearance?: Partial<PeriodPlanAppearance>;
+  selectedPeriodId?: string;
+  onSelectedPeriodChange?: (id: string) => void;
+}
+
 export function PeriodPlanCard({
   data,
   size,
@@ -29,15 +52,7 @@ export function PeriodPlanCard({
     muted = initialPeriodPlanAppearance.muted,
     labels = initialPeriodPlanAppearance.labels,
   } = {},
-}: {
-  data: PeriodPlanData;
-  size: PeriodPlanSize;
-  theme: ThemeName;
-  cardRadius?: number;
-  appearance?: Partial<PeriodPlanAppearance>;
-  selectedPeriodId?: string;
-  onSelectedPeriodChange?: (id: string) => void;
-}) {
+}: PeriodPlanCardProps) {
   const { title, year, unit, targetPerPeriod, currentPeriodId, periods, better } = data;
   const rows = useMemo(
     () => periods.map(({ id, label, actual }) => ({ id, month: label, actual })),
@@ -72,8 +87,8 @@ export function PeriodPlanCard({
     glow: 0.35,
     table: size === 'l',
   };
-  if (size === 'l') return <FocusDetailed look={look} data={focusData} selection={selection} />;
+  if (size === 'l') return <Detailed look={look} data={focusData} selection={selection} />;
   return size === 's'
-    ? <FocusCompactBeside place="under" look={look} data={focusData} selection={selection} />
-    : <FocusBeside place="right" look={look} data={focusData} selection={selection} />;
+    ? <CompactBeside place="under" look={look} data={focusData} selection={selection} />
+    : <Beside place="right" look={look} data={focusData} selection={selection} />;
 }

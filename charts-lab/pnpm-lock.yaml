@@ -8,6 +8,12 @@ importers:
 
   .:
     dependencies:
+      '@salutejs/sdds-finai':
+        specifier: 0.367.1-dev.0
+        version: 0.367.1-dev.0(@emotion/react@11.14.0(@types/react@18.3.27)(react@18.3.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@18.3.27)(react@18.3.1))(@types/react@18.3.27)(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@5.3.11(@babel/core@7.29.13)(react-dom@18.3.1(react@18.3.1))(react-is@18.3.1)(react@18.3.1))
+      '@sddsjs/sdds_finai':
+        specifier: 0.2.1
+        version: 0.2.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@5.3.11(@babel/core@7.29.13)(react-dom@18.3.1(react@18.3.1))(react-is@18.3.1)(react@18.3.1))
       react-is:
         specifier: 18.3.1
         version: 18.3.1
@@ -15,12 +21,6 @@ importers:
         specifier: 3.11.0
         version: 3.11.0(@types/react@18.3.27)(react-dom@18.3.1(react@18.3.1))(react-is@18.3.1)(react@18.3.1)(redux@5.0.1)
     devDependencies:
-      '@salutejs/sdds-finai':
-        specifier: 0.367.1-dev.0
-        version: 0.367.1-dev.0(@emotion/react@11.14.0(@types/react@18.3.27)(react@18.3.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@18.3.27)(react@18.3.1))(@types/react@18.3.27)(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@5.3.11(@babel/core@7.29.13)(react-dom@18.3.1(react@18.3.1))(react-is@18.3.1)(react@18.3.1))
-      '@sddsjs/sdds_finai':
-        specifier: 0.2.1
-        version: 0.2.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@5.3.11(@babel/core@7.29.13)(react-dom@18.3.1(react@18.3.1))(react-is@18.3.1)(react@18.3.1))
       '@types/react':
         specifier: 18.3.27
         version: 18.3.27
