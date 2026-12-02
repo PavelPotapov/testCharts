@@ -1,6 +1,7 @@
 import type { ThemeName } from '@chart-lab/charts/theme';
 import {
   PlanTemplateDetails,
+  TemplateCardRadius,
   TemplateCheckbox,
   TemplateRange,
   TemplateReset,
@@ -39,15 +40,7 @@ export default function KpiDetails({ kind, theme }: { kind: KpiKind; theme: Them
             options={kpiDatasetIds.map((id) => [id, datasets[id]] as const)}
             onChange={(dataset) => setSample((sample) => ({ ...sample, dataset }))}
           />
-          <TemplateRange
-            label="Скругление"
-            value={appearance.radius}
-            min={8}
-            max={28}
-            step={1}
-            format={(value) => `${value} px`}
-            onChange={(radius) => setAppearance({ radius })}
-          />
+          <TemplateCardRadius value={appearance.cardRadius} onChange={(cardRadius) => setAppearance({ cardRadius })} />
           <TemplateRange
             label="Свечение"
             value={appearance.glow}

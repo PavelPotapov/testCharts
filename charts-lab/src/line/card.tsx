@@ -3,6 +3,7 @@ import { formatNumber } from '@chart-lab/charts/format';
 import type { LineChartProps } from '@chart-lab/charts/line';
 import type { ThemeName } from '@chart-lab/charts/theme';
 import sdds from '@sddsjs/sdds_finai/css/sdds_finai_default.module.css';
+import { defaultCardRadius } from '../../charts/core/card-radius.js';
 import './card.css';
 
 export type LineCardSize = 's' | 'm' | 'l';
@@ -75,12 +76,13 @@ interface CardProps {
   title: string;
   year: number;
   theme: ThemeName;
+  cardRadius?: number;
   glow: string;
   solidBackground?: boolean;
   children: ReactNode;
 }
 
-function Card({ size, title, year, theme, glow, solidBackground, children }: CardProps) {
+function Card({ size, title, year, theme, cardRadius = defaultCardRadius, glow, solidBackground, children }: CardProps) {
   const gradient = `radial-gradient(120% 90% at 100% 100%, ${mix(glow, 9)} 0%, transparent 62%)`;
   const surface = solidBackground
     ? `linear-gradient(${T.card}, ${T.card}), var(--chart-surface)`
@@ -90,7 +92,7 @@ function Card({ size, title, year, theme, glow, solidBackground, children }: Car
       className={`lc-card ${sdds[theme]}`}
       data-line-theme={theme}
       data-line-size={size}
-      style={{ background: `${gradient}, ${surface}` }}
+      style={{ background: `${gradient}, ${surface}`, borderRadius: cardRadius }}
     >
       <header className="lc-head">
         <h4 title={title}>{title}</h4>
@@ -106,7 +108,7 @@ function Card({ size, title, year, theme, glow, solidBackground, children }: Car
   );
 }
 
-interface LayoutProps extends Pick<CardProps, 'size' | 'title' | 'year' | 'theme' | 'solidBackground'> {
+interface LayoutProps extends Pick<CardProps, 'size' | 'title' | 'year' | 'theme' | 'cardRadius' | 'solidBackground'> {
   short?: string;
   /** Цвет кнопки и отсвета: акцент, а у котировок цвет смысла, как у графика */
   color?: string;
@@ -118,7 +120,14 @@ interface LayoutProps extends Pick<CardProps, 'size' | 'title' | 'year' | 'theme
 }
 export function Layout(o: LayoutProps) {
   const color = o.color ?? T.accent;
-  const card = { size: o.size, year: o.year, theme: o.theme, glow: color, solidBackground: o.solidBackground };
+  const card = {
+    size: o.size,
+    year: o.year,
+    theme: o.theme,
+    cardRadius: o.cardRadius,
+    glow: color,
+    solidBackground: o.solidBackground,
+  };
   const button = <OpenButton color={color} />;
   if (o.size === 's')
     return (

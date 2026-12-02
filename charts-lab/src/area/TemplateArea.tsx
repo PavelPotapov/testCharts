@@ -7,7 +7,7 @@ import './area.css';
 
 export default function TemplateArea({ theme }: { theme: ThemeName }) {
   const { area, setArea, areaLook, setAreaLook } = usePlanTemplateSamples();
-  const { data: scenario, ...appearance } = areaLook;
+  const { data: scenario, cardRadius, ...appearance } = areaLook;
   return (
     <div className="template-example template-area-example" data-size={area.size}>
       <h3>Области</h3>
@@ -58,7 +58,7 @@ export default function TemplateArea({ theme }: { theme: ThemeName }) {
         aria-label="График с областями"
         tabIndex={0}
       >
-        <AreaDemoCard variant={area.variant} scenario={scenario} size={area.size} theme={theme} appearance={appearance} />
+        <AreaDemoCard variant={area.variant} scenario={scenario} size={area.size} theme={theme} cardRadius={cardRadius} appearance={appearance} />
       </div>
       <div className="template-actions">
         <a href="#templates-area">Размеры и настройки областей</a>

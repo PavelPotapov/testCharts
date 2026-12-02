@@ -1,7 +1,10 @@
 import type { ThemeName } from '@chart-lab/charts/theme';
+import { BaselineChangeUsage } from '../change/demo-usage';
+import { EndLabelsUsage } from '../ends/demo-usage';
 import { ForecastUsage } from '../forecast/demo-usage';
 import { getLineDatasetOptions, lineVariantOptions, lineVariantSizes, type LineVariantKind } from '../line/variant-options';
-import { PlanTemplateDetails, TemplateRange, TemplateReset, TemplateSegment, TemplateSizePreviews } from '../PlanTemplateDetails';
+import { PlanTemplateDetails, TemplateCardRadius, TemplateRange, TemplateReset, TemplateSegment, TemplateSizePreviews } from '../PlanTemplateDetails';
+import { RangeScaleUsage } from '../scale/demo-usage';
 import LineVariantPreview from './LineVariantPreview';
 import { initialLineSample, useLineSample } from './sample-settings';
 
@@ -12,7 +15,7 @@ const percent = (value: number) => Math.round(value * 100) + '%';
 
 export default function LineVariantDetails({ kind, theme }: { kind: LineVariantKind; theme: ThemeName }) {
   const { id, intro } = lineVariantOptions[kind];
-  const { sample: { dataset, look }, setSample } = useLineSample(kind);
+  const { sample: { dataset, cardRadius, look }, setSample } = useLineSample(kind);
   const datasetOptions = getLineDatasetOptions(kind);
   const setLook = <K extends keyof typeof look>(key: K, value: (typeof look)[K]) => {
     setSample((sample) => ({ ...sample, look: { ...sample.look, [key]: value } }));
@@ -29,7 +32,7 @@ export default function LineVariantDetails({ kind, theme }: { kind: LineVariantK
             options={datasetOptions}
             onChange={(dataset) => setSample((sample) => ({ ...sample, dataset }))}
           />
-          {(kind === 'change' || (kind === 'forecast' && dataset !== 'provided')) && (
+          {(kind === 'scale' || kind === 'change' || (kind === 'forecast' && dataset !== 'provided')) && (
             <TemplateSegment
               label="Сейчас"
               value={look.now}
@@ -43,12 +46,14 @@ export default function LineVariantDetails({ kind, theme }: { kind: LineVariantK
             options={curveOptions}
             onChange={(curve) => setLook('curve', curve)}
           />
-          <TemplateSegment
-            label="Когда месяцы не помещаются"
-            value={look.ticks}
-            options={tickOptions}
-            onChange={(ticks) => setLook('ticks', ticks)}
-          />
+          {dataset !== 'external' && (
+            <TemplateSegment
+              label="Когда месяцы не помещаются"
+              value={look.ticks}
+              options={tickOptions}
+              onChange={(ticks) => setLook('ticks', ticks)}
+            />
+          )}
           <TemplateRange
             label="Толщина линии"
             value={look.stroke}
@@ -80,6 +85,10 @@ export default function LineVariantDetails({ kind, theme }: { kind: LineVariantK
               />
             </>
           )}
+          <TemplateCardRadius
+            value={cardRadius}
+            onChange={(cardRadius) => setSample((sample) => ({ ...sample, cardRadius }))}
+          />
           <TemplateReset onReset={() => setSample((sample) => ({ ...initialLineSample, size: sample.size }))} />
         </>
       }
@@ -87,10 +96,15 @@ export default function LineVariantDetails({ kind, theme }: { kind: LineVariantK
       <section className="template-size-section" aria-label="Размеры шаблона" data-variant={id}>
         <TemplateSizePreviews
           sizes={lineVariantSizes}
-          render={(size) => <LineVariantPreview kind={kind} look={{ ...look, theme }} dataset={dataset} size={size} />}
+          render={(size) => (
+            <LineVariantPreview kind={kind} look={{ ...look, theme }} dataset={dataset} size={size} cardRadius={cardRadius} />
+          )}
         />
       </section>
+      {kind === 'ends' && <EndLabelsUsage />}
       {kind === 'forecast' && <ForecastUsage />}
+      {kind === 'change' && <BaselineChangeUsage />}
+      {kind === 'scale' && <RangeScaleUsage />}
     </PlanTemplateDetails>
   );
 }

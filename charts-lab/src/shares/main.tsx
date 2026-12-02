@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ThemeName } from '@chart-lab/charts/theme';
+import { TemplateCardRadius } from '../PlanTemplateDetails';
 import { VariantCards, dataKinds, initialLook, palettes, variants, type Look } from './desk';
 import './shares.css';
 
@@ -106,8 +107,9 @@ export default function SharesDetails({ theme }: { theme: ThemeName }) {
           />
           <Range label="Толщина" value={look.thick} min={4} max={20} show={px} onChange={(v) => set('thick', v)} />
           <Range label="Зазор" value={look.gap} min={0} max={8} show={px} onChange={(v) => set('gap', v)} />
-          <Range label="Скругление" value={look.round} min={0} max={1} step={0.1} show={percent} onChange={(v) => set('round', v)} />
+          <Range label="Скругление долей" value={look.round} min={0} max={1} step={0.1} show={percent} onChange={(v) => set('round', v)} />
           <Range label="Отсвет" value={look.glow} min={0} max={0.6} step={0.05} show={percent} onChange={(v) => set('glow', v)} />
+          <TemplateCardRadius value={look.cardRadius} onChange={(v) => set('cardRadius', v)} />
           <button className="sv-reset" onClick={() => setLook(initialLook)}>
             Сбросить
           </button>

@@ -66,6 +66,23 @@ export function TemplateRange({ label, value, min, max, step, format, onChange }
   );
 }
 
+export function TemplateCardRadius({ value, onChange }: {
+  value: number;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <TemplateRange
+      label="Скругление карточки"
+      value={value}
+      min={8}
+      max={28}
+      step={1}
+      format={(radius) => `${radius} px`}
+      onChange={onChange}
+    />
+  );
+}
+
 export function TemplateCheckbox({ label, checked, onChange }: {
   label: string;
   checked: boolean;

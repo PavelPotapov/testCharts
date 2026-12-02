@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { defaultCardRadius } from '../../charts/core/card-radius.js';
 import {
   initialLineAppearance,
   lineVariantKinds,
@@ -21,6 +22,7 @@ export const trendPairSizes = lineVariantSizes;
 type TrendPairSample = {
   scenario: TrendScenario;
   size: (typeof trendPairSizes)[number];
+  cardRadius: number;
   stroke: number;
   curve: 'straight' | 'smooth';
 };
@@ -28,6 +30,7 @@ type TrendPairSample = {
 export const initialTrendPairSample: TrendPairSample = {
   scenario: 'balances',
   size: 's',
+  cardRadius: defaultCardRadius,
   stroke: 2,
   curve: 'straight',
 };
@@ -49,12 +52,14 @@ function TrendPairSampleProvider({ children }: { children: ReactNode }) {
 type LineSample = {
   dataset: LineSampleDatasetId;
   size: LineCardSize;
+  cardRadius: number;
   look: Omit<LineLook, 'theme'>;
 };
 
 export const initialLineSample: LineSample = {
   dataset: 'original',
   size: 's',
+  cardRadius: defaultCardRadius,
   look: initialLineAppearance,
 };
 

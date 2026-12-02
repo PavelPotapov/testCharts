@@ -1,4 +1,4 @@
-.forecast-usage-actions {
+.template-code-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -6,7 +6,7 @@
   margin-bottom: 8px;
 }
 
-.forecast-usage-code {
+.template-code-source {
   max-width: 880px;
   margin: 0;
   padding: 14px;

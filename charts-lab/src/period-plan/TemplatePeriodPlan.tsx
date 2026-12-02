@@ -4,7 +4,8 @@ import { PeriodPlanCard, periodPlanSizes } from './PeriodPlanCard';
 import { periodPlanData, periodPlanScenarios } from './demo-data';
 
 export default function TemplatePeriodPlan({ theme }: { theme: ThemeName }) {
-  const { periodPlan: { scenario, size }, setPeriodPlan, appearance } = usePlanTemplateSamples();
+  const { periodPlan: { scenario, size }, setPeriodPlan, periodPlanLook } = usePlanTemplateSamples();
+  const { cardRadius, ...appearance } = periodPlanLook;
   return (
     <div className="template-example" data-size={size}>
       <h3>Факт по месяцам и общий план</h3>
@@ -37,7 +38,7 @@ export default function TemplatePeriodPlan({ theme }: { theme: ThemeName }) {
         </label>
       </div>
       <div className="template-sample template-plan-sample" role="region" aria-label="График факта и плана" tabIndex={0}>
-        <PeriodPlanCard key={scenario} data={periodPlanData[scenario]} size={size} theme={theme} appearance={appearance} />
+        <PeriodPlanCard key={scenario} data={periodPlanData[scenario]} size={size} theme={theme} cardRadius={cardRadius} appearance={appearance} />
       </div>
       <div className="template-actions">
         <a href="#templates-period-plan">Размеры и настройки столбцов</a>

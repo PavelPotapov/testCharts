@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import type { ThemeName } from '@chart-lab/charts/theme';
-import { PlanTemplateDetails, TemplateRange, TemplateReset, TemplateSegment, TemplateSizePreviews } from '../PlanTemplateDetails';
+import { PlanTemplateDetails, TemplateCardRadius, TemplateRange, TemplateReset, TemplateSegment, TemplateSizePreviews } from '../PlanTemplateDetails';
 import { initialAreaLook, usePlanTemplateSamples } from '../planTemplateSamples';
 import { areaSizes } from './AreaPlanCard';
 import { areaScenarios } from './demo-data';
@@ -20,7 +20,7 @@ const ranges = [
 export default function AreaDetails({ theme }: { theme: ThemeName }) {
   const { areaLook, setAreaLook } = usePlanTemplateSamples();
   const headingId = useId();
-  const { data: scenario, ...appearance } = areaLook;
+  const { data: scenario, cardRadius, ...appearance } = areaLook;
   const set = <K extends keyof typeof areaLook>(key: K, value: (typeof areaLook)[K]) =>
     setAreaLook((current) => ({ ...current, [key]: value }));
   // При смене темы или линии выбор возвращается к текущему месяцу, анимация проигрывается заново.
@@ -48,6 +48,7 @@ export default function AreaDetails({ theme }: { theme: ThemeName }) {
             ]}
             onChange={(v) => set('curve', v)}
           />
+          <TemplateCardRadius value={cardRadius} onChange={(value) => set('cardRadius', value)} />
           {ranges.map(({ key, ...range }) => (
             <TemplateRange key={key} {...range} value={appearance[key]} onChange={(value) => set(key, value)} />
           ))}
@@ -62,7 +63,7 @@ export default function AreaDetails({ theme }: { theme: ThemeName }) {
           <TemplateSizePreviews
             sizes={areaSizes}
             render={(size) => (
-              <AreaDemoCard key={chartKey} variant={id} scenario={scenario} size={size} theme={theme} appearance={appearance} />
+              <AreaDemoCard key={chartKey} variant={id} scenario={scenario} size={size} theme={theme} cardRadius={cardRadius} appearance={appearance} />
             )}
           />
         </section>

@@ -10,6 +10,7 @@ export function PeriodPlanCard({
   data,
   size,
   theme,
+  cardRadius,
   appearance: {
     bandFill = initialPeriodPlanAppearance.bandFill,
     radius = initialPeriodPlanAppearance.radius,
@@ -20,6 +21,7 @@ export function PeriodPlanCard({
   data: PeriodPlanData;
   size: PeriodPlanSize;
   theme: ThemeName;
+  cardRadius?: number;
   appearance?: Partial<PeriodPlanAppearance>;
 }) {
   const look: FocusLook = {
@@ -31,6 +33,7 @@ export function PeriodPlanCard({
     theme,
     bandFill,
     radius,
+    cardRadius,
     muted,
     glow: 0.35,
     table: size === 'l',

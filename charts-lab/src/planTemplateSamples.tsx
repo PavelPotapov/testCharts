@@ -3,14 +3,17 @@ import type { AreaSize } from './area/AreaPlanCard';
 import { areaScenarios, type AreaScenario } from './area/demo-data';
 import type { AreaVariant } from './area/focus';
 import { defaultAreaAppearance, type AreaAppearance } from './area/look';
+import { defaultCardRadius } from '../charts/core/card-radius.js';
 import { initialPeriodPlanAppearance, type PeriodPlanAppearance } from './period-plan/appearance';
 import type { PeriodPlanSize } from './period-plan/PeriodPlanCard';
 import type { periodPlanScenarios } from './period-plan/demo-data';
 
 type AreaSample = { variant: AreaVariant; size: AreaSize };
-type AreaLook = AreaAppearance & { data: AreaScenario };
-export const initialAreaLook: AreaLook = { ...defaultAreaAppearance, data: 'ok' };
+type AreaLook = AreaAppearance & { data: AreaScenario; cardRadius: number };
+export const initialAreaLook: AreaLook = { ...defaultAreaAppearance, data: 'ok', cardRadius: defaultCardRadius };
 type PeriodPlanSample = { scenario: (typeof periodPlanScenarios)[number][0]; size: PeriodPlanSize };
+type PeriodPlanLook = PeriodPlanAppearance & { cardRadius: number };
+export const initialPeriodPlanLook: PeriodPlanLook = { ...initialPeriodPlanAppearance, cardRadius: defaultCardRadius };
 
 const PlanTemplateSamples = createContext<{
   area: AreaSample;
@@ -19,8 +22,8 @@ const PlanTemplateSamples = createContext<{
   setPeriodPlan: Dispatch<SetStateAction<PeriodPlanSample>>;
   areaLook: AreaLook;
   setAreaLook: Dispatch<SetStateAction<AreaLook>>;
-  appearance: PeriodPlanAppearance;
-  setAppearance: Dispatch<SetStateAction<PeriodPlanAppearance>>;
+  periodPlanLook: PeriodPlanLook;
+  setPeriodPlanLook: Dispatch<SetStateAction<PeriodPlanLook>>;
 } | null>(null);
 
 function useSavedLook<T extends object>(key: string, defaults: T) {
@@ -47,9 +50,9 @@ export function PlanTemplateSamplesProvider({ children }: { children: ReactNode 
   const [storedAreaLook, setAreaLook] = useSavedLook('chart-area:variants', initialAreaLook);
   const areaScenario = areaScenarios.find(([id]) => id === storedAreaLook.data)?.[0] ?? initialAreaLook.data;
   const areaLook = { ...storedAreaLook, data: areaScenario };
-  const [appearance, setAppearance] = useSavedLook('chart-period-plan:appearance', initialPeriodPlanAppearance);
+  const [periodPlanLook, setPeriodPlanLook] = useSavedLook('chart-period-plan:appearance', initialPeriodPlanLook);
   return (
-    <PlanTemplateSamples.Provider value={{ area, setArea, periodPlan, setPeriodPlan, areaLook, setAreaLook, appearance, setAppearance }}>
+    <PlanTemplateSamples.Provider value={{ area, setArea, periodPlan, setPeriodPlan, areaLook, setAreaLook, periodPlanLook, setPeriodPlanLook }}>
       {children}
     </PlanTemplateSamples.Provider>
   );

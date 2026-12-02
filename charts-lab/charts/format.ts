@@ -66,3 +66,9 @@ export function periodTitle(label: unknown) {
   const month = monthIndex(label);
   return month >= 0 ? monthFull[month] : String(label ?? '');
 }
+
+/** Разворачивает только отдельное сокращение месяца, сохраняя пользовательский текст. */
+export function exactPeriodTitle(label: string) {
+  const month = monthShort.indexOf(label);
+  return month >= 0 ? monthFull[month] : label;
+}

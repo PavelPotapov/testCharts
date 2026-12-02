@@ -3,6 +3,7 @@ import { AreaChart, type AreaChartProps } from '@chart-lab/charts/area';
 import { formatNumber, formatSigned, withUnitText } from '@chart-lab/charts/format';
 import { chartColors, chartThemes, type ThemeName } from '@chart-lab/charts/theme';
 import sdds from '@sddsjs/sdds_finai/css/sdds_finai_default.module.css';
+import { defaultCardRadius } from '../../charts/core/card-radius.js';
 import { defaultAreaAppearance, type AreaAppearance } from './look';
 import { buildGapRows, buildPaceRows, type GapAreaData, type PaceAreaData } from '../../charts/core/area-plan';
 import './card.css';
@@ -14,6 +15,7 @@ export type AreaSize = (typeof areaSizes)[number];
 interface AreaCardOptions {
   size: AreaSize;
   theme: ThemeName;
+  cardRadius?: number;
   appearance?: Partial<AreaAppearance>;
   motion?: boolean;
 }
@@ -52,6 +54,7 @@ function comparisonTone(value: number, formatted: string): Tone {
 function AreaCard<Period extends AreaPeriod>({
   size,
   theme,
+  cardRadius = defaultCardRadius,
   appearance,
   motion = true,
   title,
@@ -81,6 +84,7 @@ function AreaCard<Period extends AreaPeriod>({
   const { value, status, detail, compactStatus = status, tone } = readout(selected);
   const { glow, curve, stroke, fill } = { ...defaultAreaAppearance, ...appearance };
   const style = {
+    borderRadius: cardRadius,
     '--area-accent': chartColors(theme, true).actual,
     '--area-glow': `${Math.round(glow * 26)}%`,
   } as CSSProperties;
