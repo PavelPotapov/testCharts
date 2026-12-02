@@ -1,9 +1,9 @@
 import { forecastDatasets } from '../line/variant-data';
-import { lineVariantOptions, type LineSampleDatasetId } from '../line/variant-options';
+import { lineVariantOptions, type ForecastDatasetId } from '../line/variant-options';
 import type { ForecastData } from './ForecastCard';
 import { providedForecastData } from './demo-provided';
 
-export function getForecastDemoData(dataset: LineSampleDatasetId, now: number): ForecastData {
+export function getForecastDemoData(dataset: ForecastDatasetId, now: number): ForecastData {
   if (dataset === 'provided') return providedForecastData;
 
   const sample = forecastDatasets[dataset];

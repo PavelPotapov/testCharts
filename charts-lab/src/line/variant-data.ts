@@ -5,13 +5,6 @@ type ThroughNovember = [
   number, number, number, number, number,
 ];
 
-interface ChannelSample {
-  unit: string;
-  shortTitle: string;
-  shareLabel: string;
-  series: { key: string; label: string; values: ThroughNovember }[];
-}
-
 interface MonthlySample {
   unit: string;
   label: string;
@@ -21,31 +14,6 @@ interface MonthlySample {
 interface ForecastSample extends MonthlySample {
   plan: [...ThroughNovember, number];
 }
-
-export const channelDatasets = {
-  original: {
-    unit: 'млн ₽',
-    shortTitle: 'По каналам',
-    shareLabel: 'всех продаж',
-    series: [
-      { key: 'retail', label: 'Розница', values: [22, 24, 23, 26, 25, 28, 27, 26, 30, 31, 33] },
-      { key: 'business', label: 'Бизнес', values: [14, 15, 15, 16, 17, 18, 17, 17, 19, 21, 22] },
-      { key: 'online', label: 'Онлайн', values: [7, 9, 10, 11, 11, 13, 13, 14, 16, 17, 19] },
-      { key: 'partners', label: 'Партнёры', values: [9, 10, 9, 10, 8, 11, 9, 7, 9, 10, 10] },
-    ],
-  },
-  alternate: {
-    unit: 'тыс. шт.',
-    shortTitle: 'Платежи',
-    shareLabel: 'всех платежей',
-    series: [
-      { key: 'app', label: 'Приложение', values: [74, 81, 93, 91, 103, 116, 113, 127, 132, 145, 153] },
-      { key: 'web', label: 'Веб', values: [62, 64, 59, 65, 66, 71, 68, 61, 64, 70, 72] },
-      { key: 'atm', label: 'Банкоматы', values: [31, 29, 33, 38, 35, 33, 37, 36, 36, 39, 38] },
-      { key: 'branch', label: 'Офисы', values: [35, 33, 36, 32, 29, 28, 29, 27, 26, 27, 26] },
-    ],
-  },
-} satisfies Record<LineDatasetId, ChannelSample>;
 
 export const forecastDatasets = {
   original: {
