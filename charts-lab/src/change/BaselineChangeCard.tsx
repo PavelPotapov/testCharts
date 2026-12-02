@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { formatNumber, formatSigned, periodTitle, shortMonthLabel } from '@chart-lab/charts/format';
 import { LineChart, type LineChartProps } from '@chart-lab/charts/line';
 import type { ThemeName } from '@chart-lab/charts/theme';
 import { buildBaselineChangeRows, compareToJanuary, type BaselineMonth } from '../../charts/core/baseline-change.js';
 import { lineCardChartProps, type LineCardAppearance } from '../line/appearance';
 import { Big, Layout, NB, T, Tone, capStyle, pctText, smallStyle, type LineCardSize } from '../line/card';
+import { useReportMonth } from '../line/useReportMonth';
 
 export interface BaselineChangeData {
   title: string;
@@ -35,15 +36,7 @@ export function BaselineChangeCard({ data, theme, size = 's', currentMonth, appe
   const series = useMemo<LineChartProps['series']>(() => [{ key: 'value', label, color: T.accent }], [label]);
 
   const currentIndex = rows.length - 1;
-  const [pick, setPick] = useState<{ year: number; hovered?: number; pinned?: number }>({ year });
-  const active = pick.year === year ? pick : { year };
-  const withinWindow = (index?: number) => index !== undefined && index <= currentIndex ? index : undefined;
-  const hovered = withinWindow(active.hovered);
-  const pinned = withinWindow(active.pinned);
-  // Сброс сразу при смене года или окна, чтобы старый выбор не вернулся при расширении.
-  if (pick.year !== year || pick.hovered !== hovered || pick.pinned !== pinned) setPick({ year, hovered, pinned });
-
-  const selectedIndex = hovered ?? pinned ?? currentIndex;
+  const { selectedIndex, onHover, onSelect } = useReportMonth(year, currentIndex);
   const selected = rows[selectedIndex];
   const january = rows[0]?.value ?? null;
   const value = selected?.value ?? null;
@@ -83,8 +76,8 @@ export function BaselineChangeCard({ data, theme, size = 's', currentMonth, appe
           {...lineCardChartProps(theme, appearance, motion)}
           currentIndex={currentIndex}
           selectedIndex={selectedIndex}
-          onHover={(index) => setPick((previous) => ({ ...previous, hovered: index }))}
-          onSelect={(_row, index) => setPick((previous) => ({ ...previous, pinned: index }))}
+          onHover={onHover}
+          onSelect={onSelect}
           selectedMark="dot"
           isolatedDots
           valuePad={[0.35, 0.08]}

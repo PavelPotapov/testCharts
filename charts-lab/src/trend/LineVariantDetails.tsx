@@ -4,6 +4,7 @@ import { EndLabelsUsage } from '../ends/demo-usage';
 import { ForecastUsage } from '../forecast/demo-usage';
 import { getLineDatasetOptions, lineVariantOptions, lineVariantSizes, type LineVariantKind } from '../line/variant-options';
 import { PlanTemplateDetails, TemplateRange, TemplateReset, TemplateSegment, TemplateSizePreviews } from '../PlanTemplateDetails';
+import { RangeScaleUsage } from '../scale/demo-usage';
 import LineVariantPreview from './LineVariantPreview';
 import { initialLineSample, useLineSample } from './sample-settings';
 
@@ -31,7 +32,7 @@ export default function LineVariantDetails({ kind, theme }: { kind: LineVariantK
             options={datasetOptions}
             onChange={(dataset) => setSample((sample) => ({ ...sample, dataset }))}
           />
-          {(kind === 'change' || (kind === 'forecast' && dataset !== 'provided')) && (
+          {(kind === 'scale' || kind === 'change' || (kind === 'forecast' && dataset !== 'provided')) && (
             <TemplateSegment
               label="Сейчас"
               value={look.now}
@@ -97,6 +98,7 @@ export default function LineVariantDetails({ kind, theme }: { kind: LineVariantK
       {kind === 'ends' && <EndLabelsUsage />}
       {kind === 'forecast' && <ForecastUsage />}
       {kind === 'change' && <BaselineChangeUsage />}
+      {kind === 'scale' && <RangeScaleUsage />}
     </PlanTemplateDetails>
   );
 }
