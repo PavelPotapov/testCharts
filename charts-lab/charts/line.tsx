@@ -78,6 +78,8 @@ export interface LineChartProps
   /** Выбранный период: на нём точка, подпись в плашке. Щелчок по графику вызывает onSelect. */
   selectedIndex?: number;
   onSelect?: (row: Row, index: number) => void;
+  /** В режиме выбора по полосам разрешает наведение и выбор периодов после currentIndex. */
+  selectFuturePeriods?: boolean;
   selectedMark?: LineSelectedMark;
   /** Подпись выбранного периода на оси в цветной плашке */
   labelChip?: boolean;
@@ -195,7 +197,8 @@ interface TickInfo {
   labels: string[];
   endSeries?: boolean;
   reverse?: boolean;
-  onTickHover?: (index: number) => void;
+  lastSelectable?: number;
+  onTickHover?: (index: number | undefined) => void;
   onTickSelect?: (index: number) => void;
 }
 const TickContext = createContext<TickInfo | null>(null);
@@ -234,11 +237,14 @@ function FocusTick(props: TickProps) {
   const selX = sel != null ? Math.min(right - selHalf, Math.max(left + selHalf, center(sel))) : 0;
   const cur = info.current;
   const y = ty + 13;
+  const selectable = info.lastSelectable == null || index <= info.lastSelectable;
   const word = (text: string, x: number, anchor: 'middle' | 'start', color: string, bold: boolean, full?: string) => (
     <text x={x} y={y} dy="0.35em" textAnchor={anchor} fontSize={fs} fill={color} fontWeight={bold ? 600 : undefined}
-      pointerEvents={info.onTickHover || info.onTickSelect ? 'bounding-box' : undefined}
-      onMouseEnter={info.onTickHover && (() => info.onTickHover?.(index))}
-      onClick={info.onTickSelect && (() => info.onTickSelect?.(index))}>
+      pointerEvents={selectable && (info.onTickHover || info.onTickSelect) ? 'bounding-box' : undefined}
+      style={selectable && info.onTickSelect ? pointer : undefined}
+      onMouseEnter={selectable && info.onTickHover ? () => info.onTickHover?.(index) : undefined}
+      onMouseLeave={selectable && info.lastSelectable != null && info.onTickHover ? () => info.onTickHover?.(undefined) : undefined}
+      onClick={selectable && info.onTickSelect ? () => info.onTickSelect?.(index) : undefined}>
       {full && <title>{full}</title>}{text}
     </text>
   );
@@ -294,14 +300,14 @@ const renderFocusTick = (props: TickProps) => <FocusTick {...props} />;
 
 // The plot and its date labels share the same category bands, including when
 // the dashboard scales the widget. Native SVG hit testing handles that scale.
-function PeriodHits({ data: rows, onHover, onSelect, reverse }: Pick<LineChartProps, 'data' | 'onHover' | 'onSelect'> & { reverse?: boolean }) {
+function PeriodHits({ data: rows, onHover, onSelect, reverse, lastSelectable }: Pick<LineChartProps, 'data' | 'onHover' | 'onSelect'> & { reverse?: boolean; lastSelectable?: number }) {
   const plot = usePlotArea();
   const height = useChartHeight();
   if (!plot || !height || !rows.length) return null;
   const band = plot.width / rows.length;
   return (
     <g style={{ cursor: 'pointer' }} onMouseLeave={() => onHover?.(undefined)}>
-      {rows.map((row, i) => (
+      {rows.map((row, i) => (lastSelectable == null || i <= lastSelectable) && (
         <rect key={i} x={plot.x + (reverse ? rows.length - 1 - i : i) * band} y={plot.y} width={band} height={height - plot.y}
           fill="transparent" onMouseEnter={() => onHover?.(i)} onClick={() => onSelect?.(row, i)} />
       ))}
@@ -617,6 +623,7 @@ export function LineChart({
   isolatedDots = false,
   selectedIndex,
   onSelect,
+  selectFuturePeriods = true,
   selectedMark = 'dot',
   labelChip = false,
   currentIndex,
@@ -715,6 +722,7 @@ export function LineChart({
   // Подписи периодов на оси: что выбрано и что текущее, через контекст
   const fontSize = axes?.fontSize ?? 12;
   const periodHits = focus && !onHighlight && !!(onHover || onSelect);
+  const lastSelectable = periodHits && hasCurrent && !selectFuturePeriods ? currentIndex : undefined;
   // Квартальная подпись объединяет несколько месяцев. В этой области месяц выбирается по координате.
   const longest = useMemo(
     () => data.reduce((n, row) => Math.max(n, String(row[categoryKey] ?? '').length), 1),
@@ -749,11 +757,12 @@ export function LineChart({
       labels: periodLabels,
       endSeries: !!seriesLabels,
       reverse: !!seriesLabels && axes?.reverseX,
+      lastSelectable,
       onTickHover: selectableTicks ? onHover : undefined,
       onTickSelect: selectableTicks && onSelect ? (i) => onSelect(data[i], i) : undefined,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [selected, hasCurrent, currentIndex, labelChip, accent, ink, styles.bandFill, fontSize, longest, data.length, periodLabels, tickEvery, quarterTicks, seriesLabels, axes?.reverseX, selectableTicks, onHover, onSelect]
+    [selected, hasCurrent, currentIndex, labelChip, accent, ink, styles.bandFill, fontSize, longest, data.length, periodLabels, tickEvery, quarterTicks, seriesLabels, axes?.reverseX, selectableTicks, lastSelectable, onHover, onSelect]
   );
   const plans = useMemo(
     () => data.map((row) => planAt(row)),
@@ -895,7 +904,9 @@ export function LineChart({
     if (!Number.isFinite(lo)) return [0, 1];
     const span = hi - lo || Math.abs(hi) || 1;
     const [padLo, padHi] = valuePad ?? [0.08, 0.08];
-    return [lo - span * padLo, hi + span * padHi];
+    const paddedLo = Math.max(-Number.MAX_VALUE, lo - span * padLo);
+    const paddedHi = Math.min(Number.MAX_VALUE, hi + span * padHi);
+    return Number.isFinite(paddedHi - paddedLo) ? [paddedLo, paddedHi] : [lo, hi];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, series.map((s) => s.key).join(), target?.value, baseline?.value, valuePad?.[0], valuePad?.[1]]);
   const valueDomain = useMemo(() => (focus ? [low, high] : ['auto', 'auto']), [focus, low, high]);
@@ -969,6 +980,13 @@ export function LineChart({
     [range?.lo]
   );
 
+  if (rangeLines && !Number.isFinite(high - low)) {
+    return (
+      <Frame title={title} height={height} chartTheme={chartTheme}>
+        <span>Диапазон значений слишком велик для шкалы</span>
+      </Frame>
+    );
+  }
   return (
     <Frame
       title={title}
@@ -987,7 +1005,7 @@ export function LineChart({
         data={chartRows}
         margin={chartMargin}
         aria-label={title}
-        style={onSelect ? pointer : undefined}
+        style={onSelect && lastSelectable == null ? pointer : undefined}
         onClick={periodHits ? undefined : onSelect ? handleClick : onHover ? handleMove : undefined}
         onMouseMove={onHover && !periodHits ? handleMove : undefined}
         onMouseLeave={onHover || onHighlight ? handleLeave : undefined}
@@ -1282,7 +1300,7 @@ export function LineChart({
         )}
         {periodHits && (
           <ZIndexLayer zIndex={DefaultZIndexes.label + (selectableTicks ? -1 : 1)}>
-            <PeriodHits data={data} reverse={axes?.reverseX} onHover={onHover} onSelect={onSelect} />
+            <PeriodHits data={data} reverse={axes?.reverseX} lastSelectable={lastSelectable} onHover={onHover} onSelect={onSelect} />
           </ZIndexLayer>
         )}
       </Chart>
