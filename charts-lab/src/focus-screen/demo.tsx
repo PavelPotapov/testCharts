@@ -1,7 +1,7 @@
 import { kpiLinearPace } from '@chart-lab/charts/kpi';
 import type { ThemeName } from '@chart-lab/charts/theme';
 import { initialLook as lineLook } from '../line/variant-options';
-import { QuotesCard } from '../line/variants';
+import { BaselineChangeExample } from '../change/BaselineChangeExample';
 import { ForecastExample } from '../forecast/ForecastExample';
 import { GapAreaCard, PaceAreaCard } from '../area/AreaPlanCard';
 import { areaDemoData } from '../area/demo-data';
@@ -95,7 +95,7 @@ export function focusDemoWidgets(theme: ThemeName): FocusWidget[] {
     { key: 'area-l', size: 'l', card: <PaceAreaCard data={paceArea} theme={theme} size="l" motion={areaMotion} wholeDeviation /> },
     { key: 'shares-m2', size: 'm', card: <Mosaic theme={theme} /> },
     { key: 'ring-m2', size: 'm', card: <CompositionRingCard data={expenses} size="m" theme={theme} layout="list" /> },
-    { key: 'line-s2', size: 's', card: <QuotesCard look={{ ...lineLook, theme }} size="s" /> },
+    { key: 'line-s2', size: 's', card: <BaselineChangeExample look={{ ...lineLook, theme }} size="s" /> },
   ];
 }
 

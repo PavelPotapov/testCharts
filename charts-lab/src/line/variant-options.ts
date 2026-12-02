@@ -28,7 +28,7 @@ export const lineVariantOptions = {
     href: '#templates-line-change',
     settings: 'Размеры и настройки изменения',
     intro: 'Цвет линии показывает, выше или ниже января находится значение.',
-    datasets: { original: 'Продажи', alternate: 'Объём переводов' },
+    datasets: { original: 'Продажи', alternate: 'Объём переводов', operating: 'Операционный результат' },
   },
   scale: {
     id: 'range-data',
@@ -47,7 +47,8 @@ export const lineVariantSizes = ['s', 'm', 'l'] as const;
 export type LineDatasetId = (typeof lineDatasetIds)[number];
 export type EndLabelsDatasetId = keyof typeof lineVariantOptions.ends.datasets;
 export type ForecastDatasetId = keyof typeof lineVariantOptions.forecast.datasets;
-export type LineSampleDatasetId = EndLabelsDatasetId | ForecastDatasetId;
+export type BaselineChangeDatasetId = keyof typeof lineVariantOptions.change.datasets;
+export type LineSampleDatasetId = EndLabelsDatasetId | ForecastDatasetId | BaselineChangeDatasetId;
 export type LineCardSize = (typeof lineVariantSizes)[number];
 
 export function getLineDatasetOptions(kind: LineVariantKind): (readonly [LineSampleDatasetId, string])[] {
@@ -55,6 +56,7 @@ export function getLineDatasetOptions(kind: LineVariantKind): (readonly [LineSam
   const options = lineDatasetIds.map((id) => [id, datasets[id]] as const);
   if (kind === 'ends') return [...options, ['external', lineVariantOptions.ends.datasets.external]];
   if (kind === 'forecast') return [...options, ['provided', lineVariantOptions.forecast.datasets.provided]];
+  if (kind === 'change') return [...options, ['operating', lineVariantOptions.change.datasets.operating]];
   return options;
 }
 

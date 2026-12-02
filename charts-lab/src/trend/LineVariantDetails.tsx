@@ -1,4 +1,5 @@
 import type { ThemeName } from '@chart-lab/charts/theme';
+import { BaselineChangeUsage } from '../change/demo-usage';
 import { EndLabelsUsage } from '../ends/demo-usage';
 import { ForecastUsage } from '../forecast/demo-usage';
 import { getLineDatasetOptions, lineVariantOptions, lineVariantSizes, type LineVariantKind } from '../line/variant-options';
@@ -95,6 +96,7 @@ export default function LineVariantDetails({ kind, theme }: { kind: LineVariantK
       </section>
       {kind === 'ends' && <EndLabelsUsage />}
       {kind === 'forecast' && <ForecastUsage />}
+      {kind === 'change' && <BaselineChangeUsage />}
     </PlanTemplateDetails>
   );
 }
