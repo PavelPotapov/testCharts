@@ -11,9 +11,11 @@ import {
   RechartsThemeProvider,
   ResponsiveContainer,
   useChartWidth,
+  useActiveTooltipCoordinate,
   useActiveTooltipLabel,
   usePlotArea,
   useRechartsTheme,
+  useXAxisTicks,
   type RechartsTheme,
 } from 'recharts';
 
@@ -404,13 +406,28 @@ function PeriodTick(props: TickProps) {
   const info = useContext(PeriodContext);
   const plot = usePlotArea();
   const chartWidth = useChartWidth();
-  const active = useActiveTooltipLabel();
+  const activeLabel = useActiveTooltipLabel();
+  const activeX = useActiveTooltipCoordinate()?.x;
+  const ticks = useXAxisTicks();
   if (!info) return null;
   const index = Number(props.index ?? props.payload?.index ?? 0);
   const width = plot?.width ?? 0;
   const count = info.labels.length;
   const spacing = info.band ? width / Math.max(1, count) : width / Math.max(1, count - 1);
-  const hoverAt = active != null ? info.labels.indexOf(String(active)) : -1;
+  const hovered = activeLabel == null ? undefined : String(activeLabel);
+  let hoverAt = hovered == null ? -1 : info.labels.indexOf(hovered);
+  if (hovered != null && hoverAt >= 0 && activeX != null && info.labels.lastIndexOf(hovered) !== hoverAt) {
+    // У одинаковых подписей позиция подсказки указывает на нужный период.
+    let nearest = Infinity;
+    ticks?.forEach((tick, tickIndex) => {
+      const at = tick.index ?? tickIndex;
+      const distance = Math.abs(tick.coordinate - activeX);
+      if (info.labels[at] === hovered && distance < nearest) {
+        nearest = distance;
+        hoverAt = at;
+      }
+    });
+  }
   const layout = periodLayout({
     labels: info.labels,
     spacing,

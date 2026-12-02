@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Tooltip as TooltipBeta } from '@salutejs/sdds-finai/beta';
 import sdds from '@sddsjs/sdds_finai/css/sdds_finai_default.module.css';
 import { BarChart, categoryAt, previousMonth, rowOfCategory, type BarChartProps, type HatchStyle } from '@chart-lab/charts/bar';
@@ -113,6 +113,14 @@ export interface FocusData {
   /** Текущий период, подпись категории («ноя»). Без него текущий это последний с фактом. */
   current?: string;
 }
+
+interface FocusSelection {
+  /** Идентификатор текущего периода в поле id строки. */
+  currentPeriodId: string;
+  selectedPeriodId?: string;
+  onSelectedPeriodChange: (id: string) => void;
+}
+
 // Демо на 25.11.2026: ноябрь текущий, у декабря факта ещё нет
 export const demoFocus: FocusData = {
   title: 'Продажи',
@@ -152,7 +160,7 @@ const toneColor = (c: (typeof ink)['light'], t: Tone) =>
 const mix = (color: string, pct: number) =>
   `color-mix(in oklch, ${color} ${Math.round(pct)}%, transparent)`;
 
-function useFocus(data: FocusData, visibleCount?: number) {
+function useFocus(look: FocusLook, data: FocusData, visibleCount?: number, selection?: FocusSelection) {
   const allRows = data.rows;
   const key = data.categoryKey ?? 'month';
   const vk = data.valueKey ?? 'actual';
@@ -161,7 +169,9 @@ function useFocus(data: FocusData, visibleCount?: number) {
     return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
   };
   const currentLabel = data.current?.toLowerCase();
-  let current = currentLabel == null ? -1 : allRows.findIndex((r) => String(r[key]).toLowerCase() === currentLabel);
+  let current = selection
+    ? rowOfCategory(allRows, 'id', selection.currentPeriodId) ?? -1
+    : currentLabel == null ? -1 : allRows.findIndex((r) => String(r[key]).toLowerCase() === currentLabel);
   if (current < 0) {
     for (let i = allRows.length - 1; i >= 0; i--) {
       if (actualOf(allRows[i]) == null) continue;
@@ -169,28 +179,52 @@ function useFocus(data: FocusData, visibleCount?: number) {
       break;
     }
   }
-  const start = visibleCount == null ? 0 : Math.max(0, Math.min(allRows.length - visibleCount, current));
+  const [pickedPeriod, setPickedPeriod] = useState<string | number>();
+  const pickedAt = selection
+    ? rowOfCategory(allRows, 'id', selection.selectedPeriodId)
+    : rowOfCategory(allRows, key, pickedPeriod);
+  useLayoutEffect(() => {
+    if (!selection && pickedPeriod != null && pickedAt == null) setPickedPeriod(undefined);
+  }, [selection, pickedPeriod, pickedAt]);
+  let start = 0;
+  if (visibleCount != null) {
+    start = Math.max(0, Math.min(allRows.length - visibleCount, current));
+    if (selection && pickedAt != null) {
+      // Сдвигаем окно ровно настолько, чтобы внешний выбор был виден.
+      start = Math.min(start, pickedAt);
+      start = Math.max(start, pickedAt - visibleCount + 1);
+    }
+  }
   const rows = useMemo(
     () => visibleCount == null ? allRows : allRows.slice(start, start + visibleCount),
     [allRows, start, visibleCount],
   );
   const currentIdx = current - start;
-  const [pickedPeriod, setPickedPeriod] = useState<string | number>();
-  const pick = (index: number) => setPickedPeriod(categoryAt(rows, key, index));
-  const pickedAt = rowOfCategory(allRows, key, pickedPeriod);
-  useLayoutEffect(() => {
-    if (pickedPeriod != null && pickedAt == null) setPickedPeriod(undefined);
-  }, [pickedPeriod, pickedAt]);
   const pickedIndex = pickedAt == null ? -1 : pickedAt - start;
   const hasPicked = pickedIndex >= 0 && pickedIndex < rows.length;
-  // Над линией плана не нашлось места: подпись «План 70» показываем в шапке
-  const [planNoRoom, setPlanNoRoom] = useState(false);
+  const { title, year, plan } = data;
+  const { labels, plan: planPlace } = look;
+  const planLayout = useMemo(
+    () => ({ rows, title, year, plan, labels, planPlace }),
+    [rows, title, year, plan, labels, planPlace],
+  );
+  // Фиксируем запасное место подписи, так как её перенос в шапку меняет высоту графика.
+  const [planFallback, setPlanFallback] = useState<typeof planLayout>();
+  const reportPlanNoRoom = useCallback(() => setPlanFallback(planLayout), [planLayout]);
   const index = hasPicked ? pickedIndex : Math.max(0, currentIdx);
+  const pickAbsolute = (at: number) => {
+    if (selection) {
+      const id = allRows[at]?.id;
+      if (typeof id === 'string' && id !== selection.selectedPeriodId) selection.onSelectedPeriodChange(id);
+    } else {
+      setPickedPeriod(categoryAt(allRows, key, at));
+    }
+  };
   const row = rows[index];
   const actual = actualOf(row);
   const hasValue = actual != null;
   const value = actual ?? 0;
-  const prev = previousMonth(allRows, row, key);
+  const prev = selection ? allRows[start + index - 1] : previousMonth(allRows, row, key);
   const before = actualOf(prev);
   const label = String(row?.[key] ?? '');
   const prevLabel = prev ? String(prev[key]) : '';
@@ -200,21 +234,22 @@ function useFocus(data: FocusData, visibleCount?: number) {
   const m = monthOf(label);
   const pm = monthOf(prevLabel);
   const diff = actual != null && before != null ? actual - before : undefined;
-  const plan = data.plan;
+  const planDiff = plan != null && hasValue ? value - plan : undefined;
   const done = plan != null && plan !== 0 && actual != null ? Math.round((actual / plan) * 100) : undefined;
   return {
     rows,
     index,
-    pick,
+    pick: (at: number) => pickAbsolute(start + at),
     hasPicked,
     currentIdx,
-    planNoRoom,
-    setPlanNoRoom,
+    hasCurrent: current >= 0,
+    planNoRoom: planFallback === planLayout,
+    reportPlanNoRoom,
     isCurrent: index === currentIdx,
-    isFuture: currentIdx >= 0 && index > currentIdx && !hasValue,
+    isFuture: current >= 0 && index > currentIdx && !hasValue,
     hasValue,
-    planDiff: plan != null && hasValue ? value - plan : undefined,
-    goCurrent: () => pick(currentIdx),
+    planDiff,
+    goCurrent: () => pickAbsolute(current),
     row,
     value,
     diff,
@@ -226,7 +261,9 @@ function useFocus(data: FocusData, visibleCount?: number) {
     periodShort: m >= 0 ? fullMonths[m] : label,
     toPrev: !prev ? '' : nb(pm >= 0 ? `к ${toMonths[pm]}` : `к ${prevLabel}`),
     changeTone: toneOf(diff, data.better),
-    planTone: plan == null ? ('neutral' as Tone) : toneOf(value - plan, data.better ?? 'up'),
+    planTone: selection
+      ? toneOf(planDiff, data.better)
+      : toneOf(plan == null ? undefined : value - plan, data.better ?? 'up'),
   };
 }
 type Focus = ReturnType<typeof useFocus>;
@@ -559,7 +596,7 @@ function PeriodLine({
       <span>
         {nb((compact ? f.periodShort : f.period) + (fade && f.isCurrent ? (compact ? ', текущий' : ', текущий месяц') : ''))}
       </span>
-      {!f.isCurrent && f.currentIdx >= 0 && (
+      {!f.isCurrent && f.hasCurrent && (
         <button
           type="button"
           onClick={f.goCurrent}
@@ -616,8 +653,8 @@ function Bars({
   // Пропуск в прошлом остаётся пустым, штриховка только у будущего
   const withGhost = useMemo(() => rows.map((r, i) => ({
     ...r,
-    [ghostKey]: r[vk] == null && f.currentIdx >= 0 && i > f.currentIdx ? f.plan ?? null : null,
-  })), [rows, vk, ghostKey, f.currentIdx, f.plan]);
+    [ghostKey]: r[vk] == null && f.hasCurrent && i > f.currentIdx ? f.plan ?? null : null,
+  })), [rows, vk, ghostKey, f.hasCurrent, f.currentIdx, f.plan]);
   const mark = look.current ?? 'bold';
   return (
     <BarChart
@@ -663,9 +700,9 @@ function Bars({
           ? {
               value: f.plan,
               label: 'План',
-              place: look.plan ?? 'above',
+              place: f.planNoRoom ? 'line' : look.plan ?? 'above',
               fallback: 'line',
-              onNoRoom: () => f.setPlanNoRoom(true),
+              onNoRoom: f.reportPlanNoRoom,
             }
           : undefined
       }
@@ -724,7 +761,7 @@ function Value({ look, f, size = 40 }: { look: FocusLook; f: Focus; size?: numbe
 
 // 1. Строкой: число и сведения о месяце в одну строку, столбцы до низа
 function Stack({ look, data = demoFocus }: { look: FocusLook; data?: FocusData }) {
-  const f = useFocus(data);
+  const f = useFocus(look, data);
   return (
     <Shell look={look} width={510} height={250}>
       <Head look={look} title={data.title} plan={data.plan} planInHead={f.planNoRoom} chip={data.year} />
@@ -745,7 +782,7 @@ function Stack({ look, data = demoFocus }: { look: FocusLook; data?: FocusData }
 
 // 2. Число слева, столбцы справа во всю высоту
 function Split({ look, data = demoFocus }: { look: FocusLook; data?: FocusData }) {
-  const f = useFocus(data);
+  const f = useFocus(look, data);
   return (
     <Shell look={look} width={510} height={250}>
       <div style={{ display: 'flex', gap: 12, flex: 1 }}>
@@ -780,13 +817,15 @@ function Split({ look, data = demoFocus }: { look: FocusLook; data?: FocusData }
 function Detailed({
   look,
   data = demoFocus,
+  selection,
   table,
 }: {
   look: FocusLook;
   data?: FocusData;
+  selection?: FocusSelection;
   table?: (f: FocusState) => ReactNode;
 }) {
-  const f = useFocus(data);
+  const f = useFocus(look, data, undefined, selection);
   return (
     <Shell look={look} width={510} height={510}>
       <Head look={look} title={data.title} plan={data.plan} planInHead={f.planNoRoom} chip={data.year} />
@@ -806,7 +845,7 @@ function Detailed({
 
 // 4. Компактная в один слот: шесть месяцев, включая текущий. Месяц и процент плана справа от числа
 function Compact({ look, data = demoFocus }: { look: FocusLook; data?: FocusData }) {
-  const f = useFocus(data, 6);
+  const f = useFocus(look, data, 6);
   const foot = look.button === 'foot';
   return (
     <Shell look={look} width={250} height={250}>
@@ -931,9 +970,19 @@ function NumberRow({ look, f, end, compact = false }: { look: FocusLook; f: Focu
 }
 
 /** Карточка 510 на 250 с кнопкой рядом с графиком. */
-function Beside({ place, look: base, data = demoFocus }: { place: BesidePlace; look: FocusLook; data?: FocusData }) {
+function Beside({
+  place,
+  look: base,
+  data = demoFocus,
+  selection,
+}: {
+  place: BesidePlace;
+  look: FocusLook;
+  data?: FocusData;
+  selection?: FocusSelection;
+}) {
   const look: FocusLook = { ...base, button: 'beside' };
-  const f = useFocus(data);
+  const f = useFocus(look, data, undefined, selection);
   const c = ink[look.theme];
   const bars = (height: number) => <Bars look={look} f={f} data={data} height={height} />;
 
@@ -1074,9 +1123,19 @@ function Beside({ place, look: base, data = demoFocus }: { place: BesidePlace; l
 }
 
 /** Компактная 250 на 250 с кнопкой рядом с графиком или в строке с числом. */
-function CompactBeside({ place, look: base, data = demoFocus }: { place: BesidePlace; look: FocusLook; data?: FocusData }) {
+function CompactBeside({
+  place,
+  look: base,
+  data = demoFocus,
+  selection,
+}: {
+  place: BesidePlace;
+  look: FocusLook;
+  data?: FocusData;
+  selection?: FocusSelection;
+}) {
   const look: FocusLook = { ...base, button: 'beside' };
-  const f = useFocus(data, 6);
+  const f = useFocus(look, data, 6, selection);
   if (place === 'under')
     return (
       <Shell look={look} width={250} height={250}>

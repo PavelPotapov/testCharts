@@ -8,8 +8,8 @@
   },
   {
     "mode": "line",
-    "bytes": 631160,
-    "gzip": 188258,
+    "bytes": 631508,
+    "gzip": 188362,
     "wrappers": [
       "line"
     ],
@@ -23,8 +23,8 @@
   },
   {
     "mode": "area",
-    "bytes": 611870,
-    "gzip": 181741,
+    "bytes": 612218,
+    "gzip": 181857,
     "wrappers": [
       "area"
     ],
@@ -38,8 +38,8 @@
   },
   {
     "mode": "bar",
-    "bytes": 610921,
-    "gzip": 183052,
+    "bytes": 611411,
+    "gzip": 183215,
     "wrappers": [
       "bar"
     ],
@@ -106,8 +106,8 @@
   },
   {
     "mode": "composed",
-    "bytes": 620257,
-    "gzip": 184075,
+    "bytes": 620605,
+    "gzip": 184245,
     "wrappers": [
       "composed"
     ],
@@ -225,8 +225,8 @@
   },
   {
     "mode": "all",
-    "bytes": 875560,
-    "gzip": 255801,
+    "bytes": 876054,
+    "gzip": 255954,
     "wrappers": [
       "line",
       "area",
