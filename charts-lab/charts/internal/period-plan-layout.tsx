@@ -296,11 +296,8 @@ function Title({ look, text, inRow = false }: { look: FocusLook; text: string; i
         WebkitLineClamp: 2,
         WebkitBoxOrient: 'vertical',
         overflow: 'hidden',
-        // Слово не режется: заголовок не уже самого длинного слова, как до обрезки в две строки.
-        // С overflow hidden у элемента flex без этого минимальная ширина 0 и «Командиров / ки»
-        minWidth: 'min-content',
-        overflowWrap: 'break-word',
-        // В шапке рядом с чипом: занимает остаток строки, но не уже самого длинного слова
+        minWidth: inRow ? 0 : 'min-content',
+        overflowWrap: inRow ? 'anywhere' : 'break-word',
         ...(inRow && { flex: '1 1 0' }),
       }}
     >
@@ -378,7 +375,7 @@ function Head({
   return (
     <>
       {/* Длинное слово не помещается рядом с чипом: чип и кнопка переходят строкой ниже, справа */}
-      <header style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start', gap: '4px 8px' }}>
+      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
         <Title look={look} text={title} inRow />
         {(select || chip != null || inlineLegend || look.button === 'head') && (
           <div className="chart-lab-plan-header-controls">
