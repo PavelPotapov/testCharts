@@ -351,6 +351,7 @@ export function periodLabelStyle(label: PeriodLabel, ink?: string) {
 
 interface PeriodInfo {
   labels: string[];
+  categories: string[];
   current?: number;
   selected?: number;
   fontSize: number;
@@ -364,6 +365,7 @@ const PeriodContext = createContext<PeriodInfo | null>(null);
 export function PeriodAxis({
   data,
   categoryKey,
+  labelKey,
   current,
   selected,
   fontSize = 12,
@@ -374,6 +376,7 @@ export function PeriodAxis({
 }: {
   data: Row[];
   categoryKey: string;
+  labelKey?: string;
   current?: number;
   /** Выбранный период: жирным голубым, в кварталах встаёт вместо подписи своего квартала */
   selected?: number;
@@ -384,12 +387,16 @@ export function PeriodAxis({
   children: ReactNode;
 }) {
   const labels = useMemo(
-    () => data.map((row) => String(row[categoryKey] ?? '')),
-    [data, categoryKey]
+    () => data.map((row) => String(row[labelKey ?? categoryKey] ?? '')),
+    [data, categoryKey, labelKey]
   );
   const value = useMemo(
-    () => ({ labels, current, selected, fontSize, band, ink, offset }),
-    [labels, current, selected, fontSize, band, ink, offset]
+    () => ({
+      labels,
+      categories: labelKey == null ? labels : data.map((row) => String(row[categoryKey] ?? '')),
+      current, selected, fontSize, band, ink, offset,
+    }),
+    [labels, data, categoryKey, labelKey, current, selected, fontSize, band, ink, offset]
   );
   return <PeriodContext.Provider value={value}>{children}</PeriodContext.Provider>;
 }
@@ -415,14 +422,14 @@ function PeriodTick(props: TickProps) {
   const count = info.labels.length;
   const spacing = info.band ? width / Math.max(1, count) : width / Math.max(1, count - 1);
   const hovered = activeLabel == null ? undefined : String(activeLabel);
-  let hoverAt = hovered == null ? -1 : info.labels.indexOf(hovered);
-  if (hovered != null && hoverAt >= 0 && activeX != null && info.labels.lastIndexOf(hovered) !== hoverAt) {
+  let hoverAt = hovered == null ? -1 : info.categories.indexOf(hovered);
+  if (hovered != null && hoverAt >= 0 && activeX != null && info.categories.lastIndexOf(hovered) !== hoverAt) {
     // У одинаковых подписей позиция подсказки указывает на нужный период.
     let nearest = Infinity;
     ticks?.forEach((tick, tickIndex) => {
       const at = tick.index ?? tickIndex;
       const distance = Math.abs(tick.coordinate - activeX);
-      if (info.labels[at] === hovered && distance < nearest) {
+      if (info.categories[at] === hovered && distance < nearest) {
         nearest = distance;
         hoverAt = at;
       }

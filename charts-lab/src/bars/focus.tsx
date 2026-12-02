@@ -3,9 +3,12 @@ import {
   Bars, Beside, CompactBeside, Detailed, Fill, Foot, Head, PeriodLine, planAbove,
   PlanLine, Shell, Title, useFocus, Value,
   type BesidePlace, type ButtonPlace, type CurrentMark, type FocusData,
-  type FocusLook, type FootStyle, type PlanPlace,
+  type FocusLook as LayoutLook, type FootStyle, type PlanPlace,
 } from '../../lib/internal/period-plan-layout.js';
 import { monthly } from '../data/monthly';
+
+// Автономный стенд bars.html управляет темой всех своих примеров.
+export type FocusLook = LayoutLook & { theme: NonNullable<LayoutLook['theme']> };
 
 // Где кнопка перехода: в подвале справа, маленькая в шапке, стрелка у заголовка,
 // стрелка у заголовка только при наведении (вся карточка нажимается).
@@ -313,5 +316,5 @@ export function FocusDesk({ look }: { look: FocusLook }) {
 export { FocusBeside, FocusCompactBeside, FocusDetailed, Stack as FocusStack, Split as FocusSplit, Compact as FocusCompact, Switcher };
 export { Big as FocusBig, OpenButton as FocusButton, Fill as FocusFill, Head as FocusHead, Shell as FocusShell, focusInk, nb }
   from '../../lib/internal/period-plan-layout.js';
-export type { BesidePlace, ButtonPlace, CurrentMark, FocusData, FocusLook, FocusState, FootStyle, PlanPlace }
+export type { BesidePlace, ButtonPlace, CurrentMark, FocusData, FocusState, FootStyle, PlanPlace }
   from '../../lib/internal/period-plan-layout.js';

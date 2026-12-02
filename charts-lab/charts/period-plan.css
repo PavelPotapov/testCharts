@@ -25,6 +25,28 @@
   letter-spacing: var(--plasma-typo-body-m-bold-letter-spacing);
 }
 
+.chart-lab-plan-header-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  max-width: 100%;
+  margin-left: auto;
+}
+
+.chart-lab-plan-header-select {
+  min-width: 0;
+  max-width: 160px;
+}
+
+.chart-lab-plan-card .chart-lab-plan-action {
+  flex: none;
+}
+
+.chart-lab-plan-period {
+  overflow-wrap: anywhere;
+}
+
 .chart-lab-plan-value {
   font-family: var(--plasma-typo-h1-font-family);
   font-size: var(--plasma-typo-h1-font-size);

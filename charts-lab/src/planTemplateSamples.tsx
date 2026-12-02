@@ -7,11 +7,16 @@ import { defaultCardRadius } from '../charts/core/card-radius.js';
 import { initialPeriodPlanAppearance, type PeriodPlanAppearance } from './period-plan/appearance';
 import type { PeriodPlanSize } from '@chart-lab/charts/period-plan';
 import type { periodPlanScenarios } from './period-plan/demo-data';
+import type { PeriodPlanDemoSelection } from './period-plan/demo-external';
 
 type AreaSample = { variant: AreaVariant; size: AreaSize };
 type AreaLook = AreaAppearance & { data: AreaScenario; cardRadius: number };
 export const initialAreaLook: AreaLook = { ...defaultAreaAppearance, data: 'ok', cardRadius: defaultCardRadius };
-type PeriodPlanSample = { scenario: (typeof periodPlanScenarios)[number][0]; size: PeriodPlanSize };
+type PeriodPlanSample = {
+  scenario: (typeof periodPlanScenarios)[number][0];
+  size: PeriodPlanSize;
+  selection?: PeriodPlanDemoSelection;
+};
 type PeriodPlanLook = PeriodPlanAppearance & { cardRadius: number };
 export const initialPeriodPlanLook: PeriodPlanLook = { ...initialPeriodPlanAppearance, cardRadius: defaultCardRadius };
 

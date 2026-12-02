@@ -1,10 +1,12 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { Button, Select } from '@salutejs/sdds-finai';
 import { Tooltip as TooltipBeta } from '@salutejs/sdds-finai/beta';
 import sdds from '@sddsjs/sdds_finai/css/sdds_finai_default.module.css';
 import { BarChart, categoryAt, previousMonth, rowOfCategory, type BarChartProps, type HatchStyle } from '../bar.js';
 import { chartColors, chartThemes, type ThemeName } from '../theme.js';
 import { formatNumber, formatSigned, periodTitle, withUnitText } from '../format.js';
 import { defaultCardRadius } from '../core/card-radius.js';
+import type { PeriodPlanAction, PeriodPlanHeaderSelect } from '../period-plan.js';
 import '../period-plan.css';
 
 // «Фокус» в каркасе карточек с числами (ветка chart-cards, charts/kpi.tsx):
@@ -32,7 +34,9 @@ export interface FocusLook {
   labels?: boolean;
   current?: CurrentMark;
   hatch?: HatchStyle;
-  theme: ThemeName;
+  theme?: ThemeName;
+  headerSelect?: PeriodPlanHeaderSelect;
+  action?: PeriodPlanAction;
   bandFill: number;
   radius: number;
   cardRadius?: number;
@@ -74,6 +78,7 @@ export interface FocusData {
   plan?: number;
   unit?: string;
   year?: string | number;
+  periodLabel?: string;
   /** Больше лучше или меньше лучше. Без него цвет изменения нейтральный, как у карточек с числами. */
   better?: 'up' | 'down';
   /** Текущий период, подпись категории («ноя»). Без него текущий это последний с фактом. */
@@ -114,6 +119,9 @@ const toneColor = (c: (typeof ink)['light'], t: Tone) =>
   t === 'good' ? c.good : t === 'bad' ? c.bad : c.secondary;
 const mix = (color: string, pct: number) =>
   `color-mix(in oklch, ${color} ${Math.round(pct)}%, transparent)`;
+const accentOf = (look: FocusLook) => chartColors(look.theme ?? 'light', look.theme == null).actual;
+const hasAction = (look: FocusLook) => look.action != null || look.theme != null;
+const OverlayPortal = createContext<RefObject<HTMLElement> | undefined>(undefined);
 
 function useFocus(look: FocusLook, data: FocusData, visibleCount?: number, selection?: FocusSelection) {
   const allRows = data.rows;
@@ -157,11 +165,11 @@ function useFocus(look: FocusLook, data: FocusData, visibleCount?: number, selec
   const currentIdx = current - start;
   const pickedIndex = pickedAt == null ? -1 : pickedAt - start;
   const hasPicked = pickedIndex >= 0 && pickedIndex < rows.length;
-  const { title, year, plan } = data;
-  const { labels, plan: planPlace } = look;
+  const { title, year, periodLabel, plan } = data;
+  const { labels, plan: planPlace, headerSelect } = look;
   const planLayout = useMemo(
-    () => ({ rows, title, year, plan, labels, planPlace }),
-    [rows, title, year, plan, labels, planPlace],
+    () => ({ rows, title, year, periodLabel, plan, labels, planPlace, headerValue: headerSelect?.value }),
+    [rows, title, year, periodLabel, plan, labels, planPlace, headerSelect?.value],
   );
   // Фиксируем запасное место подписи, так как её перенос в шапку меняет высоту графика.
   const [planFallback, setPlanFallback] = useState<typeof planLayout>();
@@ -183,11 +191,13 @@ function useFocus(look: FocusLook, data: FocusData, visibleCount?: number, selec
   const before = actualOf(prev);
   const label = String(row?.[key] ?? '');
   const prevLabel = prev ? String(prev[key]) : '';
+  const fullLabel = selection && typeof row?.fullLabel === 'string' ? row.fullLabel : label;
+  const previousFullLabel = selection && typeof prev?.fullLabel === 'string' ? prev.fullLabel : prevLabel;
   // Месяц ищем без учёта регистра: по редполитике на оси «янв», в чужих данных бывает «Янв»
   const monthOf = (text: string) =>
     shortMonths.findIndex((x) => x.toLowerCase() === text.toLowerCase());
-  const m = monthOf(label);
-  const pm = monthOf(prevLabel);
+  const m = selection ? -1 : monthOf(label);
+  const pm = selection ? -1 : monthOf(prevLabel);
   const diff = actual != null && before != null ? actual - before : undefined;
   const planDiff = plan != null && hasValue ? value - plan : undefined;
   const done = plan != null && plan !== 0 && actual != null ? Math.round((actual / plan) * 100) : undefined;
@@ -212,9 +222,10 @@ function useFocus(look: FocusLook, data: FocusData, visibleCount?: number, selec
     plan,
     done,
     unit: nb(data.unit ?? unit),
-    period: m >= 0 ? `${fullMonths[m]} ${data.year ?? ''}`.trim() : label,
-    periodShort: m >= 0 ? fullMonths[m] : label,
-    toPrev: !prev ? '' : nb(pm >= 0 ? `к ${toMonths[pm]}` : `к ${prevLabel}`),
+    period: m >= 0 ? `${fullMonths[m]} ${data.year ?? ''}`.trim() : fullLabel,
+    periodShort: m >= 0 ? fullMonths[m] : fullLabel,
+    toPrev: !prev ? '' : nb(pm >= 0 ? `к ${toMonths[pm]}` : `к ${previousFullLabel}`),
+    genericPeriods: selection != null,
     changeTone: toneOf(diff, data.better),
     planTone: selection
       ? toneOf(planDiff, data.better)
@@ -239,34 +250,39 @@ function Shell({
   glowAt?: string;
   children: ReactNode;
 }) {
-  const c = ink[look.theme];
-  const accent = chartColors(look.theme, false).actual;
+  const portal = useRef<HTMLElement>(null);
+  const c = ink[look.theme ?? 'light'];
+  const accent = accentOf(look);
+  const background = hasAction(look)
+    ? `radial-gradient(120% 90% at ${glowAt}, ${mix(accent, look.glow * 26)} 0%, transparent 62%), ${c.card}`
+    : c.card;
   const style: CSSProperties = {
     boxSizing: 'border-box',
     width,
     height,
     padding: 16,
     borderRadius: look.cardRadius ?? defaultCardRadius,
-    background: `radial-gradient(120% 90% at ${glowAt}, ${mix(accent, look.glow * 26)} 0%, transparent 62%), ${c.card}`,
+    background,
     color: c.text,
     display: 'flex',
     flexDirection: 'column',
     fontVariantNumeric: 'tabular-nums',
-    overflow: 'hidden',
+    overflow: look.theme ? 'hidden' : undefined,
   };
   const linked = look.button === 'title' || look.button === 'hover';
   return (
     <article
-      className={sdds[look.theme] + ' focus-card chart-lab-plan-card' + (look.button === 'hover' ? ' focus-hover' : '')}
+      ref={portal}
+      className={['focus-card chart-lab-plan-card', look.theme && sdds[look.theme], look.button === 'hover' && 'focus-hover'].filter(Boolean).join(' ')}
       style={{ ...style, cursor: linked ? 'pointer' : undefined }}
     >
-      {children}
+      <OverlayPortal.Provider value={look.theme ? undefined : portal}>{children}</OverlayPortal.Provider>
     </article>
   );
 }
 
 function Title({ look, text, inRow = false }: { look: FocusLook; text: string; inRow?: boolean }) {
-  const accent = chartColors(look.theme, false).actual;
+  const accent = accentOf(look);
   if (!text) return <span />;
   const arrow = look.button === 'title' || look.button === 'hover';
   return (
@@ -305,7 +321,7 @@ function Title({ look, text, inRow = false }: { look: FocusLook; text: string; i
 }
 
 function SmallButton({ look }: { look: FocusLook }) {
-  const accent = chartColors(look.theme, false).actual;
+  const accent = accentOf(look);
   return (
     <span
       aria-hidden="true"
@@ -344,7 +360,9 @@ function Head({
   planBelow?: boolean;
   chip?: FocusData['year'];
 }) {
-  const c = ink[look.theme];
+  const portal = useContext(OverlayPortal);
+  const c = ink[look.theme ?? 'light'];
+  const select = look.headerSelect;
   const legend = (look.plan === 'line' || planInHead) && plan != null && (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginRight: planBelow ? 0 : 6, color: c.secondary, whiteSpace: 'nowrap' }}>
       <svg width="16" height="6" viewBox="0 0 16 6" aria-hidden="true">
@@ -362,10 +380,29 @@ function Head({
       {/* Длинное слово не помещается рядом с чипом: чип и кнопка переходят строкой ниже, справа */}
       <header style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start', gap: '4px 8px' }}>
         <Title look={look} text={title} inRow />
-        {(chip != null || inlineLegend || look.button === 'head') && (
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flex: 'none', marginLeft: 'auto' }}>
+        {(select || chip != null || inlineLegend || look.button === 'head') && (
+          <div className="chart-lab-plan-header-controls">
             {inlineLegend}
-            {chip != null && (
+            {select ? (
+              <div className="chart-lab-plan-header-select">
+                <Select
+                  label={select.label}
+                  target="button-like"
+                  size="xs"
+                  view="secondary"
+                  mode="radio"
+                  items={[...select.options]}
+                  value={select.value}
+                  onChange={select.onChange}
+                  placement="bottom"
+                  listWidth="max-content"
+                  listMaxHeight="240px"
+                  portal={portal}
+                  flip
+                  shift
+                />
+              </div>
+            ) : chip != null && (
               <span
                 style={{
                   display: 'inline-flex',
@@ -378,13 +415,13 @@ function Head({
                 }}
               >
                 {chip}
-                <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+                {look.theme && <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
                   <path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-                </svg>
+                </svg>}
               </span>
             )}
             {look.button === 'head' && <SmallButton look={look} />}
-          </span>
+          </div>
         )}
       </header>
       {planBelow && legend && <div style={{ marginTop: 2 }}>{legend}</div>}
@@ -408,13 +445,34 @@ function Big({
   return (
     <div className={size === 32 ? 'chart-lab-plan-value-compact' : 'chart-lab-plan-value'}>
       {number.format(value)}
-      <span className="chart-lab-plan-unit" style={{ marginLeft: 5, color: ink[look.theme].secondary }}>{nb(u)}</span>
+      <span className="chart-lab-plan-unit" style={{ marginLeft: 5, color: ink[look.theme ?? 'light'].secondary }}>{nb(u)}</span>
     </div>
   );
 }
 
 function OpenButton({ look }: { look: FocusLook }) {
-  const accent = chartColors(look.theme, false).actual;
+  const accent = accentOf(look);
+  const arrow = (
+    <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+  if (look.action) {
+    return (
+      <Button
+        aria-label={look.action.label}
+        className="chart-lab-plan-action"
+        contentLeft={arrow}
+        onClick={look.action.onClick}
+        pin="circle-circle"
+        size="xs"
+        square
+        type="button"
+        view="accent"
+      />
+    );
+  }
+  if (!look.theme) return null;
   return (
     <span
       aria-hidden="true"
@@ -430,9 +488,7 @@ function OpenButton({ look }: { look: FocusLook }) {
         boxShadow: `0 ${4 * 0.6}px ${20 * 0.6}px ${mix(accent, 75 * 0.6)}`,
       }}
     >
-      <svg width="14" height="14" viewBox="0 0 16 16">
-        <path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
+      {arrow}
     </span>
   );
 }
@@ -448,8 +504,8 @@ function Foot({
   extra?: ReactNode;
   short?: boolean;
 }) {
-  const c = ink[look.theme];
-  const accent = chartColors(look.theme, false).actual;
+  const c = ink[look.theme ?? 'light'];
+  const accent = accentOf(look);
   const style = look.button === 'foot' ? look.foot ?? 'text' : 'text';
   let left: ReactNode = (
     <>
@@ -527,8 +583,8 @@ function PeriodLine({
   style?: CSSProperties;
   compact?: boolean;
 }) {
-  const c = ink[look.theme];
-  const accent = chartColors(look.theme, false).actual;
+  const c = ink[look.theme ?? 'light'];
+  const accent = accentOf(look);
   const fade = look.current === 'fade';
   return (
     <p
@@ -542,8 +598,8 @@ function PeriodLine({
         ...style,
       }}
     >
-      <span>
-        {nb((compact ? f.periodShort : f.period) + (fade && f.isCurrent ? (compact ? ', текущий' : ', текущий месяц') : ''))}
+      <span className="chart-lab-plan-period">
+        {nb((compact ? f.periodShort : f.period) + (fade && f.isCurrent ? `, текущий${compact ? '' : f.genericPeriods ? ' период' : ' месяц'}` : ''))}
       </span>
       {!f.isCurrent && f.hasCurrent && (
         <button
@@ -558,7 +614,7 @@ function PeriodLine({
             cursor: 'pointer',
           }}
         >
-          {nb(compact ? 'к текущему' : 'к текущему месяцу')}
+          {nb(compact ? 'к текущему' : f.genericPeriods ? 'к текущему периоду' : 'к текущему месяцу')}
         </button>
       )}
     </p>
@@ -567,7 +623,7 @@ function PeriodLine({
 
 // Что известно о выбранном месяце: исполнение плана и отклонение, у будущего только план
 function PlanLine({ look, f, short = false }: { look: FocusLook; f: Focus; short?: boolean }) {
-  const c = ink[look.theme];
+  const c = ink[look.theme ?? 'light'];
   if (f.isFuture || !f.hasValue)
     return <span style={{ color: c.secondary }}>{nb('факта ещё нет')}</span>;
   if (f.done == null) return null;
@@ -598,7 +654,9 @@ function Bars({
   height: number;
   pill?: boolean;
 }) {
-  const colors = chartColors(look.theme, true);
+  const portal = useContext(OverlayPortal);
+  const theme = look.theme ?? 'light';
+  const colors = chartColors(theme, true);
   const { rows } = f;
   const ck = data.categoryKey ?? 'month';
   const vk = data.valueKey ?? 'actual';
@@ -611,11 +669,12 @@ function Bars({
     [ghostKey]: r[vk] == null && f.hasCurrent && i > f.currentIdx ? f.plan ?? null : null,
   })), [rows, vk, ghostKey, f.hasCurrent, f.currentIdx, f.plan]);
   const mark = look.current ?? 'bold';
-  return (
+  const chart = (
     <BarChart
       title={data.title}
       data={withGhost}
-      categoryKey={ck}
+      categoryKey={f.genericPeriods ? 'id' : ck}
+      categoryLabelKey={f.genericPeriods ? ck : undefined}
       series={[
         { key: vk, label: 'Факт', color: colors.actual },
         { key: ghostKey, label: 'План', color: colors.actual },
@@ -628,7 +687,7 @@ function Bars({
       hatch={look.hatch}
       currentIndex={f.currentIdx}
       currentMark={mark === 'fade' ? 'none' : mark === 'label' || mark === 'line' ? mark : 'bold'}
-      chartTheme={chartThemes[look.theme]}
+      chartTheme={chartThemes[theme]}
       height={height}
       motion={{ enabled: !f.hasPicked, duration: 500 }}
       tooltip={{ enabled: true, unit: f.unit }}
@@ -641,10 +700,11 @@ function Bars({
             trigger="hover"
             flip
             shift
-            className={sdds[look.theme]}
+            portal={portal}
+            className={look.theme ? sdds[look.theme] : undefined}
             style={tooltipStyle}
           >
-            {periodTitle(row[ck]) + ' · ' +
+            {(f.genericPeriods ? String(row.fullLabel ?? row[ck] ?? '') : periodTitle(row[ck])) + ' · ' +
               (key === ghostKey ? 'План ' : 'Факт ') + withUnitText(formatNumber(Number(row[key])), f.unit)}
           </TooltipBeta>
         ),
@@ -673,10 +733,25 @@ function Bars({
       onSelect={(_r, i) => f.pick(i)}
     />
   );
+  if (!f.genericPeriods) return chart;
+  return (
+    <div onKeyDown={(event) => {
+      const { target, key, altKey, ctrlKey, metaKey, shiftKey } = event;
+      if (!(target instanceof SVGSVGElement) || target.getAttribute('role') !== 'application') return;
+      if (altKey || ctrlKey || metaKey || shiftKey) return;
+      if (key !== 'ArrowLeft' && key !== 'ArrowRight') return;
+      event.preventDefault();
+      // Recharts обрабатывает событие на внутренней обёртке до этого вызова.
+      // Индекс может выйти из окна S: pick переводит его в индекс всего ряда.
+      f.pick(f.index + (key === 'ArrowLeft' ? -1 : 1));
+    }}>
+      {chart}
+    </div>
+  );
 }
 
 function CleanTable({ look, f }: { look: FocusLook; f: Focus }) {
-  const c = ink[look.theme];
+  const c = ink[look.theme ?? 'light'];
   const rows: [string, ReactNode][] = [
     ['Факт', f.hasValue ? withUnitText(number.format(f.value), f.unit) : 'ещё нет'],
   ];
@@ -716,7 +791,7 @@ function CleanTable({ look, f }: { look: FocusLook; f: Focus }) {
 function Value({ look, f, size = 40 }: { look: FocusLook; f: Focus; size?: ValueSize }) {
   if (f.hasValue) return <Big look={look} value={f.value} unit={f.unit} size={size} />;
   return (
-    <div style={{ color: ink[look.theme].secondary }}>
+    <div style={{ color: ink[look.theme ?? 'light'].secondary }}>
       <Big look={look} value={f.plan ?? 0} unit={f.unit + ', план'} size={size} />
     </div>
   );
@@ -738,7 +813,7 @@ function Detailed({
   const f = useFocus(look, data, undefined, selection);
   return (
     <Shell look={look} width={510} height={510}>
-      <Head look={look} title={data.title} plan={data.plan} planInHead={f.planNoRoom} chip={data.year} />
+      <Head look={look} title={data.title} plan={data.plan} planInHead={f.planNoRoom} chip={data.periodLabel ?? data.year} />
       <PeriodLine look={look} f={f} style={{ marginTop: 10 }} />
       <Value look={look} f={f} />
       <div style={{ marginTop: 4 }}>
@@ -747,7 +822,7 @@ function Detailed({
       {table ? table(f) : look.table && <CleanTable look={look} f={f} />}
       <div style={{ flex: 1 }} />
       {look.button === 'beside'
-        ? <footer style={{ display: 'flex', justifyContent: 'flex-end' }}><OpenButton look={look} /></footer>
+        ? hasAction(look) && <footer style={{ display: 'flex', justifyContent: 'flex-end' }}><OpenButton look={look} /></footer>
         : <Foot look={look} f={f} />}
     </Shell>
   );
@@ -801,7 +876,7 @@ function Pair({
   value: ReactNode;
   color?: string;
 }) {
-  const c = ink[look.theme];
+  const c = ink[look.theme ?? 'light'];
   return (
     <span style={{ display: 'flex', flexDirection: 'column' }}>
       <span style={{ color: c.secondary }}>{label}</span>
@@ -813,8 +888,8 @@ function Pair({
 }
 
 function Progress({ look, f }: { look: FocusLook; f: Focus }) {
-  const c = ink[look.theme];
-  const accent = chartColors(look.theme, false).actual;
+  const c = ink[look.theme ?? 'light'];
+  const accent = accentOf(look);
   const share = f.done != null ? Math.min(100, f.done) : 0;
   return (
     <span style={{ position: 'relative', display: 'block', height: 6, borderRadius: 999, background: c.track }}>
@@ -825,14 +900,19 @@ function Progress({ look, f }: { look: FocusLook; f: Focus }) {
 
 // Число и сведения о месяце в одну строку, как у «Строкой»
 function NumberRow({ look, f, end, compact = false }: { look: FocusLook; f: Focus; end?: ReactNode; compact?: boolean }) {
+  const stacked = compact && f.genericPeriods;
   return (
     <div style={{
-      display: 'flex', alignItems: 'center', gap: compact ? 10 : 14, marginTop: compact ? 6 : 8,
+      display: stacked ? 'grid' : 'flex',
+      gridTemplateColumns: stacked ? 'minmax(0, 1fr) auto' : undefined,
+      alignItems: 'center', gap: stacked ? '0 8px' : compact ? 10 : 14, marginTop: compact ? 6 : 8,
       // Месяц, ссылка возврата и подпись «факта ещё нет» в узком слоте занимают до четырёх строк.
       minHeight: compact ? 'calc(4 * var(--plasma-typo-text-xs-line-height) + 2px)' : undefined,
     }}>
       <Value look={look} f={f} size={compact ? 32 : 40} />
-      <div style={{ flex: 1, minWidth: 0 }}>
+      <div style={stacked
+        ? { gridColumn: '1 / -1', gridRow: 2, display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 }
+        : { flex: 1, minWidth: 0 }}>
         <PeriodLine look={look} f={f} compact={compact} />
         <PlanLine look={look} f={f} short={compact} />
       </div>
@@ -855,14 +935,14 @@ function Beside({
 }) {
   const look: FocusLook = { ...base, button: 'beside' };
   const f = useFocus(look, data, undefined, selection);
-  const c = ink[look.theme];
+  const c = ink[look.theme ?? 'light'];
   const bars = (height: number) => <Bars look={look} f={f} data={data} height={height} />;
 
   // Строка с числом под графиком, кнопка в её конце, в правом нижнем углу, как у карточек с числами
   if (place === 'under')
     return (
       <Shell look={look} width={510} height={250}>
-        <Head look={look} title={data.title} plan={data.plan} planInHead={f.planNoRoom} chip={data.year} />
+        <Head look={look} title={data.title} plan={data.plan} planInHead={f.planNoRoom} chip={data.periodLabel ?? data.year} />
         <Fill fallback={136} style={{ marginTop: 4 }}>
           {(h) => bars(h)}
         </Fill>
@@ -873,7 +953,7 @@ function Beside({
   if (place === 'after' || place === 'row')
     return (
       <Shell look={look} width={510} height={250} glowAt={place === 'row' ? '100% 20%' : undefined}>
-        <Head look={look} title={data.title} plan={data.plan} planInHead={f.planNoRoom} chip={data.year} />
+        <Head look={look} title={data.title} plan={data.plan} planInHead={f.planNoRoom} chip={data.periodLabel ?? data.year} />
         <NumberRow look={look} f={f} end={place === 'row' ? <OpenButton look={look} /> : undefined} />
         {place === 'after' && look.plan === 'end' && f.plan != null ? (
           // Подпись плана и кнопка в одной узкой колонке справа от графика
@@ -903,7 +983,7 @@ function Beside({
   if (place === 'side')
     return (
       <Shell look={look} width={510} height={250}>
-        <Head look={look} title={data.title} plan={data.plan} planInHead={f.planNoRoom} chip={data.year} />
+        <Head look={look} title={data.title} plan={data.plan} planInHead={f.planNoRoom} chip={data.periodLabel ?? data.year} />
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 8 }}>
           <Value look={look} f={f} />
           <PeriodLine look={look} f={f} style={{ flex: 1, minWidth: 0 }} />
@@ -923,9 +1003,9 @@ function Beside({
             ) : (
               <Pair look={look} label="Факт" value="ещё нет" color={c.secondary} />
             )}
-            <span style={{ marginTop: 'auto', alignSelf: 'flex-end' }}>
+            {hasAction(look) && <span style={{ marginTop: 'auto', alignSelf: 'flex-end' }}>
               <OpenButton look={look} />
-            </span>
+            </span>}
           </div>
           </>
           )}
@@ -936,7 +1016,7 @@ function Beside({
   if (place === 'right')
     return (
       <Shell look={look} width={510} height={250}>
-        <Head look={look} title={data.title} plan={data.plan} planInHead={f.planNoRoom} chip={data.year} />
+        <Head look={look} title={data.title} plan={data.plan} planInHead={f.planNoRoom} chip={data.periodLabel ?? data.year} />
         <Fill fallback={186} style={{ marginTop: 8, display: 'flex', gap: 16 }}>
           {(h) => (
           <>
@@ -955,9 +1035,9 @@ function Beside({
                 </>
               )}
             </p>
-            <span style={{ marginTop: 'auto', alignSelf: 'flex-end' }}>
+            {hasAction(look) && <span style={{ marginTop: 'auto', alignSelf: 'flex-end' }}>
               <OpenButton look={look} />
-            </span>
+            </span>}
           </div>
           </>
           )}
@@ -985,7 +1065,7 @@ function Beside({
         </div>
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <Head look={look} title="" plan={data.plan} planInHead={f.planNoRoom} chip={data.year} />
+            <Head look={look} title="" plan={data.plan} planInHead={f.planNoRoom} chip={data.periodLabel ?? data.year} />
           </div>
           <Fill fallback={186}>{(h) => bars(h)}</Fill>
         </div>
@@ -1011,7 +1091,7 @@ function CompactBeside({
   if (place === 'under')
     return (
       <Shell look={look} width={250} height={250}>
-        <Head look={look} title={data.title} plan={data.plan} planInHead={f.planNoRoom} planBelow chip={data.year} />
+        <Head look={look} title={data.title} plan={data.plan} planInHead={f.planNoRoom} planBelow chip={data.periodLabel ?? data.year} />
         <Fill fallback={150}>
           {(h) => <Bars look={look} f={f} data={data} height={h} />}
         </Fill>
@@ -1020,7 +1100,7 @@ function CompactBeside({
     );
   return (
     <Shell look={look} width={250} height={250} glowAt={place === 'row' ? '100% 20%' : undefined}>
-      <Head look={look} title={data.title} chip={data.year} />
+      <Head look={look} title={data.title} chip={data.periodLabel ?? data.year} />
       <NumberRow look={look} f={f} compact end={place === 'row' ? <OpenButton look={look} /> : undefined} />
       <Fill fallback={150} style={{ display: 'flex', alignItems: 'flex-end', gap: 8 }}>
         {(h) => (

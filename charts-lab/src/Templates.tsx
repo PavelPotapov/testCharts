@@ -63,7 +63,7 @@ export default function Templates({
               <h2 id="templates-plan-title">Факт и план</h2>
               <div className="template-plan-grid">
                 <Suspense fallback={<p role="status">Загрузка столбцов…</p>}>
-                  <TemplatePeriodPlan theme={theme} />
+                  <TemplatePeriodPlan />
                 </Suspense>
                 <Suspense fallback={<p role="status">Загрузка областей…</p>}>
                   <TemplateArea theme={theme} />

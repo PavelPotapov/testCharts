@@ -26,9 +26,9 @@ import { trendDemoMotionEnabled, trendSamples } from './trend/demo-data';
 import { trendPairView } from './trend/sample-settings';
 import { AreaDemoCard } from './area/focus';
 import { defaultAreaAppearance } from './area/look';
-import { PeriodPlanCard } from '@chart-lab/charts/period-plan';
-import { periodPlanData } from './period-plan/demo-data';
-import { formatPeriodPlanData } from './period-plan/demo-source';
+import { periodPlanDemos } from './period-plan/demo-data';
+import { formatPeriodPlanExample } from './period-plan/demo-source';
+import { SalesPlan } from './examples/bars';
 import { compositionSamples } from './composition/demo-data';
 import { compositionViews } from './composition/views';
 import './showcase.css';
@@ -36,7 +36,6 @@ import './showcase.css';
 import kpiExample from './examples/kpi.tsx?raw';
 import lineExample from './examples/line.tsx?raw';
 import areaExample from './examples/area.tsx?raw';
-import barsSource from './examples/bars.tsx?raw';
 import comboExample from './examples/combo.tsx?raw';
 import ringExample from './examples/ring.tsx?raw';
 import sharesExample from './examples/shares.tsx?raw';
@@ -50,11 +49,6 @@ import sharesExample from './examples/shares.tsx?raw';
 const NB = '\u00a0';
 const cell = 250;
 const gap = 10;
-
-const barsExample = barsSource.replace(
-  "import { demoSales as sales } from '../period-plan/demo-data';",
-  () => `\nconst sales = ${formatPeriodPlanData(periodPlanData.sales)} as const;`,
-);
 
 /** Простые графики, у которых уже вид дизайн-системы по умолчанию */
 const plainKinds: Kind[] = ['line', 'area', 'bar', 'pie', 'composed'];
@@ -128,7 +122,7 @@ interface CardItem {
    * Собирается внутри полного примера вместо его вызова */
   code: (size: Size) => string;
   /** Полный пример: импорты, данные и вызов, который даёт показанный вид */
-  example: string;
+  example: string | ((size: Size) => string);
   /** Куда ведёт «Настроить»: страница вариантов в оболочке или вид в лаборатории */
   tune: string | Kind;
   /** Во всю ширину сетки, иначе в две ячейки */
@@ -228,9 +222,11 @@ function Item({
 
 // В примерах размерных карточек меняем вызов на показанный размер.
 // Относительные импорты приводим к путям от папки charts-lab.
-const forCopy = (item: CardItem, size: Size) => item.example
-  .replace(`return ${item.code('m')};`, `return ${item.code(size)};`)
-  .replaceAll("from '../", "from './src/");
+const forCopy = (item: CardItem, size: Size) => typeof item.example === 'function'
+  ? item.example(size)
+  : item.example
+    .replace(`return ${item.code('m')};`, `return ${item.code(size)};`)
+    .replaceAll("from '../", "from './src/");
 
 // Карточки с числами раскладкой рабочего стола, как на странице «Карточки KPI»:
 // две XS в ячейке S, мини-график и план в S, они же парой XS
@@ -301,12 +297,12 @@ function useCards(theme: ThemeName): CardItem[] {
       },
       {
         key: 'bars',
-        name: 'Факт по месяцам и общий план',
+        name: 'Факт по периодам и общий план',
         whole: true,
-        code: (size) => `<PeriodPlanCard data={sales} size="${size}" theme={theme} />`,
-        example: barsExample,
+        code: (size) => `<PeriodPlanCard {...cardProps} size="${size}" />`,
+        example: (size) => formatPeriodPlanExample(periodPlanDemos.sales, { size }),
         tune: '#templates-period-plan',
-        card: (size) => <PeriodPlanCard data={periodPlanData.sales} size={size} theme={theme} />,
+        card: (size) => <SalesPlan size={size} />,
       },
       {
         key: 'combo',

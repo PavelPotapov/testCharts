@@ -1,13 +1,10 @@
-import { useState } from 'react';
-import type { ThemeName } from '@chart-lab/charts/theme';
 import { PlanTemplateDetails, TemplateCardRadius, TemplateCheckbox, TemplateRange, TemplateReset, TemplateSegment, TemplateSizePreviews } from '../PlanTemplateDetails';
 import { TemplateCodeExample } from '../TemplateCodeExample';
 import { initialPeriodPlanLook, usePlanTemplateSamples } from '../planTemplateSamples';
-import { periodPlanData, periodPlanScenarios } from './demo-data';
-import { PeriodPlanMonth } from './demo-external';
-import exampleSource from './demo-external.tsx?raw';
-import { formatPeriodPlanData } from './demo-source';
-import { PeriodPlanCard, periodPlanSizes, type PeriodPlanData } from '@chart-lab/charts/period-plan';
+import { periodPlanDemos, periodPlanScenarios } from './demo-data';
+import { usePeriodPlanDemo } from './demo-external';
+import { formatPeriodPlanExample } from './demo-source';
+import { PeriodPlanCard, periodPlanSizes } from '@chart-lab/charts/period-plan';
 
 const ranges = [
   { key: 'bandFill', label: 'Ширина столбцов', min: 30, max: 90, step: 2, format: (value: number) => value + '%' },
@@ -15,25 +12,17 @@ const ranges = [
   { key: 'muted', label: 'Непрозрачность остальных столбцов', min: 0.1, max: 0.6, step: 0.02, format: (value: number) => Math.round(value * 100) + '%' },
 ] as const;
 
-function formatExample(data: PeriodPlanData, selectedPeriodId: string, theme: ThemeName) {
-  const initialSelection = selectedPeriodId === data.currentPeriodId ? 'data.currentPeriodId' : JSON.stringify(selectedPeriodId);
-
-  return exampleSource
-    .replace("import { demoSales as data } from './demo-data';", () => `\nconst data = ${formatPeriodPlanData(data)} satisfies PeriodPlanData;`)
-    .replace("const theme = 'light';", `const theme = ${JSON.stringify(theme)};`)
-    .replace('useState(data.currentPeriodId)', () => `useState(${initialSelection})`)
-    .trim();
-}
-
-export default function PeriodPlanDetails({ theme }: { theme: ThemeName }) {
-  const { periodPlan: { scenario }, setPeriodPlan, periodPlanLook, setPeriodPlanLook } = usePlanTemplateSamples();
+export default function PeriodPlanDetails() {
+  const { periodPlan: { scenario, size, selection }, setPeriodPlan, periodPlanLook, setPeriodPlanLook } = usePlanTemplateSamples();
   const { cardRadius, ...appearance } = periodPlanLook;
-  const data = periodPlanData[scenario];
-  const [selectedPeriodId, setSelectedPeriodId] = useState(data.currentPeriodId);
-  const selection = { selectedPeriodId, onSelectedPeriodChange: setSelectedPeriodId };
-  const selectScenario = (scenario: keyof typeof periodPlanData) => {
-    setPeriodPlan((current) => ({ ...current, scenario }));
-    setSelectedPeriodId(periodPlanData[scenario].currentPeriodId);
+  const demo = periodPlanDemos[scenario];
+  const { cardProps, report } = usePeriodPlanDemo(
+    demo,
+    selection,
+    (selection) => setPeriodPlan((current) => ({ ...current, selection })),
+  );
+  const selectScenario = (scenario: keyof typeof periodPlanDemos) => {
+    setPeriodPlan((current) => ({ ...current, scenario, selection: undefined }));
   };
 
   return (
@@ -46,7 +35,17 @@ export default function PeriodPlanDetails({ theme }: { theme: ThemeName }) {
             options={periodPlanScenarios}
             onChange={(next) => { if (next !== scenario) selectScenario(next); }}
           />
-          <PeriodPlanMonth className="template-variant" periods={data.periods} {...selection} />
+          <label className="template-variant">
+            <span>Выбранный период</span>
+            <select
+              value={cardProps.selectedPeriodId}
+              onChange={(event) => cardProps.onSelectedPeriodChange(event.target.value)}
+            >
+              {cardProps.data.periods.map(({ id, label, fullLabel }) => (
+                <option key={id} value={id}>{fullLabel ?? label}</option>
+              ))}
+            </select>
+          </label>
           <TemplateCardRadius
             value={cardRadius}
             onChange={(cardRadius) => setPeriodPlanLook((current) => ({ ...current, cardRadius }))}
@@ -74,17 +73,23 @@ export default function PeriodPlanDetails({ theme }: { theme: ThemeName }) {
       <TemplateSizePreviews
         sizes={periodPlanSizes}
         render={(size) => (
-          <PeriodPlanCard key={scenario} data={data} size={size} theme={theme} cardRadius={cardRadius} appearance={appearance} {...selection} />
+          <PeriodPlanCard {...cardProps} size={size} cardRadius={cardRadius} appearance={appearance} />
         )}
       />
-      <TemplateCodeExample title="Пример со своими данными" source={formatExample(data, selectedPeriodId, theme)}>
+      {report}
+      <TemplateCodeExample
+        title="Пример со своими данными"
+        source={formatPeriodPlanExample(demo, { size, selection, cardRadius, appearance })}
+      >
         <p>
-          Передайте стабильный <code>id</code> и подпись каждого месяца. <code>currentPeriodId</code> отмечает отчётный месяц.
-          Свойства <code>selectedPeriodId</code> и <code>onSelectedPeriodChange</code> связывают карточку со списком месяцев.
+          Выбор года или недели в <code>headerSelect</code> меняет факты и план во всех размерах.
+          У каждого периода свой стабильный <code>id</code>, короткая подпись <code>label</code> и полная подпись <code>fullLabel</code>.
+          Свойство <code>currentPeriodId</code> отмечает отчётный период, а <code>selectedPeriodId</code> связывает карточку со списком.
+          Кнопка <code>action</code> открывает отчёт с фактом и планом за выбранный период.
         </p>
         <p>
-          В примере поддержки июль показывает 0 обращений. <code>null</code> в сентябре означает пропуск данных.
-          Ноябрь и декабрь ещё впереди, поэтому факт за эти месяцы тоже равен <code>null</code>.
+          В обращениях 24 ноября показано 0 обработанных заявок, а <code>null</code> 18 ноября означает пропуск данных.
+          Факт за дни 26–29 ноября тоже равен <code>null</code>, поскольку они идут после отчётного дня.
         </p>
       </TemplateCodeExample>
     </PlanTemplateDetails>

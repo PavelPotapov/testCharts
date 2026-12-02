@@ -78,6 +78,8 @@ export interface BarTooltipAbove {
 }
 
 export interface BarChartProps extends CartesianProps {
+  /** Подписи категорий, если categoryKey хранит устойчивые идентификаторы. */
+  categoryLabelKey?: string;
   barGap?: number;
   minPointSize?: number;
   track?: boolean;
@@ -212,6 +214,7 @@ export function initialFocus(data: Row[], key: string | undefined, focus: BarFoc
 export function BarChart({
   data: rawData,
   categoryKey,
+  categoryLabelKey,
   series,
   title,
   height,
@@ -498,11 +501,12 @@ export function BarChart({
     // Числа на оси дают общие части (formatAxisTick), свой формат только у 100%
     ...(mode === 'percent' && { tickFormatter: percent }),
   };
+  const labelKey = categoryLabelKey ?? categoryKey;
   const labelWidth = horizontal
     ? Math.min(
         240,
         Math.max(
-          ...data.map((row) => String(row[categoryKey] ?? '').length),
+          ...data.map((row) => String(row[labelKey] ?? '').length),
           2
         ) *
           (axes?.fontSize ?? 12) *
@@ -511,7 +515,7 @@ export function BarChart({
       )
     : 44;
   const longest = Math.max(
-    ...data.map((row) => String(row[categoryKey] ?? '').length),
+    ...data.map((row) => String(row[labelKey] ?? '').length),
     1
   );
   const categoryTick = (props: {
@@ -540,7 +544,7 @@ export function BarChart({
             fill={styles.text ?? props.fill}
             fillOpacity={future ? 0.4 : 0.8}
           >
-            {String(props.payload?.value ?? '')}
+            {String(categoryLabelKey ? data[index]?.[labelKey] ?? '' : props.payload?.value ?? '')}
           </text>
         </g>
       );
@@ -559,7 +563,7 @@ export function BarChart({
     const tickIndex = Number(props.index ?? props.payload?.index ?? -1);
     const isCurrent = currentIndex != null && tickIndex === currentIndex;
     const isFuture = currentIndex != null && tickIndex > currentIndex;
-    const text = String(props.payload?.value ?? '');
+    const text = String(categoryLabelKey ? data[tickIndex]?.[labelKey] ?? '' : props.payload?.value ?? '');
     const fontSize = axes?.fontSize ?? 12;
     const active = !!labelChip && selected >= 0 && props.payload?.value === data[selected]?.[categoryKey];
     // Подложку у выбранной подписи больше не рисуем, только жирный голубой текст
@@ -892,6 +896,7 @@ export function BarChart({
       <PeriodAxis
         data={data}
         categoryKey={categoryKey}
+        labelKey={categoryLabelKey}
         current={currentIndex}
         selected={labelChip && selected >= 0 ? selected : undefined}
         fontSize={axes?.fontSize ?? 12}

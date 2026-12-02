@@ -1,14 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { ThemeName } from './theme.js';
 import { Beside, CompactBeside, Detailed, type FocusData, type FocusLook } from './internal/period-plan-layout.js';
+
+export interface PeriodPlanPeriod {
+  id: string;
+  label: string;
+  fullLabel?: string;
+  actual: number | null;
+}
 
 export interface PeriodPlanData {
   title: string;
-  year: string | number;
+  periodLabel?: string;
   unit: string;
   targetPerPeriod: number;
   currentPeriodId: string;
-  periods: readonly { id: string; label: string; actual: number | null }[];
+  /** Периоды идут в порядке отображения и сравнения. */
+  periods: readonly PeriodPlanPeriod[];
   better?: 'up' | 'down';
 }
 
@@ -29,10 +36,23 @@ export const initialPeriodPlanAppearance: PeriodPlanAppearance = {
   labels: false,
 };
 
+export interface PeriodPlanHeaderSelect {
+  label: string;
+  value: string;
+  options: readonly { value: string; label: string }[];
+  onChange: (value: string) => void;
+}
+
+export interface PeriodPlanAction {
+  label: string;
+  onClick: () => void;
+}
+
 export interface PeriodPlanCardProps {
   data: PeriodPlanData;
   size: PeriodPlanSize;
-  theme: ThemeName;
+  headerSelect?: PeriodPlanHeaderSelect;
+  action?: PeriodPlanAction;
   cardRadius?: number;
   appearance?: Partial<PeriodPlanAppearance>;
   selectedPeriodId?: string;
@@ -42,7 +62,8 @@ export interface PeriodPlanCardProps {
 export function PeriodPlanCard({
   data,
   size,
-  theme,
+  headerSelect,
+  action,
   cardRadius,
   selectedPeriodId,
   onSelectedPeriodChange,
@@ -53,23 +74,24 @@ export function PeriodPlanCard({
     labels = initialPeriodPlanAppearance.labels,
   } = {},
 }: PeriodPlanCardProps) {
-  const { title, year, unit, targetPerPeriod, currentPeriodId, periods, better } = data;
+  const { title, periodLabel, unit, targetPerPeriod, currentPeriodId, periods, better } = data;
   const rows = useMemo(
-    () => periods.map(({ id, label, actual }) => ({ id, month: label, actual })),
+    () => periods.map(({ id, label, fullLabel, actual }) => ({ id, label, fullLabel: fullLabel ?? label, actual })),
     [periods],
   );
-  const focusData: FocusData = { title, year, unit, plan: targetPerPeriod, better, rows };
-  const [pickedPeriodId, setPickedPeriodId] = useState<string>();
+  const focusData: FocusData = { title, periodLabel, unit, plan: targetPerPeriod, better, rows, categoryKey: 'label' };
+  const [picked, setPicked] = useState<{ scope: string | undefined; id: string }>();
+  const scope = headerSelect?.value;
   const controlled = selectedPeriodId !== undefined;
-  const hasPickedPeriod = pickedPeriodId == null || rows.some(({ id }) => id === pickedPeriodId);
+  const hasPickedPeriod = picked != null && picked.scope === scope && rows.some(({ id }) => id === picked.id);
   useEffect(() => {
-    if (!hasPickedPeriod) setPickedPeriodId(undefined);
-  }, [hasPickedPeriod]);
+    if (picked && !hasPickedPeriod) setPicked(undefined);
+  }, [picked, hasPickedPeriod]);
   const selection = {
     currentPeriodId,
-    selectedPeriodId: controlled ? selectedPeriodId : pickedPeriodId,
+    selectedPeriodId: controlled ? selectedPeriodId : hasPickedPeriod ? picked.id : undefined,
     onSelectedPeriodChange: (id: string) => {
-      if (!controlled) setPickedPeriodId(id);
+      if (!controlled) setPicked({ scope, id });
       onSelectedPeriodChange?.(id);
     },
   };
@@ -79,7 +101,8 @@ export function PeriodPlanCard({
     plan: 'above',
     labels,
     current: 'bold',
-    theme,
+    headerSelect,
+    action,
     bandFill,
     radius,
     cardRadius,

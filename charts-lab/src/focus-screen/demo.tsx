@@ -6,9 +6,8 @@ import { ForecastExample } from '../forecast/ForecastExample';
 import { GapAreaCard, PaceAreaCard } from '../area/AreaPlanCard';
 import { areaDemoData } from '../area/demo-data';
 import { areaDemoMotionEnabled } from '../area/focus';
-import { PeriodPlanCard } from '@chart-lab/charts/period-plan';
 import { months } from '../data/monthly';
-import { demoSales } from '../period-plan/demo-data';
+import { SalesPlan } from '../examples/bars';
 import { initialLook as sharesLook, useActive, variants as sharesVariants } from '../shares/desk';
 import { CompositionRingCard } from '../composition/CompositionRingCard';
 import { CompositionSharesCard } from '../composition/CompositionSharesCard';
@@ -82,12 +81,12 @@ export function focusDemoWidgets(theme: ThemeName): FocusWidget[] {
     { key: 'kpi-budget', kpi: k.budget },
     { key: 'kpi-dots', kpis: [k.effect, k.vacancies] },
     // «Число справа» 510 на 250 и компактная 250 на 250 с числом под графиком
-    { key: 'focus-m', size: 'm', card: <PeriodPlanCard theme={theme} size="m" data={demoSales} /> },
+    { key: 'focus-m', size: 'm', card: <SalesPlan size="m" /> },
     { key: 'line-m', size: 'm', card: <TrendPairCard data={trendSamples.balances} size="m" theme={theme} motion={trendDemoMotionEnabled()} /> },
     { key: 'area-m', size: 'm', card: <PaceAreaCard data={paceArea} theme={theme} size="m" motion={areaMotion} wholeDeviation /> },
     { key: 'ring-m', size: 'm', card: <CompositionRingCard data={expenses} size="m" theme={theme} /> },
     { key: 'shares-m', size: 'm', card: <CompositionSharesCard data={expenses} size="m" theme={theme} /> },
-    { key: 'focus-s', size: 's', card: <PeriodPlanCard theme={theme} size="s" data={demoSales} /> },
+    { key: 'focus-s', size: 's', card: <SalesPlan size="s" /> },
     { key: 'line-s', size: 's', card: <ForecastExample look={{ ...lineLook, theme }} size="s" /> },
     { key: 'area-s', size: 's', card: <GapAreaCard data={gapArea} theme={theme} size="s" motion={areaMotion} /> },
     { key: 'ring-s', size: 's', card: <CompositionRingCard data={expenses} size="s" theme={theme} /> },

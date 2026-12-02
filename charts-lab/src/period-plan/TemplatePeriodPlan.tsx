@@ -1,14 +1,19 @@
-import type { ThemeName } from '@chart-lab/charts/theme';
 import { usePlanTemplateSamples } from '../planTemplateSamples';
 import { PeriodPlanCard, periodPlanSizes } from '@chart-lab/charts/period-plan';
-import { periodPlanData, periodPlanScenarios } from './demo-data';
+import { periodPlanDemos, periodPlanScenarios } from './demo-data';
+import { usePeriodPlanDemo } from './demo-external';
 
-export default function TemplatePeriodPlan({ theme }: { theme: ThemeName }) {
-  const { periodPlan: { scenario, size }, setPeriodPlan, periodPlanLook } = usePlanTemplateSamples();
+export default function TemplatePeriodPlan() {
+  const { periodPlan: { scenario, size, selection }, setPeriodPlan, periodPlanLook } = usePlanTemplateSamples();
   const { cardRadius, ...appearance } = periodPlanLook;
+  const { cardProps, report } = usePeriodPlanDemo(
+    periodPlanDemos[scenario],
+    selection,
+    (selection) => setPeriodPlan((current) => ({ ...current, selection })),
+  );
   return (
     <div className="template-example" data-size={size}>
-      <h3>Факт по месяцам и общий план</h3>
+      <h3>Факт по периодам и общий план</h3>
       <div className="template-plan-options">
         <label className="template-variant">
           <span>Данные</span>
@@ -17,7 +22,7 @@ export default function TemplatePeriodPlan({ theme }: { theme: ThemeName }) {
             value={scenario}
             onChange={(event) => {
               const scenario = periodPlanScenarios.find(([id]) => id === event.target.value)?.[0];
-              if (scenario) setPeriodPlan((current) => ({ ...current, scenario }));
+              if (scenario) setPeriodPlan((current) => ({ ...current, scenario, selection: undefined }));
             }}
           >
             {periodPlanScenarios.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
@@ -38,8 +43,9 @@ export default function TemplatePeriodPlan({ theme }: { theme: ThemeName }) {
         </label>
       </div>
       <div className="template-sample template-plan-sample" role="region" aria-label="График факта и плана" tabIndex={0}>
-        <PeriodPlanCard key={scenario} data={periodPlanData[scenario]} size={size} theme={theme} cardRadius={cardRadius} appearance={appearance} />
+        <PeriodPlanCard {...cardProps} size={size} cardRadius={cardRadius} appearance={appearance} />
       </div>
+      {report}
       <div className="template-actions">
         <a href="#templates-period-plan">Размеры и настройки столбцов</a>
       </div>
