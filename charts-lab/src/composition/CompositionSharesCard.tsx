@@ -12,11 +12,20 @@ export interface CompositionSharesCardProps {
   digits?: 0 | 1;
   maxParts?: number;
   initialSelection?: 'first';
+  cardRadius?: number;
 }
 
 const motion = { duration: 700 };
 
-export function CompositionSharesCard({ data, size, theme, digits = 0, maxParts, initialSelection }: CompositionSharesCardProps) {
+export function CompositionSharesCard({
+  data,
+  size,
+  theme,
+  digits = 0,
+  maxParts,
+  initialSelection,
+  cardRadius,
+}: CompositionSharesCardProps) {
   const parts = useMemo(() => prepareShares(data.items, { digits, maxParts: visibleParts(maxParts) }), [data.items, digits, maxParts]);
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const [pinnedKey, setPinnedKey] = useState<string | null>(() => initialSelection === 'first' ? parts[0]?.key ?? null : null);
@@ -39,7 +48,7 @@ export function CompositionSharesCard({ data, size, theme, digits = 0, maxParts,
   if (size === 'm') {
     const rowHeight = Math.max(16, Math.min(28, Math.floor(186 / parts.length)));
     return (
-      <SharesCardFrame wide title={data.title} period={data.period} theme={theme}>
+      <SharesCardFrame wide title={data.title} period={data.period} theme={theme} cardRadius={cardRadius}>
         <div className="sv-row">
           <div className="sv-left sv-center">
             {parts.length > 0 ? (
@@ -78,7 +87,7 @@ export function CompositionSharesCard({ data, size, theme, digits = 0, maxParts,
     ? parts
     : parts.map((part) => part.key === activeKey ? part : { ...part, color: colorOf(part) });
   return (
-    <SharesCardFrame wide={false} title={data.shortTitle ?? data.title} period={data.period} theme={theme}>
+    <SharesCardFrame wide={false} title={data.shortTitle ?? data.title} period={data.period} theme={theme} cardRadius={cardRadius}>
       <div className="sv-headline-col">
         <SharesValue value={active?.value ?? total} unit={data.unit} size={32} />
         {(active || comparison || !parts.length) && (

@@ -28,6 +28,7 @@ export interface EndLabelsCardProps {
   data: EndLabelsData;
   size?: LineCardSize;
   theme: ThemeName;
+  cardRadius?: number;
   appearance?: Partial<Pick<LineCardAppearance, 'curve' | 'stroke' | 'ticks'>>;
   motion?: boolean;
 }
@@ -60,7 +61,7 @@ function totalOf(values: readonly (number | null)[]) {
   return finite(total);
 }
 
-export function EndLabelsCard({ data, size = 's', theme, appearance, motion }: EndLabelsCardProps) {
+export function EndLabelsCard({ data, size = 's', theme, cardRadius, appearance, motion }: EndLabelsCardProps) {
   const [hoveredId, setHoveredId] = useState<string>();
   const [pinnedId, setPinnedId] = useState<string>();
   const series = useMemo(() => data.series.map(({ id, label, color }, index) => ({
@@ -115,6 +116,7 @@ export function EndLabelsCard({ data, size = 's', theme, appearance, motion }: E
     <Layout
       solidBackground
       size={size}
+      cardRadius={cardRadius}
       year={data.year}
       theme={theme}
       title={data.title}

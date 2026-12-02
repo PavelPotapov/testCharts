@@ -2,6 +2,7 @@ import { lazy, Suspense, useMemo } from 'react';
 import type { PieChartProps } from '@chart-lab/charts/pie';
 import { dataPaint, type ThemeName } from '@chart-lab/charts/theme';
 import sdds from '@sddsjs/sdds_finai/css/sdds_finai_default.module.css';
+import { defaultCardRadius } from '../../charts/core/card-radius.js';
 import { visibleParts, type CompositionData } from './data';
 import { donutPaint } from './ringPalette';
 
@@ -80,12 +81,14 @@ export function RingCardFrame({
   title,
   period,
   chart,
+  cardRadius = defaultCardRadius,
 }: {
   width: number;
   theme: ThemeName;
   title: string;
   period?: string;
   chart: Omit<PieChartProps, 'title' | 'height' | 'action' | 'period'>;
+  cardRadius?: number;
 }) {
   const accent = dataPaint(theme, 'data-blue');
   return (
@@ -96,7 +99,7 @@ export function RingCardFrame({
         width,
         height: 250,
         padding: 16,
-        borderRadius: 20,
+        borderRadius: cardRadius,
         background: `radial-gradient(120% 90% at 100% 100%, color-mix(in oklab, ${accent} 9%, transparent) 0%, transparent 62%), var(--surface-transparent-card, var(--surface-solid-card))`,
         color: 'var(--text-primary)',
         display: 'flex',
@@ -151,6 +154,7 @@ export interface CompositionRingCardProps {
   digits?: 0 | 1;
   maxParts?: number;
   layout?: 'caps' | 'list';
+  cardRadius?: number;
 }
 
 export function CompositionRingCard({
@@ -160,6 +164,7 @@ export function CompositionRingCard({
   digits = 0,
   maxParts,
   layout = 'caps',
+  cardRadius,
 }: CompositionRingCardProps) {
   const slices = useMemo(
     () => data.items.map((item, index) => ({ ...item, color: item.color ?? donutPaint(theme, index) })),
@@ -171,6 +176,7 @@ export function CompositionRingCard({
       theme={theme}
       title={size === 's' ? data.shortTitle ?? data.title : data.title}
       period={data.period}
+      cardRadius={cardRadius}
       chart={{
         data: slices,
         unit: data.unit,

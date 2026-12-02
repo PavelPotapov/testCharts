@@ -1,4 +1,4 @@
-/* Карточка набора: скругление 20, отступ 16, без тени и обводки, отсвет у кнопки */
+/* Карточка набора: отступ 16, без тени и обводки, отсвет у кнопки */
 .lc-card {
   --lc-ink: #13181bf5;
   --lc-secondary: #485056b0;
@@ -11,7 +11,6 @@
   width: 250px;
   height: 250px;
   padding: 16px;
-  border-radius: 20px;
   color: var(--text-primary, var(--lc-ink));
   display: flex;
   flex-direction: column;

@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { defaultCardRadius } from '../../charts/core/card-radius.js';
 import { compositionSamples, type CompositionScenario } from './demo-data';
 import { compositionPartLimit } from './data';
 import type { CompositionKind } from './views';
@@ -14,6 +15,7 @@ type CompositionSample = {
   size: (typeof compositionSizes)[number];
   digits: 0 | 1;
   maxParts: number;
+  cardRadius: number;
 };
 
 export const initialCompositionSample: CompositionSample = {
@@ -21,6 +23,7 @@ export const initialCompositionSample: CompositionSample = {
   size: 's',
   digits: 0,
   maxParts: compositionPartLimit.initial,
+  cardRadius: defaultCardRadius,
 };
 
 type CompositionSamples = Record<CompositionKind, CompositionSample>;

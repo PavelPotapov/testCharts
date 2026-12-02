@@ -5,7 +5,7 @@ import { trendScenarios } from './sample-options';
 import { trendPairSizes, trendPairView, useTrendSamples } from './sample-settings';
 
 export default function TemplateTrendPair({ theme }: { theme: ThemeName }) {
-  const { sample: { scenario, size, stroke, curve }, setSample } = useTrendSamples();
+  const { sample: { scenario, size, cardRadius, stroke, curve }, setSample } = useTrendSamples();
   const { title, href, settings } = trendPairView;
   return (
     <div className="template-example" data-size={size}>
@@ -44,6 +44,7 @@ export default function TemplateTrendPair({ theme }: { theme: ThemeName }) {
           data={trendSamples[scenario]}
           size={size}
           theme={theme}
+          cardRadius={cardRadius}
           appearance={{ stroke, curve }}
           motion={trendDemoMotionEnabled()}
         />

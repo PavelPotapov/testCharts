@@ -13,6 +13,7 @@ export interface ForecastCardProps {
   data: ForecastData;
   size?: LineCardSize;
   theme: ThemeName;
+  cardRadius?: number;
   appearance?: ForecastAppearance;
   motion?: boolean;
 }
@@ -26,7 +27,7 @@ function planStatus(value: number | null, plan: number | null, future: boolean) 
   return <Tone value={value - plan}>{pctText(done)} плана</Tone>;
 }
 
-export function ForecastCard({ data, size = 's', theme, appearance, motion }: ForecastCardProps) {
+export function ForecastCard({ data, size = 's', theme, cardRadius, appearance, motion }: ForecastCardProps) {
   // Recharts считает новый массив новыми данными и заново рисует линии.
   const { rows, chartRows, showForecast } = useMemo(() => {
     const rows = buildForecastRows(data);
@@ -63,6 +64,7 @@ export function ForecastCard({ data, size = 's', theme, appearance, motion }: Fo
   return (
     <Layout
       size={size}
+      cardRadius={cardRadius}
       theme={theme}
       year={data.year}
       title={data.title}

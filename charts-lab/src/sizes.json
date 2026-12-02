@@ -148,8 +148,8 @@
   },
   {
     "mode": "kpi",
-    "bytes": 596353,
-    "gzip": 177453,
+    "bytes": 596419,
+    "gzip": 177423,
     "wrappers": [
       "kpi"
     ],
@@ -225,8 +225,8 @@
   },
   {
     "mode": "all",
-    "bytes": 875514,
-    "gzip": 255773,
+    "bytes": 875560,
+    "gzip": 255801,
     "wrappers": [
       "line",
       "area",

@@ -12,13 +12,14 @@ import {
 } from '@chart-lab/charts/shares';
 import { chartThemes, type ThemeName } from '@chart-lab/charts/theme';
 import { formatNumber } from '@chart-lab/charts/format';
+import { defaultCardRadius } from '../../charts/core/card-radius.js';
 import { compositionSamples } from '../composition/demo-data';
 import { mutedShareColor, ShareCaption, SharesCardFrame, SharesDots, SharesOpen as Open, SharesValue as Big } from './presentation';
 
 // Пять вариантов долей, выбранных дизайнером 29.11 по эскизам «Доли полосой»
 // (Графики/Варианты 28.11). Здесь те же карточки на Recharts: полоса и столбики через BarChart,
 // список через BarChart с подписями LabelList, мозаика через Treemap.
-// Карточка как у карточек с числами и «Фокуса» столбцов: 250 и 510 на 250, скругление 20,
+// Карточка как у карточек с числами и «Фокуса» столбцов: 250 и 510 на 250, скругление по умолчанию 20,
 // отступ 16, чип периода, отсвет в углу, круглая кнопка со стрелкой справа внизу.
 
 export type DataKind = 'expenses' | 'statuses';
@@ -33,6 +34,7 @@ export interface Look {
   gap: number;
   round: number;
   glow: number;
+  cardRadius: number;
 }
 export const initialLook: Look = {
   theme: 'light',
@@ -44,6 +46,7 @@ export const initialLook: Look = {
   gap: 3,
   round: 1,
   glow: 0.35,
+  cardRadius: defaultCardRadius,
 };
 export const dataKinds: [DataKind, string, string][] = [
   ['expenses', 'Статьи расходов', 'Семь статей, крупные первыми, мелкие в «Прочем»'],
@@ -192,7 +195,7 @@ const shareText = (P: Prepared, part: SharePart, digits: 0 | 1) => (
 /* ---------- Кусочки карточки ---------- */
 function Card({ look, wide, title, children, onClick }: { look: Look; wide: boolean; title: string; children: ReactNode; onClick?: () => void }) {
   return (
-    <SharesCardFrame wide={wide} title={title} period="2026" glow={look.glow} onClick={onClick}>
+    <SharesCardFrame wide={wide} title={title} period="2026" glow={look.glow} cardRadius={look.cardRadius} onClick={onClick}>
       {children}
     </SharesCardFrame>
   );

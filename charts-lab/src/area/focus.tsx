@@ -23,15 +23,16 @@ export function areaDemoMotionEnabled() {
   return new URLSearchParams(window.location.search).get('motion') !== '0';
 }
 
-export function AreaDemoCard({ variant, scenario, size, theme, appearance }: {
+export function AreaDemoCard({ variant, scenario, size, theme, cardRadius, appearance }: {
   variant: AreaVariant;
   scenario: AreaScenario;
   size: AreaSize;
   theme: ThemeName;
+  cardRadius: number;
   appearance: AreaAppearance;
 }) {
   const { pace, gap } = areaDemoData[scenario];
-  const props = { size, theme, appearance, motion: areaDemoMotionEnabled() };
+  const props = { size, theme, cardRadius, appearance, motion: areaDemoMotionEnabled() };
   return variant === 'pace'
     ? <PaceAreaCard {...props} data={pace} wholeDeviation={scenario !== 'support'} />
     : <GapAreaCard {...props} data={gap} />;

@@ -15,13 +15,14 @@ type LineVariantPreviewProps = {
   dataset: LineSampleDatasetId;
   look: LineLook;
   size: LineCardSize;
+  cardRadius: number;
 };
 
-export default function LineVariantPreview({ kind, look, dataset, size }: LineVariantPreviewProps) {
+export default function LineVariantPreview({ kind, look, dataset, size, cardRadius }: LineVariantPreviewProps) {
   switch (kind) {
     case 'change':
       if (!hasLineDataset(kind, dataset)) return null;
-      return <BaselineChangeExample key={dataset} look={look} dataset={dataset} size={size} />;
+      return <BaselineChangeExample key={dataset} look={look} dataset={dataset} size={size} cardRadius={cardRadius} />;
     case 'ends': {
       if (!hasLineDataset(kind, dataset)) return null;
       const { theme, curve, stroke, ticks } = look;
@@ -31,6 +32,7 @@ export default function LineVariantPreview({ kind, look, dataset, size }: LineVa
           data={endLabelsDatasets[dataset]}
           size={size}
           theme={theme}
+          cardRadius={cardRadius}
           appearance={{ curve, stroke, ticks }}
           motion={motion}
         />
@@ -38,7 +40,7 @@ export default function LineVariantPreview({ kind, look, dataset, size }: LineVa
     }
     case 'forecast':
       if (!hasLineDataset(kind, dataset)) return null;
-      return <ForecastExample key={dataset + '-' + look.now} look={look} dataset={dataset} size={size} />;
+      return <ForecastExample key={dataset + '-' + look.now} look={look} dataset={dataset} size={size} cardRadius={cardRadius} />;
     case 'scale': {
       if (!hasLineDataset(kind, dataset)) return null;
       const { theme, now, ...appearance } = look;
@@ -49,6 +51,7 @@ export default function LineVariantPreview({ kind, look, dataset, size }: LineVa
           currentMonth={now + 1}
           size={size}
           theme={theme}
+          cardRadius={cardRadius}
           appearance={appearance}
           motion={motion}
         />

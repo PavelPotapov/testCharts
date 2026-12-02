@@ -21,13 +21,14 @@ export interface BaselineChangeCardProps {
   data: BaselineChangeData;
   theme: ThemeName;
   size?: LineCardSize;
+  cardRadius?: number;
   /** Конец отчётного окна, 1–12. По умолчанию последний переданный календарный месяц. */
   currentMonth?: number;
   appearance?: Partial<LineCardAppearance>;
   motion?: boolean;
 }
 
-export function BaselineChangeCard({ data, theme, size = 's', currentMonth, appearance, motion }: BaselineChangeCardProps) {
+export function BaselineChangeCard({ data, theme, size = 's', cardRadius, currentMonth, appearance, motion }: BaselineChangeCardProps) {
   const { year, title, shortTitle, unit, label, months } = data;
   const rows = useMemo(() => buildBaselineChangeRows(months, currentMonth).map(({ month, value }) => ({
     month: shortMonthLabel(month),
@@ -61,6 +62,7 @@ export function BaselineChangeCard({ data, theme, size = 's', currentMonth, appe
     <Layout
       solidBackground
       size={size}
+      cardRadius={cardRadius}
       year={year}
       theme={theme}
       title={title}

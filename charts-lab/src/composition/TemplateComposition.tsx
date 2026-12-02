@@ -8,7 +8,7 @@ const compositionKinds = Object.keys(compositionViews) as CompositionKind[];
 
 function CompositionTile({ theme, kind }: { theme: ThemeName; kind: CompositionKind }) {
   const { title, href, settings, Card } = compositionViews[kind];
-  const { sample: { scenario, size, digits, maxParts }, setSample } = useCompositionSample(kind);
+  const { sample: { scenario, size, digits, maxParts, cardRadius }, setSample } = useCompositionSample(kind);
   return (
     <div className="template-example" data-size={size}>
       <h3>{title}</h3>
@@ -42,7 +42,15 @@ function CompositionTile({ theme, kind }: { theme: ThemeName; kind: CompositionK
       </div>
       <div className="template-sample template-plan-sample" role="region" aria-label={title} tabIndex={0}>
         <Suspense fallback={<p role="status">Загрузка графика…</p>}>
-          <Card key={scenario} data={compositionSamples[scenario]} size={size} theme={theme} digits={digits} maxParts={maxParts} />
+          <Card
+            key={scenario}
+            data={compositionSamples[scenario]}
+            size={size}
+            theme={theme}
+            digits={digits}
+            maxParts={maxParts}
+            cardRadius={cardRadius}
+          />
         </Suspense>
       </div>
       <div className="template-actions">
