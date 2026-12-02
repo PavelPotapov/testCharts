@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { ThemeName } from '@chart-lab/charts/theme';
+import { defaultCardRadius } from '../charts/core/card-radius.js';
 import {
   catalog,
   initialSettings,
@@ -189,7 +190,7 @@ function Item({
       <div className="vitrina-meta">
         <div className="vitrina-actions">
           <span className="vitrina-scope">{item.whole ? 'Карточка целиком' : 'График'}</span>
-          <CopyExample text={forCopy(item.example)} name={item.name} />
+          <CopyExample text={forCopy(item, size)} name={item.name} />
           {link ? (
             <a className="vitrina-tune" href={item.tune} aria-label={'Настроить: ' + item.name}>
               Настроить
@@ -219,9 +220,11 @@ function Item({
   );
 }
 
-// Пример лежит в src/examples и берёт карточку относительным путём. В скопированном тексте путь
-// от папки charts-lab, как в примерах шаблонов: '../trend/TrendPairCard' становится './src/trend/TrendPairCard'
-const forCopy = (source: string) => source.replaceAll("from '../", "from './src/");
+// В примерах размерных карточек меняем вызов на показанный размер.
+// Относительные импорты приводим к путям от папки charts-lab.
+const forCopy = (item: CardItem, size: Size) => item.example
+  .replace(`return ${item.code('m')};`, `return ${item.code(size)};`)
+  .replaceAll("from '../", "from './src/");
 
 // Карточки с числами раскладкой рабочего стола, как на странице «Карточки KPI»:
 // две XS в ячейке S, мини-график и план в S, они же парой XS
@@ -287,7 +290,7 @@ function useCards(theme: ThemeName): CardItem[] {
         example: areaExample,
         tune: '#templates-area',
         card: (size) => (
-          <AreaDemoCard variant="pace" scenario="ok" size={size} theme={theme} appearance={defaultAreaAppearance} />
+          <AreaDemoCard variant="pace" scenario="ok" size={size} theme={theme} appearance={defaultAreaAppearance} cardRadius={defaultCardRadius} />
         ),
       },
       {

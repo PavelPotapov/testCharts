@@ -203,12 +203,42 @@ const sections = [
 ] as const;
 
 function subscribeToSection(notify: () => void) {
-  window.addEventListener('hashchange', notify);
-  return () => window.removeEventListener('hashchange', notify);
+  const onHashChange = (event: HashChangeEvent) => {
+    if (event.newURL === window.location.href) {
+      const previousHash = new URL(event.oldURL).hash;
+      recordDetailSource(previousHash === '' || previousHash === '#showcase');
+    }
+    notify();
+  };
+  window.addEventListener('hashchange', onHashChange);
+  window.addEventListener('popstate', notify);
+  return () => {
+    window.removeEventListener('hashchange', onHashChange);
+    window.removeEventListener('popstate', notify);
+  };
 }
 
 function currentHash() {
   return window.location.hash;
+}
+
+function templateHashFor(hash: string) {
+  return hash === '#cards' ? '#templates-kpi'
+    : hash === '#templates-line' ? '#templates-trend'
+    : hash;
+}
+
+function currentFromShowcase() {
+  return window.history.state?.fromShowcase === true;
+}
+
+// Новый переход по якорю создаёт запись без состояния. При возврате читаем сохранённый источник.
+function recordDetailSource(fromShowcase: boolean) {
+  const state = window.history.state;
+  const hash = templateHashFor(currentHash());
+  if (typeof state?.fromShowcase !== 'boolean' && templateDetails.some((detail) => detail.hash === hash)) {
+    window.history.replaceState({ ...state, fromShowcase }, '');
+  }
 }
 
 // Тема системы, если сохранённой темы ещё нет (первое открытие стенда).
@@ -216,8 +246,6 @@ function currentHash() {
 function systemTheme(): Settings['theme'] {
   return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
-
-const isDetail = (hash: string) => templateDetails.some((d) => d.hash === hash);
 
 function Lab() {
   const [saved] = useState(loadSaved);
@@ -229,24 +257,14 @@ function Lab() {
   const set = (next: Settings) =>
     setByKind((previous) => ({ ...previous, [kind]: next }));
   const hash = useSyncExternalStore(subscribeToSection, currentHash);
-  const templateHash = hash === '#cards' ? '#templates-kpi'
-    : hash === '#templates-line' ? '#templates-trend'
-    : hash;
+  const fromShowcase = useSyncExternalStore(subscribeToSection, currentFromShowcase);
+  const templateHash = templateHashFor(hash);
   const detail = templateDetails.find(({ hash }) => hash === templateHash);
   const inTemplates = templateHash === '#templates' || templateHash.startsWith('#templates-');
   const page = inTemplates ? '#templates' : sections.find((section) => section.hash === hash)?.hash ?? '#showcase';
   useEffect(() => {
     if (detail) window.scrollTo(0, 0);
   }, [detail]);
-  // Страницу настроек открыли с витрины: «назад» ведёт на витрину, иначе к своим шаблонам
-  const previousHash = useRef(templateHash);
-  const [fromShowcase, setFromShowcase] = useState(false);
-  useEffect(() => {
-    const was = previousHash.current;
-    previousHash.current = templateHash;
-    if (was !== templateHash && isDetail(templateHash) && !isDetail(was))
-      setFromShowcase(was === '' || was === '#showcase');
-  }, [templateHash]);
   const [tab, setTab] = useState('Пример кода');
   const [repeat, replay] = useState(0);
   const labTab = useRef<HTMLButtonElement>(null);
@@ -510,6 +528,7 @@ function Lab() {
     </div>
   );
 }
+recordDetailSource(false);
 createRoot(document.getElementById('root')!).render(
   <CompositionSampleProvider>
     <TrendSamplesProvider>
