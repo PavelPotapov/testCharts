@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type ReactElement, type ReactNode } from 'react';
 import {
   Bar,
   BarChart as Engine,
@@ -56,6 +56,15 @@ export interface BarTarget {
   fallback?: 'pill' | 'line';
   /** Сообщает карточке, что над линией места нет и подпись пора показать в шапке. */
   onNoRoom?: () => void;
+}
+
+function ReportNoRoom({ sent, onNoRoom }: { sent: MutableRefObject<boolean>; onNoRoom: () => void }) {
+  useLayoutEffect(() => {
+    if (sent.current) return;
+    sent.current = true;
+    onNoRoom();
+  }, [sent, onNoRoom]);
+  return null;
 }
 
 /** Подсказка над столбцом по атому Tooltip дизайн-системы. */
@@ -637,6 +646,10 @@ export function BarChart({
   };
 
   const targetPlace = target?.place ?? 'pill';
+  useLayoutEffect(() => {
+    // Уведомление относится к попытке разместить подпись над линией.
+    if (targetPlace !== 'above') noRoomSent.current = false;
+  }, [targetPlace]);
   const pillOutside = valueLabels && !horizontal && !!target && targetPlace === 'pill';
   const pillWidth = target
     ? `${target.label ?? 'Цель'} ${formatNumber(target.value)}`.length * 6.9 + 18
@@ -719,13 +732,9 @@ export function BarChart({
       const at = aboveSpot(x, y, box.width ?? 0, tw);
       if (at == null && target.fallback === 'line') {
         // Места нет: только линия, карточка показывает «План 70» в шапке
-        if (!noRoomSent.current && target.onNoRoom) {
-          noRoomSent.current = true;
-          const report = target.onNoRoom;
-          queueMicrotask(report);
-        }
         return (
           <g pointerEvents="none">
+            {target.onNoRoom && <ReportNoRoom sent={noRoomSent} onNoRoom={target.onNoRoom} />}
             <circle cx={x} cy={y} r={3} fill={ink} />
             <circle cx={right} cy={y} r={3} fill={ink} />
           </g>

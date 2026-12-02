@@ -28,6 +28,7 @@ import { AreaDemoCard } from './area/focus';
 import { defaultAreaAppearance } from './area/look';
 import { PeriodPlanCard } from './period-plan/PeriodPlanCard';
 import { periodPlanData } from './period-plan/demo-data';
+import { formatPeriodPlanData } from './period-plan/demo-source';
 import { compositionSamples } from './composition/demo-data';
 import { compositionViews } from './composition/views';
 import './showcase.css';
@@ -35,7 +36,7 @@ import './showcase.css';
 import kpiExample from './examples/kpi.tsx?raw';
 import lineExample from './examples/line.tsx?raw';
 import areaExample from './examples/area.tsx?raw';
-import barsExample from './examples/bars.tsx?raw';
+import barsSource from './examples/bars.tsx?raw';
 import comboExample from './examples/combo.tsx?raw';
 import ringExample from './examples/ring.tsx?raw';
 import sharesExample from './examples/shares.tsx?raw';
@@ -49,6 +50,11 @@ import sharesExample from './examples/shares.tsx?raw';
 const NB = '\u00a0';
 const cell = 250;
 const gap = 10;
+
+const barsExample = barsSource.replace(
+  "import { demoSales as sales } from '../period-plan/demo-data';",
+  () => `\nconst sales = ${formatPeriodPlanData(periodPlanData.sales)} as const;`,
+);
 
 /** Простые графики, у которых уже вид дизайн-системы по умолчанию */
 const plainKinds: Kind[] = ['line', 'area', 'bar', 'pie', 'composed'];
