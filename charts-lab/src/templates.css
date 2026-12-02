@@ -265,7 +265,6 @@
 }
 .template-size-preview {
   overflow-x: auto;
-  border-radius: 20px;
 }
 .template-actions,
 .template-back,
@@ -302,9 +301,6 @@
 }
 .template-kpi-grid .template-actions {
   align-self: end;
-}
-.template-kpi-detail .template-size-preview {
-  border-radius: 0;
 }
 .template-back {
   display: inline-block;

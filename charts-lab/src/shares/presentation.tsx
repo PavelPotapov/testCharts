@@ -3,6 +3,7 @@ import { formatNumber } from '@chart-lab/charts/format';
 import { formatShare, type SharePart } from '@chart-lab/charts/shares';
 import type { ThemeName } from '@chart-lab/charts/theme';
 import sdds from '@sddsjs/sdds_finai/css/sdds_finai_default.module.css';
+import { defaultCardRadius } from '../../charts/core/card-radius.js';
 import './card.css';
 
 export const mutedShareColor = (color: string) => `color-mix(in oklch, ${color} 34%, transparent)`;
@@ -17,6 +18,7 @@ export function SharesCardFrame({
   period,
   children,
   glow = 0.35,
+  cardRadius = defaultCardRadius,
   theme,
   onClick,
 }: {
@@ -25,10 +27,16 @@ export function SharesCardFrame({
   period?: string;
   children: ReactNode;
   glow?: number;
+  cardRadius?: number;
   theme?: ThemeName;
   onClick?: () => void;
 }) {
-  const style = { width: wide ? 510 : 250, height: 250, '--glow': Math.round(glow * 26) + '%' } as CSSProperties;
+  const style = {
+    width: wide ? 510 : 250,
+    height: 250,
+    borderRadius: cardRadius,
+    '--glow': Math.round(glow * 26) + '%',
+  } as CSSProperties;
   return (
     <article className={theme ? `sv-card ${sdds[theme]}` : 'sv-card'} style={style} onClick={onClick} data-shares-theme={theme}>
       <header className="sv-head">

@@ -1,4 +1,5 @@
 import type { KpiNoChart } from '@chart-lab/charts/kpi';
+import { defaultCardRadius } from '../../charts/core/card-radius.js';
 
 export const kpiOptions = {
   number: {
@@ -42,7 +43,7 @@ export const kpiSizeOptions = {
 } as const;
 
 export interface KpiAppearance {
-  radius: number;
+  cardRadius: number;
   glow: number;
   pointGlow: number;
   fill: number;
@@ -51,7 +52,7 @@ export interface KpiAppearance {
 }
 
 export const initialKpiAppearance: KpiAppearance = {
-  radius: 20,
+  cardRadius: defaultCardRadius,
   glow: 0.35,
   pointGlow: 0.15,
   fill: 0.15,

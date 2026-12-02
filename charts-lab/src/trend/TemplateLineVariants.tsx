@@ -8,7 +8,7 @@ const LineVariantPreview = lazy(() => import('./LineVariantPreview'));
 function LineVariantTile({ kind, theme }: { kind: LineVariantKind; theme: ThemeName }) {
   const { id, name, href, settings } = lineVariantOptions[kind];
   const datasetOptions = getLineDatasetOptions(kind);
-  const { sample: { dataset, size, look }, setSample } = useLineSample(kind);
+  const { sample: { dataset, size, cardRadius, look }, setSample } = useLineSample(kind);
   return (
     <div className="template-example" data-size={size} data-variant={id}>
       <h3>{name}</h3>
@@ -47,7 +47,7 @@ function LineVariantTile({ kind, theme }: { kind: LineVariantKind; theme: ThemeN
         tabIndex={0}
       >
         <Suspense fallback={<p role="status">Загрузка графика…</p>}>
-          <LineVariantPreview kind={kind} look={{ ...look, theme }} dataset={dataset} size={size} />
+          <LineVariantPreview kind={kind} look={{ ...look, theme }} dataset={dataset} size={size} cardRadius={cardRadius} />
         </Suspense>
       </div>
       <div className="template-actions">

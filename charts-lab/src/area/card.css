@@ -6,7 +6,6 @@
   width: 250px;
   height: 250px;
   padding: 16px;
-  border-radius: 20px;
   background:
     radial-gradient(120% 90% at 100% 100%, color-mix(in oklab, var(--area-accent) var(--area-glow), transparent) 0%, transparent 62%),
     var(--surface-transparent-card);

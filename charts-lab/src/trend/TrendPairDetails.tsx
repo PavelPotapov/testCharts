@@ -1,5 +1,5 @@
 import type { ThemeName } from '@chart-lab/charts/theme';
-import { PlanTemplateDetails, TemplateRange, TemplateReset, TemplateSegment, TemplateSizePreviews } from '../PlanTemplateDetails';
+import { PlanTemplateDetails, TemplateCardRadius, TemplateRange, TemplateReset, TemplateSegment, TemplateSizePreviews } from '../PlanTemplateDetails';
 import { TrendPairCard } from './TrendPairCard';
 import { trendDemoMotionEnabled, trendSamples } from './demo-data';
 import { trendScenarios } from './sample-options';
@@ -11,7 +11,7 @@ const curveOptions = [
 ] as const;
 
 export default function TrendPairDetails({ theme }: { theme: ThemeName }) {
-  const { sample: { scenario, stroke, curve }, setSample } = useTrendSamples();
+  const { sample: { scenario, cardRadius, stroke, curve }, setSample } = useTrendSamples();
   return (
     <PlanTemplateDetails
       controls={
@@ -37,6 +37,10 @@ export default function TrendPairDetails({ theme }: { theme: ThemeName }) {
             format={(value) => value.toLocaleString('ru-RU') + ' px'}
             onChange={(stroke) => setSample((sample) => ({ ...sample, stroke }))}
           />
+          <TemplateCardRadius
+            value={cardRadius}
+            onChange={(cardRadius) => setSample((sample) => ({ ...sample, cardRadius }))}
+          />
           <TemplateReset onReset={() => setSample((sample) => ({ ...initialTrendPairSample, size: sample.size }))} />
         </>
       }
@@ -49,6 +53,7 @@ export default function TrendPairDetails({ theme }: { theme: ThemeName }) {
             data={trendSamples[scenario]}
             size={size}
             theme={theme}
+            cardRadius={cardRadius}
             appearance={{ stroke, curve }}
             motion={trendDemoMotionEnabled()}
           />

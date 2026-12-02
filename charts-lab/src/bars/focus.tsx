@@ -4,6 +4,7 @@ import sdds from '@sddsjs/sdds_finai/css/sdds_finai_default.module.css';
 import { BarChart, categoryAt, previousMonth, rowOfCategory, type BarChartProps, type HatchStyle } from '@chart-lab/charts/bar';
 import { chartColors, chartThemes, type ThemeName } from '@chart-lab/charts/theme';
 import { formatNumber, formatSigned, periodTitle, withUnitText } from '@chart-lab/charts/format';
+import { defaultCardRadius } from '../../charts/core/card-radius.js';
 import { monthly } from '../data/monthly';
 import './table.css';
 
@@ -68,6 +69,7 @@ export interface FocusLook {
   theme: ThemeName;
   bandFill: number;
   radius: number;
+  cardRadius?: number;
   muted: number;
   glow: number;
   table: boolean;
@@ -252,7 +254,7 @@ function Shell({
     width,
     height,
     padding: 16,
-    borderRadius: 20,
+    borderRadius: look.cardRadius ?? defaultCardRadius,
     background: `radial-gradient(120% 90% at ${glowAt}, ${mix(accent, look.glow * 26)} 0%, transparent 62%), ${c.card}`,
     color: c.text,
     display: 'flex',

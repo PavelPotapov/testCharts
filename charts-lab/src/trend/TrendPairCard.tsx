@@ -3,6 +3,7 @@ import { LineChart, type LineChartProps } from '@chart-lab/charts/line';
 import { formatNumber, formatSigned, withUnitText } from '@chart-lab/charts/format';
 import { chartThemes, dataPaint, type ThemeName } from '@chart-lab/charts/theme';
 import sdds from '@sddsjs/sdds_finai/css/sdds_finai_default.module.css';
+import { defaultCardRadius } from '../../charts/core/card-radius.js';
 import './card.css';
 
 export interface TrendPairSeries {
@@ -39,6 +40,7 @@ export interface TrendPairCardProps {
   data: TrendPairData;
   size: TrendPairSize;
   theme: ThemeName;
+  cardRadius?: number;
   appearance?: TrendPairAppearance;
   motion?: boolean;
 }
@@ -98,7 +100,7 @@ function readout(value: number | null, base: number | null, baseLabel: string, u
   };
 }
 
-export function TrendPairCard({ data, size, theme, appearance, motion = true }: TrendPairCardProps) {
+export function TrendPairCard({ data, size, theme, cardRadius = defaultCardRadius, appearance, motion = true }: TrendPairCardProps) {
   const [hoveredId, setHoveredId] = useState<string>();
   const [pinnedId, setPinnedId] = useState<string>();
   const { rows, indexById } = useMemo(() => {
@@ -131,7 +133,7 @@ export function TrendPairCard({ data, size, theme, appearance, motion = true }: 
   const selected = rows[selectedIndex];
   const baseline = rows[0];
   const title = size === 's' ? data.shortTitle ?? data.title : data.title;
-  const style = { '--trend-pair-accent': dataPaint(theme, 'data-blue') } as CSSProperties;
+  const style = { '--trend-pair-accent': dataPaint(theme, 'data-blue'), borderRadius: cardRadius } as CSSProperties;
 
   return (
     <article className={`trend-pair-card ${sdds[theme]}`} data-slot={size} style={style}>

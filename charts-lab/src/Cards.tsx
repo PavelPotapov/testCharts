@@ -5,6 +5,8 @@ import styles from '@sddsjs/sdds_finai/css/sdds_finai_default.module.css';
 import betaStyles from '@sddsjs/sdds_finai/css/sdds_finai_beta_core.module.css';
 import { originalKpiDemos, type KpiDemo } from './kpi/demo-data';
 import { kpiKinds, type KpiKind } from './kpi/options';
+import { defaultCardRadius } from '../charts/core/card-radius.js';
+import { TemplateCardRadius } from './PlanTemplateDetails';
 import './cards.css';
 
 type View = 'desk' | 'kinds';
@@ -60,7 +62,7 @@ function KpiDesk({ card }: { card: (kind: KpiKind, variant: CardVariant) => Reac
 
 export function Cards({ theme }: { theme: ThemeName }) {
   const [view, setView] = useState<View>('desk');
-  const [radius, setRadius] = useState(20);
+  const [cardRadius, setCardRadius] = useState(defaultCardRadius);
   const [glow, setGlow] = useState(0.35);
   const [buttonGlow, setButtonGlow] = useState(0.6);
   const [pointGlow, setPointGlow] = useState(0.15);
@@ -82,13 +84,13 @@ export function Cards({ theme }: { theme: ThemeName }) {
       buttonGlow={buttonGlow}
       pointGlow={pointGlow}
       fill={fill}
-      radius={radius}
+      cardRadius={cardRadius}
       motion={motion}
     />
   );
 
   const settings: string[] = [];
-  if (radius !== 20) settings.push(`radius={${radius}}`);
+  if (cardRadius !== defaultCardRadius) settings.push(`cardRadius={${cardRadius}}`);
   if (glow !== 0.35) settings.push(`glow={${glow}}`);
   if (buttonGlow !== 0.6) settings.push(`buttonGlow={${buttonGlow}}`);
   if (pointGlow !== 0.15) settings.push(`pointGlow={${pointGlow}}`);
@@ -154,11 +156,7 @@ export function Cards({ theme }: { theme: ThemeName }) {
             </button>
           ))}
         </div>
-        <label>
-          Скругление
-          <input type="range" min={8} max={28} value={radius} onChange={(e) => setRadius(+e.target.value)} />
-          <output>{radius} px</output>
-        </label>
+        <TemplateCardRadius value={cardRadius} onChange={setCardRadius} />
         <label>
           Свечение
           <input type="range" min={0} max={1} step={0.05} value={glow} onChange={(e) => setGlow(+e.target.value)} />

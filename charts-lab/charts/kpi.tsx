@@ -2,6 +2,7 @@ import { useEffect, useId, useState, type CSSProperties, type ReactNode } from '
 import { Area, AreaChart, Bar, BarChart, ReferenceDot, ReferenceLine, Scatter, ScatterChart, XAxis, YAxis } from 'recharts';
 import { formatNumber, formatSigned, withUnitText } from './format.js';
 import { dataPaint, type ThemeName } from './theme.js';
+import { defaultCardRadius } from './core/card-radius.js';
 
 // Карточка с числом для дашборда. Два вида: компактная (полслота, 120 px)
 // и крупный тренд (слот 250 на 250). Что внутри, решают данные: plan даёт полоску
@@ -87,6 +88,8 @@ export interface KpiCardProps {
   /** Заливка под линией 0-1, по умолчанию 0,15 */
   fill?: number;
   /** Скругление карточки, по умолчанию 20 */
+  cardRadius?: number;
+  /** Прежнее имя свойства cardRadius. */
   radius?: number;
   /** Ширина карточки, по умолчанию 250 */
   width?: number;
@@ -691,7 +694,8 @@ export function KpiCard({
   buttonGlow = 0.6,
   pointGlow = 0.15,
   fill = 0.15,
-  radius = 20,
+  radius = defaultCardRadius,
+  cardRadius = radius,
   width = 250,
   motion = false,
   noChart = 'plain',
@@ -740,7 +744,7 @@ export function KpiCard({
     width,
     minHeight: compact ? 120 : 250,
     padding: compact ? '12px 16px' : 16,
-    borderRadius: radius,
+    borderRadius: cardRadius,
     background: `radial-gradient(120% 90% at 100% 100%, ${mix(p.fill, cardGlow * 26)} 0%, transparent 62%), ${c.card}`,
     color: c.text,
     display: 'flex',

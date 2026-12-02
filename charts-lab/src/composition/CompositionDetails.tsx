@@ -1,6 +1,13 @@
 import { Suspense } from 'react';
 import type { ThemeName } from '@chart-lab/charts/theme';
-import { PlanTemplateDetails, TemplateRange, TemplateReset, TemplateSegment, TemplateSizePreviews } from '../PlanTemplateDetails';
+import {
+  PlanTemplateDetails,
+  TemplateCardRadius,
+  TemplateRange,
+  TemplateReset,
+  TemplateSegment,
+  TemplateSizePreviews,
+} from '../PlanTemplateDetails';
 import { compositionSamples } from './demo-data';
 import { compositionPartLimit } from './data';
 import { compositionScenarios, compositionSizes, initialCompositionSample, useCompositionSample } from './sample-settings';
@@ -10,7 +17,7 @@ const precisionOptions = [[0, '45%'], [1, '45,4%']] as const;
 
 function CompositionDetails({ theme, kind }: { theme: ThemeName; kind: CompositionKind }) {
   const { Card } = compositionViews[kind];
-  const { sample: { scenario, digits, maxParts }, setSample } = useCompositionSample(kind);
+  const { sample: { scenario, digits, maxParts, cardRadius }, setSample } = useCompositionSample(kind);
   const data = compositionSamples[scenario];
   return (
     <PlanTemplateDetails
@@ -37,6 +44,10 @@ function CompositionDetails({ theme, kind }: { theme: ThemeName; kind: Compositi
             format={String}
             onChange={(maxParts) => setSample((sample) => ({ ...sample, maxParts }))}
           />
+          <TemplateCardRadius
+            value={cardRadius}
+            onChange={(cardRadius) => setSample((sample) => ({ ...sample, cardRadius }))}
+          />
           <TemplateReset onReset={() => setSample((sample) => ({ ...initialCompositionSample, size: sample.size }))} />
         </>
       }
@@ -44,7 +55,17 @@ function CompositionDetails({ theme, kind }: { theme: ThemeName; kind: Compositi
       <Suspense fallback={<p role="status">Загрузка графика…</p>}>
         <TemplateSizePreviews
           sizes={compositionSizes}
-          render={(size) => <Card key={scenario} data={data} size={size} theme={theme} digits={digits} maxParts={maxParts} />}
+          render={(size) => (
+            <Card
+              key={scenario}
+              data={data}
+              size={size}
+              theme={theme}
+              digits={digits}
+              maxParts={maxParts}
+              cardRadius={cardRadius}
+            />
+          )}
         />
       </Suspense>
     </PlanTemplateDetails>

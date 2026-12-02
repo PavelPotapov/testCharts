@@ -21,13 +21,14 @@ export interface RangeScaleCardProps {
   data: RangeScaleData;
   theme: ThemeName;
   size?: LineCardSize;
+  cardRadius?: number;
   /** Конец отчётного окна, 1–12. По умолчанию последний переданный календарный месяц. */
   currentMonth?: number;
   appearance?: Partial<LineCardAppearance>;
   motion?: boolean;
 }
 
-export function RangeScaleCard({ data, theme, size = 's', currentMonth, appearance, motion }: RangeScaleCardProps) {
+export function RangeScaleCard({ data, theme, size = 's', cardRadius, currentMonth, appearance, motion }: RangeScaleCardProps) {
   const { title, shortTitle, year, label, unit, months } = data;
   const { rows, currentIndex, hasValues } = useMemo(() => {
     const calendar = buildCalendarWindow(months, currentMonth);
@@ -65,6 +66,7 @@ export function RangeScaleCard({ data, theme, size = 's', currentMonth, appearan
     <Layout
       solidBackground
       size={size}
+      cardRadius={cardRadius}
       year={year}
       theme={theme}
       title={title}

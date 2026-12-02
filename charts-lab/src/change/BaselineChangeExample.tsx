@@ -5,10 +5,11 @@ import { baselineChangeDatasets } from './demo-data';
 
 const motion = trendDemoMotionEnabled();
 
-export function BaselineChangeExample({ look, dataset = 'original', size = 's' }: {
+export function BaselineChangeExample({ look, dataset = 'original', size = 's', cardRadius }: {
   look: LineLook;
   dataset?: BaselineChangeDatasetId;
   size?: LineCardSize;
+  cardRadius?: number;
 }) {
   const { theme, now, ...appearance } = look;
   return (
@@ -17,6 +18,7 @@ export function BaselineChangeExample({ look, dataset = 'original', size = 's' }
       currentMonth={now + 1}
       theme={theme}
       size={size}
+      cardRadius={cardRadius}
       appearance={appearance}
       motion={motion}
     />
