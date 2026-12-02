@@ -39,6 +39,15 @@
   max-width: 160px;
 }
 
+/* Временные значения из макета Вероники для S, M и L. Запросить у атомарной
+   команды SDDS форму капсулы для Select и заменить эти переопределения её API.
+   У button-like вертикальный отступ задаётся высотой кнопки вокруг строки. */
+.chart-lab-plan-header-select [role='combobox'] {
+  --plasma-select-border-radius: 999px;
+  --plasma-select-button-padding: 10px;
+  --plasma-select-target-height: calc(var(--plasma-select-font-line-height, 16px) + 8px);
+}
+
 .chart-lab-plan-card .chart-lab-plan-action {
   flex: none;
 }
