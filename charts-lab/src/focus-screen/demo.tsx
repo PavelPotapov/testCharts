@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { kpiLinearPace } from '@chart-lab/charts/kpi';
 import type { ThemeName } from '@chart-lab/charts/theme';
 import { initialLook as lineLook } from '../line/variant-options';
@@ -8,7 +9,7 @@ import { areaDemoData } from '../area/demo-data';
 import { areaDemoMotionEnabled } from '../area/focus';
 import { months } from '../data/monthly';
 import { SalesPlan } from '../examples/bars';
-import { initialLook as sharesLook, useActive, variants as sharesVariants } from '../shares/desk';
+import { MosaicPreview } from '../composition/CompositionPreview';
 import { CompositionRingCard } from '../composition/CompositionRingCard';
 import { CompositionSharesCard } from '../composition/CompositionSharesCard';
 import { compositionSamples } from '../composition/demo-data';
@@ -26,6 +27,14 @@ import '../shares/shares.css';
 const RUB = 'млн ₽';
 const points = (values: number[]) => values.map((value, i) => ({ label: months[i], value }));
 const pace = kpiLinearPace('2026-01-01', '2026-12-31', new Date('2026-11-25'));
+const openWidget = () => window.alert('Нажата стрелка шаблона');
+
+// Порядок чтения сетки при тех же размерах виджетов, что в Storybook.
+const orderByColumns = {
+  2: ['kpi-pair', 'kpi-people', 'kpi-it', 'kpi-budget', 'kpi-dots', 'focus-s', 'focus-m', 'line-m', 'area-m', 'ring-m', 'shares-m', 'line-s', 'area-s', 'ring-s', 'shares-s', 'area-l', 'shares-m2', 'ring-m2', 'line-s2'],
+  3: ['kpi-pair', 'kpi-people', 'kpi-it', 'kpi-budget', 'kpi-dots', 'focus-s', 'focus-m', 'line-s', 'line-m', 'area-s', 'area-m', 'ring-s', 'ring-m', 'shares-s', 'shares-m', 'line-s2', 'area-l', 'shares-m2', 'ring-m2'],
+  4: ['kpi-pair', 'kpi-people', 'kpi-it', 'kpi-budget', 'kpi-dots', 'focus-m', 'focus-s', 'line-m', 'area-m', 'ring-m', 'shares-m', 'line-s', 'area-s', 'ring-s', 'shares-s', 'area-l', 'shares-m2', 'ring-m2', 'line-s2'],
+} as const;
 
 /** Карточки с числами, цвет по смыслу */
 export const demoKpi = {
@@ -62,24 +71,18 @@ export const demoKpi = {
   vacancies: { accent: 'electric-blue', variant: 'compact', title: 'Закрыто вакансий', subtitle: 'Январь–ноябрь 2026', value: 452, unit: '', plan: 520, expected: pace },
 } satisfies Record<string, FocusKpi>;
 
-function Mosaic({ theme }: { theme: ThemeName }) {
-  const variant = sharesVariants.find(({ key }) => key === 'mosaic');
-  const selection = useActive();
-  return variant ? <>{variant.render({ ...sharesLook, theme }, true, selection)}</> : null;
-}
-
 /** Виджеты экрана по порядку: сверху карточки с числами, дальше широкие графики, узкие, большая область */
 export function focusDemoWidgets(theme: ThemeName): FocusWidget[] {
-  const k = demoKpi;
+  const k = <Kpi extends FocusKpi>(data: Kpi) => ({ ...data, onOpen: openWidget });
   const expenses = compositionSamples.expenses;
   const { pace: paceArea, gap: gapArea } = areaDemoData.ok;
   const areaMotion = areaDemoMotionEnabled();
   return [
-    { key: 'kpi-pair', kpis: [k.budgetYear, k.expenses] },
-    { key: 'kpi-people', kpi: k.people },
-    { key: 'kpi-it', kpi: k.it },
-    { key: 'kpi-budget', kpi: k.budget },
-    { key: 'kpi-dots', kpis: [k.effect, k.vacancies] },
+    { key: 'kpi-pair', kpis: [k(demoKpi.budgetYear), k(demoKpi.expenses)] },
+    { key: 'kpi-people', kpi: k(demoKpi.people) },
+    { key: 'kpi-it', kpi: k(demoKpi.it) },
+    { key: 'kpi-budget', kpi: k(demoKpi.budget) },
+    { key: 'kpi-dots', kpis: [k(demoKpi.effect), k(demoKpi.vacancies)] },
     // «Число справа» 510 на 250 и компактная 250 на 250 с числом под графиком
     { key: 'focus-m', size: 'm', card: <SalesPlan size="m" /> },
     { key: 'line-m', size: 'm', card: <TrendPairCard data={trendSamples.balances} size="m" theme={theme} motion={trendDemoMotionEnabled()} /> },
@@ -92,7 +95,11 @@ export function focusDemoWidgets(theme: ThemeName): FocusWidget[] {
     { key: 'ring-s', size: 's', card: <CompositionRingCard data={expenses} size="s" theme={theme} /> },
     { key: 'shares-s', size: 's', card: <CompositionSharesCard data={expenses} size="s" theme={theme} /> },
     { key: 'area-l', size: 'l', card: <PaceAreaCard data={paceArea} theme={theme} size="l" motion={areaMotion} wholeDeviation /> },
-    { key: 'shares-m2', size: 'm', card: <Mosaic theme={theme} /> },
+    { key: 'shares-m2', size: 'm', card: (
+      <Suspense fallback={<p role="status">Загрузка графика…</p>}>
+        <MosaicPreview scenario="expenses" data={expenses} theme={theme} />
+      </Suspense>
+    ) },
     { key: 'ring-m2', size: 'm', card: <CompositionRingCard data={expenses} size="m" theme={theme} layout="list" /> },
     { key: 'line-s2', size: 's', card: <BaselineChangeExample look={{ ...lineLook, theme }} size="s" /> },
   ];
@@ -101,5 +108,15 @@ export function focusDemoWidgets(theme: ThemeName): FocusWidget[] {
 /** Экран «В фокусе» с демо-данными. Тема приходит от страницы, как у остальных шаблонов */
 export default function FocusScreenDemo({ theme, cell = 240 }: { theme: ThemeName; cell?: FocusCell }) {
   // Ключ по теме и ячейке: при смене карточки собираются заново, выбор возвращается к текущему месяцу
-  return <FocusScreen key={theme + cell} theme={theme} cell={cell} widgets={focusDemoWidgets(theme)} />;
+  return (
+    <FocusScreen
+      key={theme + cell}
+      theme={theme}
+      cell={cell}
+      widgets={focusDemoWidgets(theme)}
+      orderByColumns={orderByColumns}
+      onAdd={() => window.alert('Нажата кнопка «Добавить виджет»')}
+      onTune={() => window.alert('Нажата кнопка «Настроить»')}
+    />
+  );
 }

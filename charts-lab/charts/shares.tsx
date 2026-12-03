@@ -751,6 +751,9 @@ export interface SharesMosaicProps {
   activeKey?: string | null;
   /** Ключ SharePart или null, когда выбор снят. Исходный id доступен в части. */
   onActiveChange?: (key: string | null) => void;
+  onPartClick?: (key: string) => void;
+  pinnedKey?: string | null;
+  partLabel?: (part: SharePart) => string;
   motion?: Motion;
   chartTheme?: RechartsTheme;
 }
@@ -781,6 +784,9 @@ export function SharesMosaic({
   aspectRatio = 4 / 3,
   activeKey,
   onActiveChange,
+  onPartClick,
+  pinnedKey,
+  partLabel,
   motion,
   chartTheme,
 }: SharesMosaicProps) {
@@ -800,8 +806,23 @@ export function SharesMosaic({
     const showShare = w >= textWidth(pct, 14) + 12 && h >= 22;
     const showName = showShare && w >= 48 && h >= 42;
     const color = textColor(part);
+    const interaction = onPartClick ? {
+      role: 'button',
+      tabIndex: 0,
+      'aria-label': partLabel?.(part) ?? part.name,
+      'aria-pressed': pinnedKey === part.key,
+      onFocus: () => onRef.current?.(part.key),
+      onBlur: () => onRef.current?.(null),
+      onClick: () => onPartClick(part.key),
+      onKeyDown: (event: import('react').KeyboardEvent<SVGGElement>) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        onPartClick(part.key);
+      },
+      style: { cursor: 'pointer' },
+    } : undefined;
     return (
-      <g>
+      <g {...interaction}>
         <rect x={x} y={y} width={w} height={h} rx={Math.min(radius, w / 2, h / 2)} style={{ fill: part.color, transition: 'fill 160ms ease-out' }} />
         {showName && (
           <text x={x + 8} y={y + h - 28} fontSize={12} style={{ fill: color, pointerEvents: 'none' }}>
@@ -817,7 +838,7 @@ export function SharesMosaic({
     );
   };
   const chart = (
-    <div ref={ref} role="img" aria-label={title} style={{ width: '100%', height }} onMouseLeave={() => onRef.current?.(null)}>
+    <div ref={ref} role={onPartClick ? 'group' : 'img'} aria-label={title} style={{ width: '100%', height }} onMouseLeave={() => onRef.current?.(null)}>
       {width > 0 && parts.length > 0 && (
         <Treemap
           width={width}

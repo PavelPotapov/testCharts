@@ -11,6 +11,10 @@ export const compositionScenarios = [
 ] as const;
 export const compositionSizes = ['s', 'm'] as const;
 
+export function sizesForComposition(kind: CompositionKind): readonly ('s' | 'm')[] {
+  return kind === 'mosaic' ? ['m'] : compositionSizes;
+}
+
 type CompositionSample = {
   scenario: CompositionScenario;
   size: (typeof compositionSizes)[number];
@@ -40,6 +44,7 @@ export function CompositionSampleProvider({ children }: { children: ReactNode })
   const [samples, setSamples] = useState<CompositionSamples>({
     ring: initialCompositionSample,
     bars: initialCompositionSample,
+    mosaic: { ...initialCompositionSample, size: 'm' },
   });
   return (
     <CompositionSampleContext.Provider value={{ samples, setSamples }}>

@@ -20,6 +20,7 @@ export function SharesCardFrame({
   glow = 0.35,
   cardRadius = defaultCardRadius,
   theme,
+  periodControl,
   onClick,
 }: {
   wide: boolean;
@@ -29,6 +30,7 @@ export function SharesCardFrame({
   glow?: number;
   cardRadius?: number;
   theme?: ThemeName;
+  periodControl?: ReactNode;
   onClick?: () => void;
 }) {
   const style = {
@@ -41,28 +43,29 @@ export function SharesCardFrame({
     <article className={theme ? `sv-card ${sdds[theme]}` : 'sv-card'} style={style} onClick={onClick} data-shares-theme={theme}>
       <header className="sv-head">
         <h3>{title}</h3>
-        {period && (
+        {periodControl ?? (period && (
           <span className="sv-period">
             {period}
             <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
               <path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
             </svg>
           </span>
-        )}
+        ))}
       </header>
       <div className="sv-body">{children}</div>
     </article>
   );
 }
 
-export function SharesOpen() {
-  return (
-    <span className="sv-open" aria-hidden="true">
-      <svg width="14" height="14" viewBox="0 0 16 16">
+export function SharesOpen({ action }: { action?: { label: string; onClick: () => void } } = {}) {
+  const icon = (
+      <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
         <path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-    </span>
   );
+  return action
+    ? <button className="sv-open" type="button" aria-label={action.label} onClick={action.onClick}>{icon}</button>
+    : <span className="sv-open" aria-hidden="true">{icon}</span>;
 }
 
 export function SharesValue({ value, unit, size }: { value: number; unit: string; size: number }) {

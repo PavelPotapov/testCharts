@@ -32,6 +32,8 @@ export interface FocusScreenProps {
   title?: string;
   /** Ячейка 240 и зазор 12 как в Pixso или 250 и зазор 10 как в гайде. По умолчанию 240. */
   cell?: FocusCell;
+  /** Порядок карточек по ширине контейнера. Ключи вне списка идут следом. */
+  orderByColumns?: Partial<Record<2 | 3 | 4, readonly string[]>>;
   /** Кнопки настройки и «Добавить виджет» справа от заголовка, по умолчанию есть. */
   tools?: boolean;
   onAdd?: () => void;
@@ -96,11 +98,16 @@ function Slot({ widget, theme, cell, gap }: { widget: FocusWidget; theme: ThemeN
   );
 }
 
-export function FocusScreen({ theme, widgets, title = 'В фокусе', cell = 240, tools = true, onAdd, onTune }: FocusScreenProps) {
+export function FocusScreen({ theme, widgets, title = 'В фокусе', cell = 240, orderByColumns, tools = true, onAdd, onTune }: FocusScreenProps) {
   const gap = cell === 250 ? 10 : 12;
   const ref = useRef<HTMLElement>(null);
   const [width, setWidth] = useState<number>();
-  const cols = width === undefined ? 4 : Math.max(2, Math.min(4, Math.floor((width + gap) / (cell + gap))));
+  const cols = width === undefined || width >= 4 * cell + 3 * gap ? 4 : width >= 3 * cell + 2 * gap ? 3 : 2;
+  const order = orderByColumns?.[cols];
+  const positions = new Map(order?.map((key, index) => [key, index]));
+  const orderedWidgets = order ? [...widgets].sort(
+    (left, right) => (positions.get(left.key) ?? order.length) - (positions.get(right.key) ?? order.length),
+  ) : widgets;
   const narrow = width !== undefined && width < 2 * cell + gap;
   useLayoutEffect(() => {
     const el = ref.current;
@@ -139,7 +146,7 @@ export function FocusScreen({ theme, widgets, title = 'В фокусе', cell = 
           aria-label={narrow ? 'Сетка виджетов' : undefined}
           tabIndex={narrow ? 0 : undefined}
         >
-          {widgets.map((w) => (
+          {orderedWidgets.map((w) => (
             <Slot key={w.key} widget={w} theme={theme} cell={cell} gap={gap} />
           ))}
         </div>

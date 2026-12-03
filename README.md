@@ -31,7 +31,9 @@
 
 Для «Шкалы по данным» импортируйте `RangeScaleCard` и тип `RangeScaleData` из `./src/scale/RangeScaleCard` в стенде `charts-lab`. Карточка строит шкалу по минимуму и максимуму с января по отчётный месяц. Пример «Время ответа» показывает дробные значения в миллисекундах и разрыв в июне. [Свойства карточки и пример TSX](charts-lab/README.md#шкала-по-данным)
 
-Дашборд «В фокусе» собирает те же компоненты в сетку [`FocusScreen`](charts-lab/src/focus-screen/FocusScreen.tsx). Состав, порядок и параметры виджетов задаёт [`focus-screen/demo.tsx`](charts-lab/src/focus-screen/demo.tsx). Там же лежат собственные данные дашборда для KPI. Мозаика приходит из [вариантов долей](charts-lab/src/shares/desk.tsx) со [своей страницей настроек](charts-lab/src/shares/main.tsx). Кольцо со списком использует `CompositionRingCard` с `layout="list"`.
+Дашборд «В фокусе» собирает те же компоненты в сетку [`FocusScreen`](charts-lab/src/focus-screen/FocusScreen.tsx). Состав, порядок и параметры виджетов задаёт [`focus-screen/demo.tsx`](charts-lab/src/focus-screen/demo.tsx). По умолчанию ячейка 250 × 250 px, зазор 10 px, два XS занимают один слот S. Режим 240 px с зазором 12 px позволяет сравнить раскладку с исходным макетом. [Экран «В фокусе»](https://pavelpotapov.github.io/testCharts/#templates-focus)
+
+Мозаика `TreemapCard` доступна в «Составе целого» и на дашборде в размере M. Она использует модель данных кольца и полос долей. [Размер и настройки мозаики](https://pavelpotapov.github.io/testCharts/#templates-composition-mosaic)
 
 Начинайте новую задачу с ветки от свежего `main`. Из корня репозитория выполните `git fetch origin` и `git switch -c codex/template-example origin/main`, подставив имя своей ветки. Запустите стенд по [инструкции лаборатории](charts-lab/README.md#локальный-запуск). Проверьте карточку в галерее и на странице настроек во всех доступных размерах и обеих темах. Переключите данные, измените настройки и вернитесь в галерею. Если компонент есть в «В фокусе», проверьте его и там при ячейках 240 и 250 px. Из `charts-lab` выполните `pnpm build`, а при правках расчётов также `pnpm test:model`.
 

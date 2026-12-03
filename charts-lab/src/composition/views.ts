@@ -15,6 +15,13 @@ export const compositionViews = {
     settings: 'Размеры и настройки полос',
     Card: lazy(() => import('./CompositionSharesCard').then(({ CompositionSharesCard }) => ({ default: CompositionSharesCard }))),
   },
+  mosaic: {
+    title: 'Мозаика',
+    href: '#templates-composition-mosaic',
+    detailTitle: 'Состав целого — мозаика',
+    settings: 'Размер и настройки мозаики',
+    Card: lazy(() => import('./TreemapCard').then(({ TreemapCard }) => ({ default: TreemapCard }))),
+  },
 };
 
 export type CompositionKind = keyof typeof compositionViews;

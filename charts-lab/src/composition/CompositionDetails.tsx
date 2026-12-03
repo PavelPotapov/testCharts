@@ -12,13 +12,13 @@ import {
 import { compositionSamples } from './demo-data';
 import { compositionPartLimit } from './data';
 import { compositionRingLayouts } from './ring-layout';
-import { compositionScenarios, compositionSizes, initialCompositionSample, useCompositionSample } from './sample-settings';
+import { compositionScenarios, sizesForComposition, initialCompositionSample, useCompositionSample } from './sample-settings';
 import { compositionViews, type CompositionKind } from './views';
+import { CompositionPreview } from './CompositionPreview';
 
 const precisionOptions = [[0, '45%'], [1, '45,4%']] as const;
 
 function CompositionDetails({ theme, kind }: { theme: ThemeName; kind: CompositionKind }) {
-  const { Card } = compositionViews[kind];
   const { loadState, onRetry, onChange } = useTemplateLoadState(compositionViews[kind].href);
   const { sample: { scenario, digits, maxParts, cardRadius, layout }, setSample } = useCompositionSample(kind);
   const data = compositionSamples[scenario];
@@ -69,10 +69,12 @@ function CompositionDetails({ theme, kind }: { theme: ThemeName; kind: Compositi
     >
       <Suspense fallback={<p role="status">Загрузка графика…</p>}>
         <TemplateSizePreviews
-          sizes={compositionSizes}
+          sizes={sizesForComposition(kind)}
           render={(size) => (
-            <Card
-              {...(kind === 'ring' && { layout })}
+            <CompositionPreview
+              kind={kind}
+              layout={layout}
+              scenario={scenario}
               loadState={loadState}
               onRetry={onRetry}
               key={scenario}
@@ -96,4 +98,8 @@ export function RingDetails({ theme }: { theme: ThemeName }) {
 
 export function BarsDetails({ theme }: { theme: ThemeName }) {
   return <CompositionDetails theme={theme} kind="bars" />;
+}
+
+export function MosaicDetails({ theme }: { theme: ThemeName }) {
+  return <CompositionDetails theme={theme} kind="mosaic" />;
 }

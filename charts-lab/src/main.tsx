@@ -58,6 +58,12 @@ const templateDetails = [
     back: '#templates-structure',
     View: lazy(() => import('./composition/CompositionDetails').then(({ BarsDetails }) => ({ default: BarsDetails }))),
   },
+  {
+    hash: compositionViews.mosaic.href,
+    title: compositionViews.mosaic.detailTitle,
+    back: '#templates-structure',
+    View: lazy(() => import('./composition/CompositionDetails').then(({ MosaicDetails }) => ({ default: MosaicDetails }))),
+  },
   { hash: '#templates-shares', title: 'Варианты долей', back: '#templates-structure', View: lazy(() => import('./shares/main')) },
   ...kpiKinds.map((kind) => ({
     hash: kpiOptions[kind].href,
