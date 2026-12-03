@@ -60,10 +60,10 @@
   },
   {
     "mode": "period-plan",
-    "bytes": 1118966,
-    "gzip": 299556,
-    "cssBytes": 192632,
-    "cssGzip": 23715,
+    "bytes": 1132724,
+    "gzip": 302597,
+    "cssBytes": 197780,
+    "cssGzip": 24891,
     "wrappers": [
       "bar",
       "period-plan"
@@ -77,8 +77,8 @@
   },
   {
     "mode": "pie",
-    "bytes": 556075,
-    "gzip": 169665,
+    "bytes": 556566,
+    "gzip": 169803,
     "cssBytes": 0,
     "cssGzip": 0,
     "wrappers": [
@@ -187,10 +187,10 @@
   },
   {
     "mode": "kpi",
-    "bytes": 596419,
-    "gzip": 177423,
-    "cssBytes": 0,
-    "cssGzip": 0,
+    "bytes": 676706,
+    "gzip": 201513,
+    "cssBytes": 4942,
+    "cssGzip": 1208,
     "wrappers": [
       "kpi"
     ],
@@ -276,10 +276,10 @@
   },
   {
     "mode": "all",
-    "bytes": 1384155,
-    "gzip": 374160,
-    "cssBytes": 192632,
-    "cssGzip": 23715,
+    "bytes": 1401695,
+    "gzip": 378255,
+    "cssBytes": 197780,
+    "cssGzip": 24891,
     "wrappers": [
       "line",
       "area",

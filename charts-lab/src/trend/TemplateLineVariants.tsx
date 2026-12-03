@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import type { ThemeName } from '@chart-lab/charts/theme';
+import { TemplateLoadSelect, useTemplateLoadState } from '../TemplateLoadState';
 import { getLineDatasetOptions, lineVariantKinds, lineVariantOptions, lineVariantSizes, type LineVariantKind } from '../line/variant-options';
 import { useLineSample } from './sample-settings';
 
@@ -7,6 +8,7 @@ const LineVariantPreview = lazy(() => import('./LineVariantPreview'));
 
 function LineVariantTile({ kind, theme }: { kind: LineVariantKind; theme: ThemeName }) {
   const { id, name, href, settings } = lineVariantOptions[kind];
+  const { loadState, onRetry, onChange } = useTemplateLoadState(href);
   const datasetOptions = getLineDatasetOptions(kind);
   const { sample: { dataset, size, cardRadius, look }, setSample } = useLineSample(kind);
   return (
@@ -39,6 +41,7 @@ function LineVariantTile({ kind, theme }: { kind: LineVariantKind; theme: ThemeN
             {lineVariantSizes.map((size) => <option key={size} value={size}>{size.toUpperCase()}</option>)}
           </select>
         </label>
+        <TemplateLoadSelect label={name} loadState={loadState} onChange={onChange} />
       </div>
       <div
         className={'template-sample template-plan-sample lv' + (theme === 'dark' ? ' dark' : '')}
@@ -47,7 +50,7 @@ function LineVariantTile({ kind, theme }: { kind: LineVariantKind; theme: ThemeN
         tabIndex={0}
       >
         <Suspense fallback={<p role="status">Загрузка графика…</p>}>
-          <LineVariantPreview kind={kind} look={{ ...look, theme }} dataset={dataset} size={size} cardRadius={cardRadius} />
+          <LineVariantPreview loadState={loadState} onRetry={onRetry} kind={kind} look={{ ...look, theme }} dataset={dataset} size={size} cardRadius={cardRadius} />
         </Suspense>
       </div>
       <div className="template-actions">

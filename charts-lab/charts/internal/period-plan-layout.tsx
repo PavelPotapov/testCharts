@@ -6,7 +6,8 @@ import { BarChart, categoryAt, previousMonth, rowOfCategory, type BarChartProps,
 import { chartColors, chartThemes, type ThemeName } from '../theme.js';
 import { formatNumber, formatSigned, periodTitle, withUnitText } from '../format.js';
 import { defaultCardRadius } from '../core/card-radius.js';
-import type { PeriodPlanAction, PeriodPlanHeaderSelect } from '../period-plan.js';
+import type { PeriodPlanAction, PeriodPlanHeaderSelect, PeriodPlanSize } from '../period-plan.js';
+import { CardSkeletonBlock, ChartCardState, ChartPlotSkeleton, type ChartLoadProps, type ChartLoadState } from './chart-card-state.js';
 import '../period-plan.css';
 
 // «Фокус» в каркасе карточек с числами (ветка chart-cards, charts/kpi.tsx):
@@ -119,8 +120,8 @@ const toneColor = (c: (typeof ink)['light'], t: Tone) =>
   t === 'good' ? c.good : t === 'bad' ? c.bad : c.secondary;
 const mix = (color: string, pct: number) =>
   `color-mix(in oklch, ${color} ${Math.round(pct)}%, transparent)`;
-const accentOf = (look: FocusLook) => chartColors(look.theme ?? 'light', look.theme == null).actual;
-const hasAction = (look: FocusLook) => look.action != null || look.theme != null;
+const accentOf = (look: Pick<FocusLook, 'theme'>) => chartColors(look.theme ?? 'light', look.theme == null).actual;
+const hasAction = (look: Pick<FocusLook, 'action' | 'theme'>) => look.action != null || look.theme != null;
 const OverlayPortal = createContext<RefObject<HTMLElement> | undefined>(undefined);
 
 function useFocus(look: FocusLook, data: FocusData, visibleCount?: number, selection?: FocusSelection) {
@@ -243,7 +244,7 @@ function Shell({
   glowAt = '100% 100%',
   children,
 }: {
-  look: FocusLook;
+  look: Pick<FocusLook, 'action' | 'button' | 'cardRadius' | 'glow' | 'theme'>;
   width: number;
   height?: number;
   /** Где отсвет, рядом с кнопкой: по умолчанию правый нижний угол. */
@@ -281,7 +282,7 @@ function Shell({
   );
 }
 
-function Title({ look, text, inRow = false }: { look: FocusLook; text: string; inRow?: boolean }) {
+function Title({ look, text, inRow = false }: { look: Pick<FocusLook, 'button' | 'theme'>; text: string; inRow?: boolean }) {
   const accent = accentOf(look);
   if (!text) return <span />;
   const arrow = look.button === 'title' || look.button === 'hover';
@@ -314,6 +315,51 @@ function Title({ look, text, inRow = false }: { look: FocusLook; text: string; i
         </span>
       )}
     </h4>
+  );
+}
+
+const detailedChartHeight = 172;
+
+export function PeriodPlanState({ title, size, action, cardRadius, period, headerSelect, tableRows, loadState, onRetry }: Pick<FocusLook, 'action' | 'cardRadius'> & {
+  title: string;
+  size: PeriodPlanSize;
+  period?: string;
+  headerSelect: boolean;
+  tableRows: number;
+  loadState: Exclude<ChartLoadState, 'ready'>;
+  onRetry?: ChartLoadProps['onRetry'];
+}) {
+  const look = { button: 'beside', glow: 0.35, action, cardRadius } as const;
+  return (
+    <Shell look={look} width={size === 's' ? 250 : 510} height={size === 'l' ? 510 : 250}>
+      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, minHeight: size === 's' && loadState === 'loading' ? 40 : undefined }}>
+        <Title look={look} text={title} inRow />
+        {period && <span className="chart-state-period-chip" data-select-height={headerSelect || undefined}>{period}</span>}
+      </header>
+      <ChartCardState loadState={loadState} onRetry={onRetry} layout="period" size={size}>
+        {size === 'l' ? (
+          <>
+            <div className="chart-state-readout" data-skeleton-part="readout">
+              <CardSkeletonBlock height={36} width="27%" part="value" />
+            </div>
+            <div className="chart-state-period-plot">
+              <CardSkeletonBlock height={detailedChartHeight} roundness={12} part="plot" />
+            </div>
+            <div className="chart-state-period-table" data-skeleton-part="table">
+              {Array.from({ length: tableRows + 1 }, (_, index) => (
+                <div key={index} data-skeleton-part="table-row">
+                  <CardSkeletonBlock width="78%" height={12} />
+                </div>
+              ))}
+            </div>
+          </>
+        ) : (
+          <ChartPlotSkeleton height="fill" size={size} sideWidth={140}>
+            <CardSkeletonBlock height={size === 's' ? 26 : 30} width={size === 's' ? '57%' : '80%'} part="value" />
+          </ChartPlotSkeleton>
+        )}
+      </ChartCardState>
+    </Shell>
   );
 }
 
@@ -814,7 +860,7 @@ function Detailed({
       <PeriodLine look={look} f={f} style={{ marginTop: 10 }} />
       <Value look={look} f={f} />
       <div style={{ marginTop: 4 }}>
-        <Bars look={look} f={f} data={data} height={172} />
+        <Bars look={look} f={f} data={data} height={detailedChartHeight} />
       </div>
       {table ? table(f) : look.table && <CleanTable look={look} f={f} />}
       <div style={{ flex: 1 }} />

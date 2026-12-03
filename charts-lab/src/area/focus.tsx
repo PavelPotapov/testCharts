@@ -1,4 +1,5 @@
 import type { ThemeName } from '@chart-lab/charts/theme';
+import type { ChartLoadProps } from '#chart-card-state';
 import { GapAreaCard, PaceAreaCard, type AreaSize } from './AreaPlanCard';
 import { areaDemoData, type AreaScenario } from './demo-data';
 import type { AreaAppearance } from './look';
@@ -23,7 +24,7 @@ export function areaDemoMotionEnabled() {
   return new URLSearchParams(window.location.search).get('motion') !== '0';
 }
 
-export function AreaDemoCard({ variant, scenario, size, theme, cardRadius, appearance }: {
+export function AreaDemoCard({ variant, scenario, size, theme, cardRadius, appearance, ...load }: ChartLoadProps & {
   variant: AreaVariant;
   scenario: AreaScenario;
   size: AreaSize;
@@ -32,7 +33,7 @@ export function AreaDemoCard({ variant, scenario, size, theme, cardRadius, appea
   appearance: AreaAppearance;
 }) {
   const { pace, gap } = areaDemoData[scenario];
-  const props = { size, theme, cardRadius, appearance, motion: areaDemoMotionEnabled() };
+  const props = { ...load, size, theme, cardRadius, appearance, motion: areaDemoMotionEnabled() };
   return variant === 'pace'
     ? <PaceAreaCard {...props} data={pace} wholeDeviation={scenario !== 'support'} />
     : <GapAreaCard {...props} data={gap} />;

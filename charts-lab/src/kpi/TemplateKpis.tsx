@@ -1,10 +1,12 @@
 import type { ThemeName } from '@chart-lab/charts/theme';
+import { TemplateLoadSelect, useTemplateLoadState } from '../TemplateLoadState';
 import KpiPreview from './KpiPreview';
 import { kpiDatasetIds, kpiKinds, kpiOptions, kpiSizes, type KpiKind } from './options';
 import { useKpiSample } from './sample-settings';
 
 function KpiTile({ kind, theme }: { kind: KpiKind; theme: ThemeName }) {
   const { title, href, datasets } = kpiOptions[kind];
+  const { loadState, onRetry, onChange } = useTemplateLoadState(href);
   const { sample: { dataset, size, appearance }, setSample } = useKpiSample(kind);
   return (
     <article className="template-example" data-kpi-kind={kind} data-size={size}>
@@ -36,9 +38,12 @@ function KpiTile({ kind, theme }: { kind: KpiKind; theme: ThemeName }) {
             {kpiSizes.map((size) => <option key={size} value={size}>{size.toUpperCase()}</option>)}
           </select>
         </label>
+        <TemplateLoadSelect label={title} loadState={loadState} onChange={onChange} />
       </div>
       <div className="template-sample template-plan-sample" role="region" aria-label={title} tabIndex={0}>
         <KpiPreview
+          loadState={loadState}
+          onRetry={onRetry}
           kind={kind}
           theme={theme}
           dataset={dataset}

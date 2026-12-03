@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Beside, CompactBeside, Detailed, type FocusData, type FocusLook } from './internal/period-plan-layout.js';
+import { Beside, CompactBeside, Detailed, PeriodPlanState, type FocusData, type FocusLook } from './internal/period-plan-layout.js';
+import type { ChartLoadProps } from './internal/chart-card-state.js';
 
 export interface PeriodPlanPeriod {
   id: string;
@@ -48,7 +49,7 @@ export interface PeriodPlanAction {
   onClick: () => void;
 }
 
-export interface PeriodPlanCardProps {
+export interface PeriodPlanCardProps extends ChartLoadProps {
   data: PeriodPlanData;
   size: PeriodPlanSize;
   headerSelect?: PeriodPlanHeaderSelect;
@@ -59,7 +60,16 @@ export interface PeriodPlanCardProps {
   onSelectedPeriodChange?: (id: string) => void;
 }
 
-export function PeriodPlanCard({
+export function PeriodPlanCard({ loadState = 'ready', onRetry, ...props }: PeriodPlanCardProps) {
+  if (loadState === 'ready') return <ReadyPeriodPlanCard {...props} />;
+  const { data, size, action, cardRadius, headerSelect, selectedPeriodId } = props;
+  const period = headerSelect?.options.find(({ value }) => value === headerSelect.value)?.label ?? data.periodLabel;
+  const selected = data.periods.find(({ id }) => id === (selectedPeriodId ?? data.currentPeriodId));
+  const tableRows = selected?.actual != null ? (data.targetPerPeriod === 0 ? 3 : 4) : 2;
+  return <PeriodPlanState title={data.title} size={size} action={action} cardRadius={cardRadius} period={period} headerSelect={Boolean(headerSelect)} tableRows={tableRows} loadState={loadState} onRetry={onRetry} />;
+}
+
+function ReadyPeriodPlanCard({
   data,
   size,
   headerSelect,

@@ -10,6 +10,12 @@
     "lib"
   ],
   "packageManager": "pnpm@10.30.3",
+  "imports": {
+    "#chart-card-state": {
+      "types": "./lib/internal/chart-card-state.d.ts",
+      "default": "./lib/internal/chart-card-state.js"
+    }
+  },
   "exports": {
     "./line": {
       "types": "./lib/line.d.ts",

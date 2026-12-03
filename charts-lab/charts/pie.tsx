@@ -24,6 +24,7 @@ import {
   roundShares,
   type CategoryInput,
 } from './core/composition.js';
+import { resolvePieCardLayout, type PieCardLayout } from './core/pie-card-layout.js';
 import { InteractiveTooltip } from './interactions.js';
 import { Frame, animation } from './shared.js';
 import { formatNumber, withUnitText } from './format.js';
@@ -36,11 +37,12 @@ export interface Slice extends CategoryInput {
  * Раскладка карточки.
  * legend: кольцо и легенда Frame, как было.
  * caps: капсулы, проценты у дуг, итог в центре, название в плашке при наведении.
+ * solo: капсулы без списка долей рядом с кольцом.
  * focus: цвет у одной доли, её сумма крупно рядом с кольцом.
  * total: сначала итог, ниже доли с суммами, в кольце процент выбранной.
  * list: кольцо и список долей с процентами и суммами.
  */
-export type PieLayout = 'legend' | 'caps' | 'focus' | 'total' | 'list';
+export type PieLayout = 'legend' | PieCardLayout;
 export interface PieChartProps extends FrameProps {
   cornerRadius?: number;
   outerRadius?: number;
@@ -998,12 +1000,8 @@ function CardLayout(p: CardLayoutProps) {
   useEffect(() => () => clearTimeout(leave.current), []);
   const { layout, height: H } = p;
   const W = width;
-  const compact = W < 360;
   // В одну колонку у «Сначала итог» и списка не больше пяти долей, иначе строки не помещаются.
-  const max =
-    compact && (layout === 'total' || layout === 'list')
-      ? Math.min(p.maxSlices > 0 ? p.maxSlices : 5, 5)
-      : p.maxSlices;
+  const { compact, centered, solo, max, ringSize, ringInset, gap } = resolvePieCardLayout(layout, W, H, p.maxSlices);
   const rows = useMemo(
     () => buildRows(p.data, max, p.otherLabel, p.other, p.tone, p.digits),
     [p.data, max, p.otherLabel, p.other, p.tone, p.digits]
@@ -1196,8 +1194,8 @@ function CardLayout(p: CardLayoutProps) {
   };
 
   const caps = () => {
-    const size = H;
-    const r = size / 2 - 24;
+    const size = ringSize;
+    const r = size / 2 - ringInset;
     const th = clampTh(p.thickness, r);
     // Мелкие доли без процента у дуги, их видно в плашке и списке.
     const minPct = compact ? 4 : 3;
@@ -1292,10 +1290,10 @@ function CardLayout(p: CardLayoutProps) {
       center: totalCenter(hole >= 100 ? 32 : 24),
       label,
     });
-    if (compact)
+    if (solo)
       return (
         <>
-          {el}
+          {centered ? <div style={{ display: 'grid', justifyItems: 'center' }}>{el}</div> : el}
           {/* HTML-кнопки сохраняют фокус, когда Recharts перерисовывает SVG. */}
           {rows.map((row, i) => (
             <button
@@ -1316,7 +1314,7 @@ function CardLayout(p: CardLayoutProps) {
     const listH = rows.length * 20;
     const top = Math.max(0, Math.min((H - listH) / 2, H - 36 - listH));
     return (
-      <div style={{ display: 'flex', gap: 16, height: '100%' }}>
+      <div style={{ display: 'flex', gap, height: '100%' }}>
         {el}
         <div style={{ flex: 1, minWidth: 0, paddingTop: top }}>
           {listRows(false, 20)}
@@ -1330,12 +1328,12 @@ function CardLayout(p: CardLayoutProps) {
     const row = rows[focusAt];
     if (compact) {
       // Кольцо слева, справа название доли и крупное число, остальные доли тихой строкой снизу.
-      const size = 108;
-      const r = size / 2 - 5;
+      const size = ringSize;
+      const r = size / 2 - ringInset;
       const th = clampTh(p.thickness, r);
       return (
         <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-          <div style={{ display: 'flex', gap: 14 }}>
+          <div style={{ display: 'flex', gap }}>
             {ring(size, r, th, {
               center: [
                 {
@@ -1389,11 +1387,11 @@ function CardLayout(p: CardLayoutProps) {
       );
     }
     // В две колонки итог в кольце, справа выбранная доля крупно, колонка по центру высоты.
-    const size = H;
-    const r = size / 2 - 5;
+    const size = ringSize;
+    const r = size / 2 - ringInset;
     const th = clampTh(p.thickness * 1.25, r);
     return (
-      <div style={{ display: 'flex', gap: 24, height: '100%' }}>
+      <div style={{ display: 'flex', gap, height: '100%' }}>
         {ring(size, r, th, { center: totalCenter(2 * (r - th) >= 100 ? 32 : 24) })}
         <div
           style={{
@@ -1464,8 +1462,8 @@ function CardLayout(p: CardLayoutProps) {
     });
     if (compact) {
       // Сумма первой, название сразу за ней.
-      const size = 80;
-      const r = size / 2 - 3;
+      const size = ringSize;
+      const r = size / 2 - ringInset;
       const th = clampTh(p.thickness * 0.8, r);
       const sumW =
         Math.max(...rows.map((q) => textWidth(formatNumber(q.value), 14, 600, family))) + 2;
@@ -1473,7 +1471,7 @@ function CardLayout(p: CardLayoutProps) {
       return (
         <>
           {head(32)}
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 10 }}>
+          <div style={{ display: 'flex', gap, alignItems: 'center', marginTop: 10 }}>
             {ring(size, r, th, { center: [selCenter(2 * (r - th) >= 52 ? 18 : 14)] })}
             <div style={{ flex: 1, minWidth: 0 }}>
               {rows.map((q, i) => (
@@ -1510,8 +1508,8 @@ function CardLayout(p: CardLayoutProps) {
         </>
       );
     }
-    const size = H;
-    const r = size / 2 - 5;
+    const size = ringSize;
+    const r = size / 2 - ringInset;
     const th = clampTh(p.thickness * 1.25, r);
     const hole = 2 * (r - th);
     // До пяти долей одной колонкой с процентом и суммой, больше пяти двумя колонками с суммой.
@@ -1562,7 +1560,7 @@ function CardLayout(p: CardLayoutProps) {
       </div>
     );
     return (
-      <div style={{ display: 'flex', gap: 24, height: '100%' }}>
+      <div style={{ display: 'flex', gap, height: '100%' }}>
         {ring(size, r, th, {
           center: [
             selCenter(hole >= 110 ? 32 : 24),
@@ -1612,14 +1610,14 @@ function CardLayout(p: CardLayoutProps) {
   const list = () => {
     if (compact) {
       // Процент первым, название сразу за ним: строки не тянутся к правому краю.
-      const size = 80;
-      const r = size / 2 - 4;
+      const size = ringSize;
+      const r = size / 2 - ringInset;
       const th = clampTh(p.thickness * 0.75, r);
       const pctW =
         Math.max(...rows.map((_, i) => textWidth(pctText(i), 14, 600, family))) + 2;
       return (
         <>
-          <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap, alignItems: 'center' }}>
             {ring(size, r, th, { spacing: Math.min(p.spacing, 3) })}
             <div style={{ minWidth: 0 }}>
               <div style={cap(true)}>Всего</div>
@@ -1684,8 +1682,8 @@ function CardLayout(p: CardLayoutProps) {
         </>
       );
     }
-    const size = H;
-    const r = size / 2 - 4;
+    const size = ringSize;
+    const r = size / 2 - ringInset;
     const th = clampTh(p.thickness * 1.25, r);
     const center: CenterLine[] =
       sel === null
@@ -1712,7 +1710,7 @@ function CardLayout(p: CardLayoutProps) {
     const lh = rows.length * 22;
     const pb = Math.max(0, Math.min(size - lh, lh + 72 - size));
     return (
-      <div style={{ display: 'flex', gap: 20, height: '100%' }}>
+      <div style={{ display: 'flex', gap, height: '100%' }}>
         {ring(size, r, th, { center })}
         <div
           style={{
@@ -1736,7 +1734,7 @@ function CardLayout(p: CardLayoutProps) {
     <div role="status" style={{ display: 'grid', placeItems: 'center', height: '100%' }}>
       Нет данных для отображения
     </div>
-  ) : layout === 'caps' ? (
+  ) : layout === 'caps' || layout === 'solo' ? (
     caps()
   ) : layout === 'focus' ? (
     focus()

@@ -1,4 +1,5 @@
 import { BaselineChangeExample } from '../change/BaselineChangeExample';
+import type { ChartLoadProps } from '#chart-card-state';
 import { EndLabelsCard } from '../ends/EndLabelsCard';
 import { endLabelsDatasets } from '../ends/demo-data';
 import { ForecastExample } from '../forecast/ForecastExample';
@@ -10,7 +11,7 @@ import '../line/line.css';
 
 const motion = trendDemoMotionEnabled();
 
-type LineVariantPreviewProps = {
+type LineVariantPreviewProps = ChartLoadProps & {
   kind: LineVariantKind;
   dataset: LineSampleDatasetId;
   look: LineLook;
@@ -18,16 +19,17 @@ type LineVariantPreviewProps = {
   cardRadius: number;
 };
 
-export default function LineVariantPreview({ kind, look, dataset, size, cardRadius }: LineVariantPreviewProps) {
+export default function LineVariantPreview({ kind, look, dataset, size, cardRadius, ...load }: LineVariantPreviewProps) {
   switch (kind) {
     case 'change':
       if (!hasLineDataset(kind, dataset)) return null;
-      return <BaselineChangeExample key={dataset} look={look} dataset={dataset} size={size} cardRadius={cardRadius} />;
+      return <BaselineChangeExample {...load} key={dataset} look={look} dataset={dataset} size={size} cardRadius={cardRadius} />;
     case 'ends': {
       if (!hasLineDataset(kind, dataset)) return null;
       const { theme, curve, stroke, ticks } = look;
       return (
         <EndLabelsCard
+          {...load}
           key={dataset}
           data={endLabelsDatasets[dataset]}
           size={size}
@@ -40,12 +42,13 @@ export default function LineVariantPreview({ kind, look, dataset, size, cardRadi
     }
     case 'forecast':
       if (!hasLineDataset(kind, dataset)) return null;
-      return <ForecastExample key={dataset + '-' + look.now} look={look} dataset={dataset} size={size} cardRadius={cardRadius} />;
+      return <ForecastExample {...load} key={dataset + '-' + look.now} look={look} dataset={dataset} size={size} cardRadius={cardRadius} />;
     case 'scale': {
       if (!hasLineDataset(kind, dataset)) return null;
       const { theme, now, ...appearance } = look;
       return (
         <RangeScaleCard
+          {...load}
           key={dataset}
           data={rangeScaleDatasets[dataset]}
           currentMonth={now + 1}

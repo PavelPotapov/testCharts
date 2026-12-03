@@ -16,6 +16,7 @@ import {
   type Settings,
 } from './catalog';
 import { PlanTemplateSamplesProvider } from './planTemplateSamples';
+import { TemplateLoadProvider } from './TemplateLoadState';
 import { CompositionSampleProvider } from './composition/sample-settings';
 import { compositionViews } from './composition/views';
 import { kpiKinds, kpiOptions } from './kpi/options';
@@ -542,7 +543,9 @@ createRoot(document.getElementById('root')!).render(
   <CompositionSampleProvider>
     <TrendSamplesProvider>
       <KpiSamplesProvider>
-        <Lab />
+        <TemplateLoadProvider>
+          <Lab />
+        </TemplateLoadProvider>
       </KpiSamplesProvider>
     </TrendSamplesProvider>
   </CompositionSampleProvider>

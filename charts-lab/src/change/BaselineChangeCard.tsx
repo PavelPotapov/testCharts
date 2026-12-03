@@ -4,7 +4,8 @@ import { LineChart, type LineChartProps } from '@chart-lab/charts/line';
 import type { ThemeName } from '@chart-lab/charts/theme';
 import { buildBaselineChangeRows, compareToJanuary, type BaselineMonth } from '../../charts/core/baseline-change.js';
 import { lineCardChartProps, type LineCardAppearance } from '../line/appearance';
-import { Big, Layout, NB, T, Tone, capStyle, pctText, smallStyle, type LineCardSize } from '../line/card';
+import { Big, Layout, LineCardState, NB, T, Tone, capStyle, pctText, smallStyle, type LineCardSize } from '../line/card';
+import type { ChartLoadProps } from '#chart-card-state';
 import { useReportMonth } from '../line/useReportMonth';
 
 export interface BaselineChangeData {
@@ -17,7 +18,7 @@ export interface BaselineChangeData {
   months: readonly BaselineMonth[];
 }
 
-export interface BaselineChangeCardProps {
+export interface BaselineChangeCardProps extends ChartLoadProps {
   data: BaselineChangeData;
   theme: ThemeName;
   size?: LineCardSize;
@@ -28,7 +29,13 @@ export interface BaselineChangeCardProps {
   motion?: boolean;
 }
 
-export function BaselineChangeCard({ data, theme, size = 's', cardRadius, currentMonth, appearance, motion }: BaselineChangeCardProps) {
+export function BaselineChangeCard({ loadState = 'ready', onRetry, ...props }: BaselineChangeCardProps) {
+  if (loadState === 'ready') return <ReadyBaselineChangeCard {...props} />;
+  const { data, theme, size, cardRadius } = props;
+  return <LineCardState title={data.title} shortTitle={data.shortTitle} year={data.year} theme={theme} size={size} cardRadius={cardRadius} loadState={loadState} onRetry={onRetry} />;
+}
+
+function ReadyBaselineChangeCard({ data, theme, size = 's', cardRadius, currentMonth, appearance, motion }: BaselineChangeCardProps) {
   const { year, title, shortTitle, unit, label, months } = data;
   const rows = useMemo(() => buildBaselineChangeRows(months, currentMonth).map(({ month, value }) => ({
     month: shortMonthLabel(month),

@@ -3,7 +3,8 @@ import { exactPeriodTitle, formatNumber, formatSigned } from '@chart-lab/charts/
 import { LineChart, type LineChartProps } from '@chart-lab/charts/line';
 import type { ThemeName } from '@chart-lab/charts/theme';
 import { lineCardChartProps, type LineCardAppearance } from '../line/appearance';
-import { Big, Layout, NB, Tone, capStyle, pctText, smallStyle, type LineCardSize } from '../line/card';
+import { Big, Layout, LineCardState, NB, Tone, capStyle, pctText, smallStyle, type LineCardSize } from '../line/card';
+import type { ChartLoadProps } from '#chart-card-state';
 
 export interface EndLabelsData {
   title: string;
@@ -24,7 +25,7 @@ export interface EndLabelsData {
   comparisonLabel?: string;
 }
 
-export interface EndLabelsCardProps {
+export interface EndLabelsCardProps extends ChartLoadProps {
   data: EndLabelsData;
   size?: LineCardSize;
   theme: ThemeName;
@@ -61,7 +62,13 @@ function totalOf(values: readonly (number | null)[]) {
   return finite(total);
 }
 
-export function EndLabelsCard({ data, size = 's', theme, cardRadius, appearance, motion }: EndLabelsCardProps) {
+export function EndLabelsCard({ loadState = 'ready', onRetry, ...props }: EndLabelsCardProps) {
+  if (loadState === 'ready') return <ReadyEndLabelsCard {...props} />;
+  const { data, theme, size, cardRadius } = props;
+  return <LineCardState title={data.title} shortTitle={data.shortTitle} year={data.year} theme={theme} size={size} cardRadius={cardRadius} loadState={loadState} onRetry={onRetry} />;
+}
+
+function ReadyEndLabelsCard({ data, size = 's', theme, cardRadius, appearance, motion }: EndLabelsCardProps) {
   const [hoveredId, setHoveredId] = useState<string>();
   const [pinnedId, setPinnedId] = useState<string>();
   const series = useMemo(() => data.series.map(({ id, label, color }, index) => ({

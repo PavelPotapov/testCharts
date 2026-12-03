@@ -3,6 +3,7 @@ import { Area, AreaChart, Bar, BarChart, ReferenceDot, ReferenceLine, Scatter, S
 import { formatNumber, formatSigned, withUnitText } from './format.js';
 import { dataPaint, type ThemeName } from './theme.js';
 import { defaultCardRadius } from './core/card-radius.js';
+import { CardSkeletonBlock, ChartCardState, type ChartLoadProps } from './internal/chart-card-state.js';
 
 // Карточка с числом для дашборда. Два вида: компактная (полслота, 120 px)
 // и крупный тренд (слот 250 на 250). Что внутри, решают данные: plan даёт полоску
@@ -41,7 +42,7 @@ export interface KpiCompare {
   label: string;
 }
 
-export interface KpiCardProps {
+export interface KpiCardProps extends ChartLoadProps {
   theme: ThemeName;
   /** compact занимает половину слота S по высоте (XS), trend занимает весь S. По умолчанию trend. */
   variant?: KpiVariant;
@@ -672,7 +673,114 @@ function CompareBars({
   );
 }
 
-export function KpiCard({
+function kpiFrameStyles({ compact, width, cardRadius, fill, glow, colors }: {
+  compact: boolean;
+  width: number;
+  cardRadius: number;
+  fill: string;
+  glow: number;
+  colors: ReturnType<typeof ui>;
+}) {
+  const card: CSSProperties = {
+    boxSizing: 'border-box',
+    width,
+    minHeight: compact ? 120 : 250,
+    padding: compact ? '12px 16px' : 16,
+    borderRadius: cardRadius,
+    background: `radial-gradient(120% 90% at 100% 100%, ${mix(fill, glow * 26)} 0%, transparent 62%), ${colors.card}`,
+    color: colors.text,
+    display: 'flex',
+    flexDirection: 'column',
+    justifyContent: compact ? 'space-between' : undefined,
+    gap: compact ? 6 : undefined,
+    fontVariantNumeric: 'tabular-nums',
+    overflow: 'hidden',
+  };
+  const titleStyle: CSSProperties = {
+    margin: 0,
+    fontSize: compact ? 14 : 16,
+    lineHeight: compact ? '18px' : '20px',
+    fontWeight: 600,
+  };
+  return { card, titleStyle };
+}
+
+function kpiContentKind({ plan, series, compare }: Pick<KpiCardProps, 'plan' | 'series' | 'compare'>) {
+  if (plan) return 'progress';
+  if ((series?.length ?? 0) >= kpiMinSpark) return 'spark';
+  return compare ? 'delta' : 'number';
+}
+
+function kpiNumberLayout({ compact, kind, noChart, compare }: {
+  compact: boolean;
+  kind: ReturnType<typeof kpiContentKind>;
+  noChart: KpiNoChart;
+  compare: KpiCompare | undefined;
+}): KpiNoChart {
+  if (compact || kind === 'progress' || kind === 'spark' || noChart === 'plain') return 'plain';
+  return noChart === 'big' || !compare ? 'big' : noChart;
+}
+
+function KpiLoading({ variant, subtitle, note, series, plan, compare, unit, noChart = 'plain', sparkShape }: KpiCardProps) {
+  const compact = variant === 'compact';
+  const kind = kpiContentKind({ plan, series, compare });
+  const bare = kpiNumberLayout({ compact, kind, noChart, compare });
+  const value = <CardSkeletonBlock width={compact && (kind === 'spark' || kind === 'progress') ? '83%' : '44%'} height={compact ? 24 : 38} part="value" />;
+  if (compact) {
+    const hasCaption = kind !== 'progress' && Boolean(compare || subtitle || note);
+    return (
+      <div className="chart-state-kpi-compact" data-kpi-layout={kind}>
+        <div className="chart-state-kpi-row">
+          <div className="chart-state-kpi-summary" data-has-caption={hasCaption}>{value}</div>
+          {kind === 'spark' && <CardSkeletonBlock width={sparkShape === 'columns' ? 66 : 72} height={44} part="spark" />}
+        </div>
+        {kind === 'progress' && <CardSkeletonBlock height={12} part="progress" />}
+      </div>
+    );
+  }
+  return (
+    <div className="chart-state-kpi-wide" data-kpi-layout={bare === 'plain' ? kind : bare} data-kpi-subtitle={Boolean(subtitle)}>
+      {subtitle && <div className="chart-state-kpi-subtitle" />}
+      {bare !== 'big' && <div className="chart-state-kpi-value" style={{ minHeight: unit ? 55 : 46 }}>{value}</div>}
+      <div className="chart-state-kpi-middle">
+        {kind === 'spark' && <CardSkeletonBlock height={64} roundness={12} part="spark" />}
+        {kind === 'progress' && <CardSkeletonBlock height={10} part="progress" />}
+        {bare === 'big' && <CardSkeletonBlock width="71%" height={48} part="value" />}
+        {bare === 'delta' && <CardSkeletonBlock width="56%" height={30} part="delta" />}
+        {bare === 'bars' && (
+          <div className="chart-state-kpi-bars" data-skeleton-part="comparison-bars">
+            {['100%', '76%'].map((width) => (
+              <div key={width}>
+                <CardSkeletonBlock width={width} height={8} roundness={4} />
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="chart-state-kpi-footer" />
+    </div>
+  );
+}
+
+export function KpiCard({ loadState = 'ready', onRetry, ...props }: KpiCardProps) {
+  if (loadState === 'ready') return <ReadyKpiCard {...props} />;
+  const { theme, title, variant, width = 250, radius = defaultCardRadius, cardRadius = radius, accent = 'blue', glow = 0.35 } = props;
+  const compact = variant === 'compact';
+  const { card, titleStyle } = kpiFrameStyles({ compact, width, cardRadius, fill: paints(theme, accent).fill, glow, colors: ui(theme) });
+  return (
+    <article style={card}>
+      <header style={loadState === 'loading' ? { minHeight: compact ? 28 : undefined, display: 'flex', justifyContent: 'space-between', alignItems: compact ? 'center' : 'flex-start', gap: 8 } : undefined}>
+        <h4 style={titleStyle}>{title}</h4>
+        {loadState === 'loading' && !compact && props.period && <span className="chart-state-period-chip">{props.period}</span>}
+      </header>
+      <ChartCardState loadState={loadState} onRetry={onRetry} layout="metric" size={compact ? 'xs' : 's'}>
+        <KpiLoading {...props} />
+      </ChartCardState>
+    </article>
+  );
+}
+
+function ReadyKpiCard({
   theme,
   variant = 'trend',
   title,
@@ -709,8 +817,7 @@ export function KpiCard({
   const compare = empty ? undefined : compareIn;
   const shown = useCount(val, motion && !empty);
   const inner = width - 32;
-  const sparkOk = (series?.length ?? 0) >= kpiMinSpark;
-  const kind = empty ? 'number' : plan ? 'progress' : sparkOk ? 'spark' : compare ? 'delta' : 'number';
+  const kind = empty ? 'number' : kpiContentKind({ plan, series, compare });
   const share = plan ? val / plan : 0;
   const gap = expected != null ? share - expected : null;
   type State = 'good' | 'warn' | 'bad' | 'neutral';
@@ -732,34 +839,9 @@ export function KpiCard({
   const diffText = compare ? `${withUnitText(signed(diff, digits), pctUnit ? 'п.п.' : unit)} ${compare.label}` : '';
   const compact = variant === 'compact';
   // Вид крупной карточки без графика. bars и delta строятся из compare, без него крупное число
-  const bare: KpiNoChart =
-    compact || empty || (kind !== 'number' && kind !== 'delta') || noChart === 'plain'
-      ? 'plain'
-      : noChart === 'big' || !compare
-        ? 'big'
-        : noChart;
+  const bare = empty ? 'plain' : kpiNumberLayout({ compact, kind, noChart, compare });
 
-  const card: CSSProperties = {
-    boxSizing: 'border-box',
-    width,
-    minHeight: compact ? 120 : 250,
-    padding: compact ? '12px 16px' : 16,
-    borderRadius: cardRadius,
-    background: `radial-gradient(120% 90% at 100% 100%, ${mix(p.fill, cardGlow * 26)} 0%, transparent 62%), ${c.card}`,
-    color: c.text,
-    display: 'flex',
-    flexDirection: 'column',
-    justifyContent: compact ? 'space-between' : undefined,
-    gap: compact ? 6 : undefined,
-    fontVariantNumeric: 'tabular-nums',
-    overflow: 'hidden',
-  };
-  const titleStyle: CSSProperties = {
-    margin: 0,
-    fontSize: compact ? 14 : 16,
-    lineHeight: compact ? '18px' : '20px',
-    fontWeight: 600,
-  };
+  const { card, titleStyle } = kpiFrameStyles({ compact, width, cardRadius, fill: p.fill, glow: cardGlow, colors: c });
   const small: CSSProperties = { margin: 0, fontSize: 12, lineHeight: '16px', color: c.secondary };
   const unitText = plan && compact ? `из ${withUnit(fmt(plan, digits))}` : unit;
   const numberText = fmt(motion && !empty ? Math.round(shown * 10 ** digits) / 10 ** digits : val, digits);

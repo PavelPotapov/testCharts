@@ -4,12 +4,13 @@ import { formatNumber, formatSigned, periodTitle, shortMonthLabel, withUnitText 
 import { dataPaint, type ThemeName } from '@chart-lab/charts/theme';
 import { buildForecastRows, type ForecastData } from '../../charts/forecast-model.js';
 import { lineCardChartProps, type LineCardAppearance } from '../line/appearance';
-import { Big, Layout, NB, T, Tone, capStyle, pctText, smallStyle, usePick, type LineCardSize } from '../line/card';
+import { Big, Layout, LineCardState, NB, T, Tone, capStyle, pctText, smallStyle, usePick, type LineCardSize } from '../line/card';
+import type { ChartLoadProps } from '#chart-card-state';
 
 export type { ForecastData } from '../../charts/forecast-model.js';
 export type ForecastAppearance = Partial<LineCardAppearance>;
 
-export interface ForecastCardProps {
+export interface ForecastCardProps extends ChartLoadProps {
   data: ForecastData;
   size?: LineCardSize;
   theme: ThemeName;
@@ -27,7 +28,13 @@ function planStatus(value: number | null, plan: number | null, future: boolean) 
   return <Tone value={value - plan}>{pctText(done)} плана</Tone>;
 }
 
-export function ForecastCard({ data, size = 's', theme, cardRadius, appearance, motion }: ForecastCardProps) {
+export function ForecastCard({ loadState = 'ready', onRetry, ...props }: ForecastCardProps) {
+  if (loadState === 'ready') return <ReadyForecastCard {...props} />;
+  const { data, theme, size, cardRadius } = props;
+  return <LineCardState title={data.title} year={data.year} theme={theme} size={size} cardRadius={cardRadius} loadState={loadState} onRetry={onRetry} />;
+}
+
+function ReadyForecastCard({ data, size = 's', theme, cardRadius, appearance, motion }: ForecastCardProps) {
   // Recharts считает новый массив новыми данными и заново рисует линии.
   const { rows, chartRows, showForecast } = useMemo(() => {
     const rows = buildForecastRows(data);

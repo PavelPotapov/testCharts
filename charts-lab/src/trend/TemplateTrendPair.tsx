@@ -1,4 +1,5 @@
 import type { ThemeName } from '@chart-lab/charts/theme';
+import { TemplateLoadSelect, useTemplateLoadState } from '../TemplateLoadState';
 import { TrendPairCard } from './TrendPairCard';
 import { trendDemoMotionEnabled, trendSamples } from './demo-data';
 import { trendScenarios } from './sample-options';
@@ -7,6 +8,7 @@ import { trendPairSizes, trendPairView, useTrendSamples } from './sample-setting
 export default function TemplateTrendPair({ theme }: { theme: ThemeName }) {
   const { sample: { scenario, size, cardRadius, stroke, curve }, setSample } = useTrendSamples();
   const { title, href, settings } = trendPairView;
+  const { loadState, onRetry, onChange } = useTemplateLoadState(trendPairView.href);
   return (
     <div className="template-example" data-size={size}>
       <h3>{title}</h3>
@@ -37,9 +39,12 @@ export default function TemplateTrendPair({ theme }: { theme: ThemeName }) {
             {trendPairSizes.map((size) => <option key={size} value={size}>{size.toUpperCase()}</option>)}
           </select>
         </label>
+        <TemplateLoadSelect label={title} loadState={loadState} onChange={onChange} />
       </div>
       <div className="template-sample template-plan-sample" role="region" aria-label={title} tabIndex={0}>
         <TrendPairCard
+          loadState={loadState}
+          onRetry={onRetry}
           key={scenario}
           data={trendSamples[scenario]}
           size={size}

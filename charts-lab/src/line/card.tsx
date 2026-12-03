@@ -3,10 +3,12 @@ import { formatNumber } from '@chart-lab/charts/format';
 import type { LineChartProps } from '@chart-lab/charts/line';
 import type { ThemeName } from '@chart-lab/charts/theme';
 import sdds from '@sddsjs/sdds_finai/css/sdds_finai_default.module.css';
+import { CardSkeletonBlock, ChartCardState, ChartPlotSkeleton, type ChartLoadProps, type ChartLoadState } from '#chart-card-state';
 import { defaultCardRadius } from '../../charts/core/card-radius.js';
 import './card.css';
 
 export type LineCardSize = 's' | 'm' | 'l';
+const plotHeight = { s: 124, m: 190, l: 310 } as const;
 export const NB = ' ';
 export const pctText = (value: number) => formatNumber(Math.round(value)) + '%';
 type Row = LineChartProps['data'][number];
@@ -74,7 +76,7 @@ function OpenButton({ color }: { color: string }) {
 interface CardProps {
   size: LineCardSize;
   title: string;
-  year: number;
+  year?: number;
   theme: ThemeName;
   cardRadius?: number;
   glow: string;
@@ -96,15 +98,34 @@ function Card({ size, title, year, theme, cardRadius = defaultCardRadius, glow, 
     >
       <header className="lc-head">
         <h4 title={title}>{title}</h4>
-        <span className="lc-chip">
+        {year !== undefined && <span className="lc-chip">
           {year}
           <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
             <path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
           </svg>
-        </span>
+        </span>}
       </header>
       {children}
     </article>
+  );
+}
+
+export function LineCardState({
+  title, shortTitle, year, size = 's', theme, cardRadius, loadState, onRetry,
+}: Pick<CardProps, 'title' | 'theme' | 'cardRadius' | 'year'> & {
+  shortTitle?: string;
+  size?: LineCardSize;
+  loadState: Exclude<ChartLoadState, 'ready'>;
+  onRetry?: ChartLoadProps['onRetry'];
+}) {
+  return (
+    <Card title={size === 's' ? shortTitle ?? title : title} size={size} theme={theme} year={year} cardRadius={cardRadius} glow={T.accent} solidBackground>
+      <ChartCardState loadState={loadState} onRetry={onRetry} layout="line" size={size}>
+        <ChartPlotSkeleton height={plotHeight[size]} size={size}>
+          <CardSkeletonBlock height={size === 's' ? 25 : 34} width="66%" part="value" />
+        </ChartPlotSkeleton>
+      </ChartCardState>
+    </Card>
   );
 }
 
@@ -132,7 +153,7 @@ export function Layout(o: LayoutProps) {
   if (o.size === 's')
     return (
       <Card {...card} title={o.short ?? o.title}>
-        <div style={{ marginTop: 8 }}>{o.chart(124)}</div>
+        <div style={{ marginTop: 8 }}>{o.chart(plotHeight.s)}</div>
         <div style={{ flex: 1, minHeight: 8 }} />
         <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 }}>
           <div style={{ minWidth: 0 }}>
@@ -146,7 +167,7 @@ export function Layout(o: LayoutProps) {
   if (o.size === 'l')
     return (
       <Card {...card} title={o.title}>
-        <div className="lc-large-plot">{o.chart(310)}</div>
+        <div className="lc-large-plot">{o.chart(plotHeight.l)}</div>
         <div className="lc-large-footer">
           <div className="lc-large-readout">{o.side}</div>
           {button}
@@ -156,7 +177,7 @@ export function Layout(o: LayoutProps) {
   return (
     <Card {...card} title={o.title}>
       <div style={{ display: 'flex', gap: 16, flex: 1, minHeight: 0, marginTop: 8 }}>
-        <div style={{ flex: 1, minWidth: 0 }}>{o.chart(250 - 32 - 28)}</div>
+        <div style={{ flex: 1, minWidth: 0 }}>{o.chart(plotHeight.m)}</div>
         <div style={{ width: 150, flex: 'none', display: 'flex', flexDirection: 'column', justifyContent: 'center', minWidth: 0, position: 'relative' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>{o.side}</div>
           <div style={{ position: 'absolute', right: 0, bottom: 0 }}>{button}</div>

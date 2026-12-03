@@ -1,9 +1,10 @@
 import type { ThemeName } from '@chart-lab/charts/theme';
+import { TemplateLoadSegment, useTemplateLoadState } from '../TemplateLoadState';
 import { PlanTemplateDetails, TemplateCardRadius, TemplateRange, TemplateReset, TemplateSegment, TemplateSizePreviews } from '../PlanTemplateDetails';
 import { TrendPairCard } from './TrendPairCard';
 import { trendDemoMotionEnabled, trendSamples } from './demo-data';
 import { trendScenarios } from './sample-options';
-import { initialTrendPairSample, trendPairSizes, useTrendSamples } from './sample-settings';
+import { initialTrendPairSample, trendPairSizes, trendPairView, useTrendSamples } from './sample-settings';
 
 const curveOptions = [
   ['straight', 'Ломаная'],
@@ -11,11 +12,13 @@ const curveOptions = [
 ] as const;
 
 export default function TrendPairDetails({ theme }: { theme: ThemeName }) {
+  const { loadState, onRetry, onChange } = useTemplateLoadState(trendPairView.href);
   const { sample: { scenario, cardRadius, stroke, curve }, setSample } = useTrendSamples();
   return (
     <PlanTemplateDetails
       controls={
         <>
+          <TemplateLoadSegment loadState={loadState} onChange={onChange} />
           <TemplateSegment
             label="Данные"
             value={scenario}
@@ -41,7 +44,10 @@ export default function TrendPairDetails({ theme }: { theme: ThemeName }) {
             value={cardRadius}
             onChange={(cardRadius) => setSample((sample) => ({ ...sample, cardRadius }))}
           />
-          <TemplateReset onReset={() => setSample((sample) => ({ ...initialTrendPairSample, size: sample.size }))} />
+          <TemplateReset onReset={() => {
+            onChange('ready');
+            setSample((sample) => ({ ...initialTrendPairSample, size: sample.size }));
+          }} />
         </>
       }
     >
@@ -49,6 +55,8 @@ export default function TrendPairDetails({ theme }: { theme: ThemeName }) {
         sizes={trendPairSizes}
         render={(size) => (
           <TrendPairCard
+            loadState={loadState}
+            onRetry={onRetry}
             key={scenario}
             data={trendSamples[scenario]}
             size={size}

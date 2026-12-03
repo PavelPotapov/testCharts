@@ -1,4 +1,5 @@
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { CardSkeletonBlock, ChartCardState, ChartPlotSkeleton, type ChartLoadProps, type ChartLoadState } from '#chart-card-state';
 import { AreaChart, type AreaChartProps } from '@chart-lab/charts/area';
 import { formatNumber, formatSigned, withUnitText } from '@chart-lab/charts/format';
 import { chartColors, chartThemes, type ThemeName } from '@chart-lab/charts/theme';
@@ -12,7 +13,7 @@ export type { GapAreaData, PaceAreaData } from '../../charts/core/area-plan';
 export const areaSizes = ['s', 'm', 'l'] as const;
 export type AreaSize = (typeof areaSizes)[number];
 
-interface AreaCardOptions {
+interface AreaCardOptions extends ChartLoadProps {
   size: AreaSize;
   theme: ThemeName;
   cardRadius?: number;
@@ -51,10 +52,59 @@ function comparisonTone(value: number, formatted: string): Tone {
   return value > 0 ? 'positive' : 'negative';
 }
 
-function AreaCard<Period extends AreaPeriod>({
+function AreaCardFrame({
   size,
   theme,
   cardRadius = defaultCardRadius,
+  appearance,
+  title,
+  year,
+  children,
+}: AreaCardOptions & { title: string; year?: number; children: ReactNode }) {
+  const glow = appearance?.glow ?? defaultAreaAppearance.glow;
+  const style = {
+    borderRadius: cardRadius,
+    '--area-accent': chartColors(theme, true).actual,
+    '--area-glow': `${Math.round(glow * 26)}%`,
+  } as CSSProperties;
+  return (
+    <article className={`av-card ${sdds[theme]}`} data-slot={size} style={style}>
+      <header className="av-card-head">
+        <h4 className="av-title" title={title}>{title}</h4>
+        {year !== undefined && (
+          <span className="av-card-year">
+            {year}
+            <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+              <path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+            </svg>
+          </span>
+        )}
+      </header>
+      {children}
+    </article>
+  );
+}
+
+function AreaCardState({ loadState, onRetry, ...options }: AreaCardOptions & {
+  title: string;
+  year: number;
+  loadState: Exclude<ChartLoadState, 'ready'>;
+}) {
+  return (
+    <AreaCardFrame {...options}>
+      <ChartCardState loadState={loadState} onRetry={onRetry} layout="area" size={options.size}>
+        <ChartPlotSkeleton height={chartHeight[options.size]} size={options.size}>
+          <CardSkeletonBlock height={options.size === 's' ? 28 : 36} width="64%" part="value" />
+        </ChartPlotSkeleton>
+      </ChartCardState>
+    </AreaCardFrame>
+  );
+}
+
+function AreaCard<Period extends AreaPeriod>({
+  size,
+  theme,
+  cardRadius,
   appearance,
   motion = true,
   title,
@@ -82,24 +132,10 @@ function AreaCard<Period extends AreaPeriod>({
   const selectedIndex = rows.findIndex((row) => row.month === activeMonth);
   const selected = rows[selectedIndex];
   const { value, status, detail, compactStatus = status, tone } = readout(selected);
-  const { glow, curve, stroke, fill } = { ...defaultAreaAppearance, ...appearance };
-  const style = {
-    borderRadius: cardRadius,
-    '--area-accent': chartColors(theme, true).actual,
-    '--area-glow': `${Math.round(glow * 26)}%`,
-  } as CSSProperties;
+  const { curve, stroke, fill } = { ...defaultAreaAppearance, ...appearance };
 
   return (
-    <article className={`av-card ${sdds[theme]}`} data-slot={size} style={style}>
-      <header className="av-card-head">
-        <h4 className="av-title" title={title}>{title}</h4>
-        <span className="av-card-year">
-          {year}
-          <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-            <path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-          </svg>
-        </span>
-      </header>
+    <AreaCardFrame title={title} year={year} size={size} theme={theme} cardRadius={cardRadius} appearance={appearance}>
       <div className="av-card-body">
         <div className="av-card-plot">
           {plot ? (
@@ -143,11 +179,17 @@ function AreaCard<Period extends AreaPeriod>({
           </svg>
         </span>
       </div>
-    </article>
+    </AreaCardFrame>
   );
 }
 
-export function PaceAreaCard({ data, wholeDeviation = false, ...options }: PaceAreaCardProps) {
+export function PaceAreaCard({ loadState = 'ready', onRetry, ...props }: PaceAreaCardProps) {
+  return loadState === 'ready'
+    ? <ReadyPaceAreaCard {...props} />
+    : <AreaCardState {...props} title={props.data.title} year={props.data.year} loadState={loadState} onRetry={onRetry} />;
+}
+
+function ReadyPaceAreaCard({ data, wholeDeviation = false, ...options }: PaceAreaCardProps) {
   const rows = useMemo(() => buildPaceRows(data), [data]);
   const chartData = useMemo(() => rows.map(({ label, gap }) => ({ label, gap })), [rows]);
   const plot: Plot | null = rows.some(({ gap }) => gap !== null) ? {
@@ -201,7 +243,13 @@ export function PaceAreaCard({ data, wholeDeviation = false, ...options }: PaceA
   );
 }
 
-export function GapAreaCard({ data, ...options }: GapAreaCardProps) {
+export function GapAreaCard({ loadState = 'ready', onRetry, ...props }: GapAreaCardProps) {
+  return loadState === 'ready'
+    ? <ReadyGapAreaCard {...props} />
+    : <AreaCardState {...props} title={props.data.title} year={props.data.year} loadState={loadState} onRetry={onRetry} />;
+}
+
+function ReadyGapAreaCard({ data, ...options }: GapAreaCardProps) {
   const rows = useMemo(() => buildGapRows(data), [data]);
   const chartData = useMemo(() => rows.map(({ label, actual, plan }) => ({ label, actual, plan })), [rows]);
   const plot: Plot | null = rows.some(({ actual, plan }) => actual !== null || plan !== null) ? {

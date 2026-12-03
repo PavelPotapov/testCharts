@@ -4,7 +4,8 @@ import { LineChart, type LineChartProps } from '@chart-lab/charts/line';
 import type { ThemeName } from '@chart-lab/charts/theme';
 import { buildCalendarWindow, calendarDelta, type CalendarMonth } from '../../charts/core/calendar-window.js';
 import { lineCardChartProps, type LineCardAppearance } from '../line/appearance';
-import { Big, Layout, NB, T, capStyle, smallStyle, type LineCardSize } from '../line/card';
+import { Big, Layout, LineCardState, NB, T, capStyle, smallStyle, type LineCardSize } from '../line/card';
+import type { ChartLoadProps } from '#chart-card-state';
 import { useReportMonth } from '../line/useReportMonth';
 
 export interface RangeScaleData {
@@ -17,7 +18,7 @@ export interface RangeScaleData {
   months: readonly CalendarMonth[];
 }
 
-export interface RangeScaleCardProps {
+export interface RangeScaleCardProps extends ChartLoadProps {
   data: RangeScaleData;
   theme: ThemeName;
   size?: LineCardSize;
@@ -28,7 +29,13 @@ export interface RangeScaleCardProps {
   motion?: boolean;
 }
 
-export function RangeScaleCard({ data, theme, size = 's', cardRadius, currentMonth, appearance, motion }: RangeScaleCardProps) {
+export function RangeScaleCard({ loadState = 'ready', onRetry, ...props }: RangeScaleCardProps) {
+  if (loadState === 'ready') return <ReadyRangeScaleCard {...props} />;
+  const { data, theme, size, cardRadius } = props;
+  return <LineCardState title={data.title} shortTitle={data.shortTitle} year={data.year} theme={theme} size={size} cardRadius={cardRadius} loadState={loadState} onRetry={onRetry} />;
+}
+
+function ReadyRangeScaleCard({ data, theme, size = 's', cardRadius, currentMonth, appearance, motion }: RangeScaleCardProps) {
   const { title, shortTitle, year, label, unit, months } = data;
   const { rows, currentIndex, hasValues } = useMemo(() => {
     const calendar = buildCalendarWindow(months, currentMonth);

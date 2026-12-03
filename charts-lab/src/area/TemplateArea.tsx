@@ -1,4 +1,5 @@
 import type { ThemeName } from '@chart-lab/charts/theme';
+import { TemplateLoadSelect, useTemplateLoadState } from '../TemplateLoadState';
 import { usePlanTemplateSamples } from '../planTemplateSamples';
 import { areaSizes } from './AreaPlanCard';
 import { areaScenarios } from './demo-data';
@@ -6,6 +7,7 @@ import { AreaDemoCard, areaVariants } from './focus';
 import './area.css';
 
 export default function TemplateArea({ theme }: { theme: ThemeName }) {
+  const { loadState, onRetry, onChange } = useTemplateLoadState('#templates-area');
   const { area, setArea, areaLook, setAreaLook } = usePlanTemplateSamples();
   const { data: scenario, cardRadius, ...appearance } = areaLook;
   return (
@@ -51,6 +53,7 @@ export default function TemplateArea({ theme }: { theme: ThemeName }) {
             {areaSizes.map((size) => <option key={size} value={size}>{size.toUpperCase()}</option>)}
           </select>
         </label>
+        <TemplateLoadSelect label="Области" loadState={loadState} onChange={onChange} />
       </div>
       <div
         className={'template-sample template-plan-sample av' + (theme === 'dark' ? ' dark' : '')}
@@ -58,7 +61,7 @@ export default function TemplateArea({ theme }: { theme: ThemeName }) {
         aria-label="График с областями"
         tabIndex={0}
       >
-        <AreaDemoCard variant={area.variant} scenario={scenario} size={area.size} theme={theme} cardRadius={cardRadius} appearance={appearance} />
+        <AreaDemoCard loadState={loadState} onRetry={onRetry} variant={area.variant} scenario={scenario} size={area.size} theme={theme} cardRadius={cardRadius} appearance={appearance} />
       </div>
       <div className="template-actions">
         <a href="#templates-area">Размеры и настройки областей</a>

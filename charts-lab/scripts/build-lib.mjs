@@ -8,4 +8,6 @@ const output = new URL('lib/', root);
 
 await rm(output, { recursive: true, force: true });
 execFileSync(process.execPath, [tsc, '-p', 'tsconfig.lib.json'], { cwd: root, stdio: 'inherit' });
-await copyFile(new URL('charts/period-plan.css', root), new URL('period-plan.css', output));
+await Promise.all(['period-plan.css', 'internal/chart-card-state.css'].map((path) => (
+  copyFile(new URL(`charts/${path}`, root), new URL(path, output))
+)));

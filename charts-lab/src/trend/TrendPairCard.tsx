@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { CardSkeletonBlock, ChartCardState, ChartPlotSkeleton, type ChartLoadProps } from '#chart-card-state';
 import { LineChart, type LineChartProps } from '@chart-lab/charts/line';
 import { formatNumber, formatSigned, withUnitText } from '@chart-lab/charts/format';
 import { chartThemes, dataPaint, type ThemeName } from '@chart-lab/charts/theme';
@@ -36,7 +37,7 @@ export interface TrendPairAppearance {
   glow?: number;
 }
 
-export interface TrendPairCardProps {
+export interface TrendPairCardProps extends ChartLoadProps {
   data: TrendPairData;
   size: TrendPairSize;
   theme: ThemeName;
@@ -100,7 +101,51 @@ function readout(value: number | null, base: number | null, baseLabel: string, u
   };
 }
 
-export function TrendPairCard({ data, size, theme, cardRadius = defaultCardRadius, appearance, motion = true }: TrendPairCardProps) {
+function TrendPairFrame({ data, size, theme, cardRadius = defaultCardRadius, period, children }: Pick<TrendPairCardProps, 'data' | 'size' | 'theme' | 'cardRadius'> & {
+  period?: string;
+  children: ReactNode;
+}) {
+  const title = size === 's' ? data.shortTitle ?? data.title : data.title;
+  const style = { '--trend-pair-accent': dataPaint(theme, 'data-blue'), borderRadius: cardRadius } as CSSProperties;
+  return (
+    <article className={`trend-pair-card ${sdds[theme]}`} data-slot={size} style={style}>
+      <header className="trend-pair-head">
+        <h4 title={data.title}>{title}</h4>
+        {period && (
+          <span className="trend-pair-chip" title={period}>
+            <span>{period}</span>
+            <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+              <path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+            </svg>
+          </span>
+        )}
+      </header>
+      {children}
+    </article>
+  );
+}
+
+export function TrendPairCard({ loadState = 'ready', onRetry, ...props }: TrendPairCardProps) {
+  if (loadState === 'ready') return <ReadyTrendPairCard {...props} />;
+  const { data, size, theme, cardRadius } = props;
+  return (
+    <TrendPairFrame data={data} size={size} theme={theme} cardRadius={cardRadius} period={data.period}>
+      <ChartCardState loadState={loadState} onRetry={onRetry} layout="trend" size={size}>
+        <ChartPlotSkeleton height={chartHeight[size]} size={size}>
+          <div className="chart-state-pair">
+            {[0, 1].map((series) => (
+              <div key={series} className="chart-state-readout" data-skeleton-part="series-summary">
+                <CardSkeletonBlock height={size === 's' ? 22 : 30} width="72%" />
+              </div>
+            ))}
+          </div>
+        </ChartPlotSkeleton>
+      </ChartCardState>
+    </TrendPairFrame>
+  );
+}
+
+function ReadyTrendPairCard({ data, size, theme, cardRadius, appearance, motion = true }: TrendPairCardProps) {
   const [hoveredId, setHoveredId] = useState<string>();
   const [pinnedId, setPinnedId] = useState<string>();
   const { rows, indexById } = useMemo(() => {
@@ -132,22 +177,9 @@ export function TrendPairCard({ data, size, theme, cardRadius = defaultCardRadiu
   const selectedIndex = hoverIndex ?? pinIndex ?? rows.length - 1;
   const selected = rows[selectedIndex];
   const baseline = rows[0];
-  const title = size === 's' ? data.shortTitle ?? data.title : data.title;
-  const style = { '--trend-pair-accent': dataPaint(theme, 'data-blue'), borderRadius: cardRadius } as CSSProperties;
 
   return (
-    <article className={`trend-pair-card ${sdds[theme]}`} data-slot={size} style={style}>
-      <header className="trend-pair-head">
-        <h4 title={data.title}>{title}</h4>
-        {data.period && (
-          <span className="trend-pair-chip" title={data.period}>
-            <span>{data.period}</span>
-            <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-              <path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-            </svg>
-          </span>
-        )}
-      </header>
+    <TrendPairFrame data={data} size={size} theme={theme} cardRadius={cardRadius} period={data.period}>
       <div className="trend-pair-body">
         <div className="trend-pair-plot">
           {selected ? (
@@ -222,6 +254,6 @@ export function TrendPairCard({ data, size, theme, cardRadius = defaultCardRadiu
           </svg>
         </span>
       </div>
-    </article>
+    </TrendPairFrame>
   );
 }

@@ -79,6 +79,9 @@
   grid-template-columns: minmax(0, 1fr) minmax(64px, .4fr);
   gap: 12px;
 }
+.template-load-select {
+  grid-column: 1 / -1;
+}
 .template-area-example {
   container-type: inline-size;
 }
@@ -120,6 +123,9 @@
   width: 100%;
   min-width: 0;
   max-width: none;
+}
+.template-load-select select {
+  max-width: 13rem;
 }
 .template-sample,
 .template-sample:is(.lv, .av, .sv) {

@@ -1,4 +1,5 @@
 import type { ThemeName } from '@chart-lab/charts/theme';
+import { TemplateLoadSegment, useTemplateLoadState } from '../TemplateLoadState';
 import { BaselineChangeUsage } from '../change/demo-usage';
 import { EndLabelsUsage } from '../ends/demo-usage';
 import { ForecastUsage } from '../forecast/demo-usage';
@@ -15,6 +16,7 @@ const percent = (value: number) => Math.round(value * 100) + '%';
 
 export default function LineVariantDetails({ kind, theme }: { kind: LineVariantKind; theme: ThemeName }) {
   const { id, intro } = lineVariantOptions[kind];
+  const { loadState, onRetry, onChange } = useTemplateLoadState(lineVariantOptions[kind].href);
   const { sample: { dataset, cardRadius, look }, setSample } = useLineSample(kind);
   const datasetOptions = getLineDatasetOptions(kind);
   const setLook = <K extends keyof typeof look>(key: K, value: (typeof look)[K]) => {
@@ -26,6 +28,7 @@ export default function LineVariantDetails({ kind, theme }: { kind: LineVariantK
       intro={intro}
       controls={
         <>
+          <TemplateLoadSegment loadState={loadState} onChange={onChange} />
           <TemplateSegment
             label="Данные"
             value={dataset}
@@ -89,7 +92,10 @@ export default function LineVariantDetails({ kind, theme }: { kind: LineVariantK
             value={cardRadius}
             onChange={(cardRadius) => setSample((sample) => ({ ...sample, cardRadius }))}
           />
-          <TemplateReset onReset={() => setSample((sample) => ({ ...initialLineSample, size: sample.size }))} />
+          <TemplateReset onReset={() => {
+            onChange('ready');
+            setSample((sample) => ({ ...initialLineSample, size: sample.size }));
+          }} />
         </>
       }
     >
@@ -97,7 +103,7 @@ export default function LineVariantDetails({ kind, theme }: { kind: LineVariantK
         <TemplateSizePreviews
           sizes={lineVariantSizes}
           render={(size) => (
-            <LineVariantPreview kind={kind} look={{ ...look, theme }} dataset={dataset} size={size} cardRadius={cardRadius} />
+            <LineVariantPreview loadState={loadState} onRetry={onRetry} kind={kind} look={{ ...look, theme }} dataset={dataset} size={size} cardRadius={cardRadius} />
           )}
         />
       </section>

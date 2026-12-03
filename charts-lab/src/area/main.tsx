@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import type { ThemeName } from '@chart-lab/charts/theme';
+import { TemplateLoadSegment, useTemplateLoadState } from '../TemplateLoadState';
 import { PlanTemplateDetails, TemplateCardRadius, TemplateRange, TemplateReset, TemplateSegment, TemplateSizePreviews } from '../PlanTemplateDetails';
 import { initialAreaLook, usePlanTemplateSamples } from '../planTemplateSamples';
 import { areaSizes } from './AreaPlanCard';
@@ -18,6 +19,7 @@ const ranges = [
 ] as const;
 
 export default function AreaDetails({ theme }: { theme: ThemeName }) {
+  const { loadState, onRetry, onChange } = useTemplateLoadState('#templates-area');
   const { areaLook, setAreaLook } = usePlanTemplateSamples();
   const headingId = useId();
   const { data: scenario, cardRadius, ...appearance } = areaLook;
@@ -33,6 +35,7 @@ export default function AreaDetails({ theme }: { theme: ThemeName }) {
       intro={nb(intro)}
       controls={
         <>
+          <TemplateLoadSegment loadState={loadState} onChange={onChange} />
           <TemplateSegment
             label="Данные"
             value={scenario}
@@ -52,7 +55,10 @@ export default function AreaDetails({ theme }: { theme: ThemeName }) {
           {ranges.map(({ key, ...range }) => (
             <TemplateRange key={key} {...range} value={appearance[key]} onChange={(value) => set(key, value)} />
           ))}
-          <TemplateReset onReset={() => setAreaLook(initialAreaLook)} />
+          <TemplateReset onReset={() => {
+            onChange('ready');
+            setAreaLook(initialAreaLook);
+          }} />
         </>
       }
     >
@@ -63,7 +69,7 @@ export default function AreaDetails({ theme }: { theme: ThemeName }) {
           <TemplateSizePreviews
             sizes={areaSizes}
             render={(size) => (
-              <AreaDemoCard key={chartKey} variant={id} scenario={scenario} size={size} theme={theme} cardRadius={cardRadius} appearance={appearance} />
+              <AreaDemoCard loadState={loadState} onRetry={onRetry} key={chartKey} variant={id} scenario={scenario} size={size} theme={theme} cardRadius={cardRadius} appearance={appearance} />
             )}
           />
         </section>

@@ -1,4 +1,5 @@
 import { PlanTemplateDetails, TemplateCardRadius, TemplateCheckbox, TemplateRange, TemplateReset, TemplateSegment, TemplateSizePreviews } from '../PlanTemplateDetails';
+import { TemplateLoadSegment, useTemplateLoadState } from '../TemplateLoadState';
 import { TemplateCodeExample } from '../TemplateCodeExample';
 import { initialPeriodPlanLook, usePlanTemplateSamples } from '../planTemplateSamples';
 import { periodPlanDemos, periodPlanScenarios } from './demo-data';
@@ -13,6 +14,7 @@ const ranges = [
 ] as const;
 
 export default function PeriodPlanDetails() {
+  const { loadState, onRetry, onChange } = useTemplateLoadState('#templates-period-plan');
   const { periodPlan: { scenario, size, selection }, setPeriodPlan, periodPlanLook, setPeriodPlanLook } = usePlanTemplateSamples();
   const { cardRadius, ...appearance } = periodPlanLook;
   const demo = periodPlanDemos[scenario];
@@ -29,6 +31,7 @@ export default function PeriodPlanDetails() {
     <PlanTemplateDetails
       controls={
         <>
+          <TemplateLoadSegment loadState={loadState} onChange={onChange} />
           <TemplateSegment
             label="Данные"
             value={scenario}
@@ -38,6 +41,7 @@ export default function PeriodPlanDetails() {
           <label className="template-variant">
             <span>Выбранный период</span>
             <select
+              disabled={loadState !== 'ready'}
               value={cardProps.selectedPeriodId}
               onChange={(event) => cardProps.onSelectedPeriodChange(event.target.value)}
             >
@@ -64,6 +68,7 @@ export default function PeriodPlanDetails() {
             onChange={(labels) => setPeriodPlanLook((current) => ({ ...current, labels }))}
           />
           <TemplateReset onReset={() => {
+            onChange('ready');
             selectScenario('sales');
             setPeriodPlanLook(initialPeriodPlanLook);
           }} />
@@ -73,10 +78,10 @@ export default function PeriodPlanDetails() {
       <TemplateSizePreviews
         sizes={periodPlanSizes}
         render={(size) => (
-          <PeriodPlanCard {...cardProps} size={size} cardRadius={cardRadius} appearance={appearance} />
+          <PeriodPlanCard loadState={loadState} onRetry={onRetry} {...cardProps} size={size} cardRadius={cardRadius} appearance={appearance} />
         )}
       />
-      {report}
+      {loadState === 'ready' && report}
       <TemplateCodeExample
         title="Пример со своими данными"
         source={formatPeriodPlanExample(demo, { size, selection, cardRadius, appearance })}

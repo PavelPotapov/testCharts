@@ -1,9 +1,11 @@
 import { usePlanTemplateSamples } from '../planTemplateSamples';
+import { TemplateLoadSelect, useTemplateLoadState } from '../TemplateLoadState';
 import { PeriodPlanCard, periodPlanSizes } from '@chart-lab/charts/period-plan';
 import { periodPlanDemos, periodPlanScenarios } from './demo-data';
 import { usePeriodPlanDemo } from './demo-external';
 
 export default function TemplatePeriodPlan() {
+  const { loadState, onRetry, onChange } = useTemplateLoadState('#templates-period-plan');
   const { periodPlan: { scenario, size, selection }, setPeriodPlan, periodPlanLook } = usePlanTemplateSamples();
   const { cardRadius, ...appearance } = periodPlanLook;
   const { cardProps, report } = usePeriodPlanDemo(
@@ -41,11 +43,12 @@ export default function TemplatePeriodPlan() {
             {periodPlanSizes.map((size) => <option key={size} value={size}>{size.toUpperCase()}</option>)}
           </select>
         </label>
+        <TemplateLoadSelect label="Факт по периодам и общий план" loadState={loadState} onChange={onChange} />
       </div>
       <div className="template-sample template-plan-sample" role="region" aria-label="График факта и плана" tabIndex={0}>
-        <PeriodPlanCard {...cardProps} size={size} cardRadius={cardRadius} appearance={appearance} />
+        <PeriodPlanCard loadState={loadState} onRetry={onRetry} {...cardProps} size={size} cardRadius={cardRadius} appearance={appearance} />
       </div>
-      {report}
+      {loadState === 'ready' && report}
       <div className="template-actions">
         <a href="#templates-period-plan">Размеры и настройки столбцов</a>
       </div>

@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import type { ThemeName } from '@chart-lab/charts/theme';
+import { TemplateLoadSegment, useTemplateLoadState } from '../TemplateLoadState';
 import {
   PlanTemplateDetails,
   TemplateCardRadius,
@@ -10,6 +11,7 @@ import {
 } from '../PlanTemplateDetails';
 import { compositionSamples } from './demo-data';
 import { compositionPartLimit } from './data';
+import { compositionRingLayouts } from './ring-layout';
 import { compositionScenarios, compositionSizes, initialCompositionSample, useCompositionSample } from './sample-settings';
 import { compositionViews, type CompositionKind } from './views';
 
@@ -17,12 +19,22 @@ const precisionOptions = [[0, '45%'], [1, '45,4%']] as const;
 
 function CompositionDetails({ theme, kind }: { theme: ThemeName; kind: CompositionKind }) {
   const { Card } = compositionViews[kind];
-  const { sample: { scenario, digits, maxParts, cardRadius }, setSample } = useCompositionSample(kind);
+  const { loadState, onRetry, onChange } = useTemplateLoadState(compositionViews[kind].href);
+  const { sample: { scenario, digits, maxParts, cardRadius, layout }, setSample } = useCompositionSample(kind);
   const data = compositionSamples[scenario];
   return (
     <PlanTemplateDetails
       controls={
         <>
+          <TemplateLoadSegment loadState={loadState} onChange={onChange} />
+          {kind === 'ring' && (
+            <TemplateSegment
+              label="Компоновка"
+              options={compositionRingLayouts}
+              value={layout}
+              onChange={(layout) => setSample((sample) => ({ ...sample, layout }))}
+            />
+          )}
           <TemplateSegment
             label="Данные"
             value={scenario}
@@ -48,7 +60,10 @@ function CompositionDetails({ theme, kind }: { theme: ThemeName; kind: Compositi
             value={cardRadius}
             onChange={(cardRadius) => setSample((sample) => ({ ...sample, cardRadius }))}
           />
-          <TemplateReset onReset={() => setSample((sample) => ({ ...initialCompositionSample, size: sample.size }))} />
+          <TemplateReset onReset={() => {
+            onChange('ready');
+            setSample((sample) => ({ ...initialCompositionSample, size: sample.size }));
+          }} />
         </>
       }
     >
@@ -57,6 +72,9 @@ function CompositionDetails({ theme, kind }: { theme: ThemeName; kind: Compositi
           sizes={compositionSizes}
           render={(size) => (
             <Card
+              {...(kind === 'ring' && { layout })}
+              loadState={loadState}
+              onRetry={onRetry}
               key={scenario}
               data={data}
               size={size}

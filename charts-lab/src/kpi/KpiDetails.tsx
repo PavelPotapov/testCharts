@@ -1,4 +1,5 @@
 import type { ThemeName } from '@chart-lab/charts/theme';
+import { TemplateLoadSegment, useTemplateLoadState } from '../TemplateLoadState';
 import {
   PlanTemplateDetails,
   TemplateCardRadius,
@@ -22,6 +23,7 @@ const formatPercent = (value: number) => `${Math.round(value * 100)}%`;
 
 export default function KpiDetails({ kind, theme }: { kind: KpiKind; theme: ThemeName }) {
   const { intro, datasets } = kpiOptions[kind];
+  const { loadState, onRetry, onChange } = useTemplateLoadState(kpiOptions[kind].href);
   const { sample: { dataset, appearance }, setSample } = useKpiSample(kind);
   const setAppearance = (changes: Partial<KpiAppearance>) => setSample((sample) => ({
     ...sample,
@@ -34,6 +36,7 @@ export default function KpiDetails({ kind, theme }: { kind: KpiKind; theme: Them
       intro={intro}
       controls={
         <>
+          <TemplateLoadSegment loadState={loadState} onChange={onChange} />
           <TemplateSegment
             label="Данные"
             value={dataset}
@@ -94,13 +97,16 @@ export default function KpiDetails({ kind, theme }: { kind: KpiKind; theme: Them
               onChange={(showExpected) => setAppearance({ showExpected })}
             />
           )}
-          <TemplateReset onReset={() => setSample((sample) => ({ ...initialKpiSample, size: sample.size }))} />
+          <TemplateReset onReset={() => {
+            onChange('ready');
+            setSample((sample) => ({ ...initialKpiSample, size: sample.size }));
+          }} />
         </>
       }
     >
       <TemplateSizePreviews
         sizes={kpiSizes}
-        render={(size) => <KpiPreview kind={kind} theme={theme} dataset={dataset} size={size} appearance={appearance} />}
+        render={(size) => <KpiPreview loadState={loadState} onRetry={onRetry} kind={kind} theme={theme} dataset={dataset} size={size} appearance={appearance} />}
       />
     </PlanTemplateDetails>
   );

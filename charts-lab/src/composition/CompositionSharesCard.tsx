@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
+import { CardSkeletonBlock, ChartCardState, type ChartLoadProps } from '#chart-card-state';
 import { formatSigned, withUnitText } from '@chart-lab/charts/format';
 import { formatShare, prepareShares, SharesBar, SharesList, type SharePart } from '@chart-lab/charts/shares';
 import { chartThemes, type ThemeName } from '@chart-lab/charts/theme';
 import { mutedShareColor, ShareCaption, SharesCardFrame, SharesDots, SharesOpen, SharesValue } from '../shares/presentation';
 import { visibleParts, type CompositionData } from './data';
 
-export interface CompositionSharesCardProps {
+export interface CompositionSharesCardProps extends ChartLoadProps {
   data: CompositionData;
   size: 's' | 'm';
   theme: ThemeName;
@@ -17,7 +18,58 @@ export interface CompositionSharesCardProps {
 
 const motion = { duration: 700 };
 
-export function CompositionSharesCard({
+function shareRowHeight(count: number) {
+  return Math.max(16, Math.min(28, Math.floor(186 / count)));
+}
+
+function CompositionSharesSkeleton({ size, count, comparison }: { size: 's' | 'm'; count: number; comparison: boolean }) {
+  const slots = Array.from({ length: count }, (_, index) => index);
+  if (size === 'm') {
+    return (
+      <div className="sv-row">
+        <div className="sv-left sv-center" data-skeleton-part="shares-list">
+          {slots.map((index) => (
+            <div key={index} className="chart-state-share-line" style={{ height: shareRowHeight(count) }}>
+              <CardSkeletonBlock width="78%" height={10} />
+            </div>
+          ))}
+        </div>
+        <div className="sv-right chart-state-share-summary" data-skeleton-part="shares-summary">
+          <CardSkeletonBlock height={36} width="67%" part="value" />
+        </div>
+      </div>
+    );
+  }
+  return (
+    <>
+      <div style={{ height: comparison ? 60 : 44 }} />
+      <div className="chart-state-share-segments" data-skeleton-part="shares-strip">
+        <CardSkeletonBlock height={10} roundness={4} />
+      </div>
+      <div className="chart-state-share-dots" data-skeleton-part="shares-labels">
+        {slots.map((index) => (
+          <CardSkeletonBlock key={index} width="78%" height={10} />
+        ))}
+      </div>
+    </>
+  );
+}
+
+export function CompositionSharesCard({ loadState = 'ready', onRetry, ...props }: CompositionSharesCardProps) {
+  if (loadState === 'ready') return <ReadyCompositionSharesCard {...props} />;
+  const { data, size, theme, cardRadius, maxParts, digits, initialSelection } = props;
+  const count = loadState === 'loading' ? prepareShares(data.items, { digits, maxParts: visibleParts(maxParts) }).length : 0;
+  const comparison = Number.isFinite(data.previousTotal) || (size === 's' && initialSelection === 'first');
+  return (
+    <SharesCardFrame wide={size === 'm'} title={size === 's' ? data.shortTitle ?? data.title : data.title} period={data.period} theme={theme} cardRadius={cardRadius}>
+      <ChartCardState loadState={loadState} onRetry={onRetry} layout="strips" size={size}>
+        <CompositionSharesSkeleton size={size} count={count || visibleParts(maxParts)} comparison={comparison} />
+      </ChartCardState>
+    </SharesCardFrame>
+  );
+}
+
+function ReadyCompositionSharesCard({
   data,
   size,
   theme,
@@ -46,7 +98,7 @@ export function CompositionSharesCard({
   const colorOf = (part: SharePart) => activeKey === null || part.key === activeKey ? part.color : mutedShareColor(part.color);
 
   if (size === 'm') {
-    const rowHeight = Math.max(16, Math.min(28, Math.floor(186 / parts.length)));
+    const rowHeight = shareRowHeight(parts.length);
     return (
       <SharesCardFrame wide title={data.title} period={data.period} theme={theme} cardRadius={cardRadius}>
         <div className="sv-row">
